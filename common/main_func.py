@@ -141,10 +141,10 @@ def process_orders(mall, accounts, regexp, type='international'):
 
   # Full Report
   send_google_chat(f'총 {len(orders)}개의 송장입력건(상품 수)을 처리했고, 그 중 송장입력건 수 {len(report["success"])}건입니다.')
-  for key, value in report.items():
-    if len(value) > 0 and key != 'success':
-      send_google_chat(f'{vars.ERROR_TYPE[key]} {len(value)}건입니다. 따로 확인 부탁드립니다.')
-      send_google_chat(', '.join(value).rstrip(', '))
+  # for key, value in report.items():
+  #   if len(value) > 0 and key != 'success':
+  #     send_google_chat(f'{vars.ERROR_TYPE[key]} {len(value)}건입니다. 따로 확인 부탁드립니다.')
+  #     send_google_chat(', '.join(value).rstrip(', '))
 
   return [report, len(report['success']), log_cancelled]
 
