@@ -1,0 +1,54 @@
+﻿///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Common My Gmarket Left Menu
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+/* Menu 초기화 함수 */
+$(function () {
+	// 더보기
+	$(".mn2").mouseover(function (e) {
+		$("#menuLayer2").show();
+	});
+
+	$(".mn3").mouseover(function (e) {
+		$("#menuLayer3").show();
+	});
+
+	$(".mn4").mouseover(function (e) {
+		$("#menuLayer4").show();
+	});
+
+	$(".mn5").mouseover(function (e) {
+		$("#menuLayer5").show();
+	});
+
+	$(".mn6").mouseover(function (e) {
+		$("#menuLayer6").show();
+	});
+
+//	$(".mn7").mouseover(function (e) {
+//		$("#menuLayer7").show();
+//	});
+
+	$(".mn2").mouseout(function (e) {
+		$("#menuLayer2").hide();
+	});
+
+	$(".mn3").mouseout(function (e) {
+		$("#menuLayer3").hide();
+	});
+
+	$(".mn4").mouseout(function (e) {
+		$("#menuLayer4").hide();
+	});
+
+	$(".mn5").mouseout(function (e) {
+		$("#menuLayer5").hide();
+	});
+
+	$(".mn6").mouseout(function (e) {
+		$("#menuLayer6").hide();
+	});
+
+//	$(".mn7").mouseout(function (e) {
+//		$("#menuLayer7").hide();
+//	});
+});

@@ -1,0 +1,142 @@
+/**
+*
+*	페이지 리스트 생성
+*   rows : 한 화면에 나오는 글 개수
+*   pageNumber : 현재 페이지 번호
+*   tots : 전체 글 개수
+*   pageRows : 한화면에 나오는 페이지 단위
+**/
+
+
+function getListPage(rows,pageNumber,tots,pageRows,onlyPremPrd)
+{	//2,2,3,10
+	var argLength = arguments.length;
+	var rowsPerPage = rows;
+	var currentPage = pageNumber;
+	var totalCount = tots;
+
+	var totalPage = "";
+	if (totalCount % rowsPerPage)
+		totalPage =  (Math.floor(totalCount / rowsPerPage) + 1);
+	else
+		totalPage = Math.floor(totalCount / rowsPerPage);
+
+	var pageGroupStart = Math.floor(((currentPage-1) / pageRows)) * pageRows + 1;
+	var pageGroupEnd = (pageGroupStart + pageRows -1 >= totalPage) ? totalPage : (pageGroupStart + pageRows - 1);
+	if (totalPage <= 0)
+		totalPage = 1;
+
+	var sbuf = "<div class=\"pagingV2_wrap\"><div class=\"paging_Align_FreeW\"><div class=\"paging_v4\">";
+
+	//sbuf += "<a href=\"javascript:goToFirstPage(" + currentPage + ", 1);\" class=\"first\" title=\"첫페이지\"></a>";
+
+	if (currentPage - rowsPerPage > 0 || currentPage > pageRows)
+		sbuf += "<a href=\"#\" onClick=\"javascript:navigatePage('"+ (pageGroupStart - 1)+ "');return false;\" class=\"pre\" title=\"앞페이지10개\"></a>";
+	else
+		sbuf += "<a class=\"pre\" title=\"앞페이지10개\"></a>";
+
+	sbuf += "<span class=\"pagingList\">";
+	sbuf += "<ul>";
+
+	for (var i = pageGroupStart; i <= pageGroupEnd; i++)
+	{
+		if (i == currentPage)
+			sbuf += "<li><a href=\"#\" onClick=\"javascript:navigatePage('" + i + "');return false;\" class=\"on\">" + i + "</a></li>\n";
+		else
+			sbuf += "<li><a href=\"#\" onClick=\"javascript:navigatePage('" + i + "');return false;\">"+i+"</a></li>\n";
+	}
+
+	if (totalCount == 0)
+		sbuf += "<li><a href=\"#\" onClick=\"javascript:navigatePage('1');return false;\">1</a></li>\n";
+
+	sbuf += "</ul>";
+	sbuf += "</span>";
+
+	if (pageGroupEnd < totalPage)
+		sbuf += "<a href=\"#\" onClick=\"javascript:navigatePage('"+ (pageGroupStart + pageRows)+ "');return false;\" class=\"next\" title=\"다음페이지10개\"></a>";
+	else
+		sbuf += "<a class=\"next\" title=\"다음페이지10개\"></a>";
+
+	//sbuf += "<a href=\"javascript:goToLastPage(" + currentPage + ", " + totalPage + ");\" class=\"end\" title=\"마지막페이지\"></a>";
+
+	sbuf += "</div></div>";
+/*
+	if(argLength == 5) {
+		sbuf += "<div class=\"info_v2\">";
+		if(onlyPremPrd) {
+			sbuf += "<a href=\"javascript:goNormPrdPage_Ctgr();\" class=\"btn_viewList_2\"></a>";
+		}else{
+			sbuf += "<a href=\"javascript:goPremiumPrdPage();\" class=\"btn_viewList_1\"></a>";
+		}
+		sbuf += "</div>";
+	}
+*/
+	/*
+	sbuf += "<div class=\"page_GotoWrap\">";
+	sbuf += "<span class=\"page\"><input type=\"text\" name=\"directPage\" id=\"directPage\" value=\"" + currentPage + "\" onclick=\"this.value=''\" style=\"ime-mode:disabled\" onkeypress=\"inputOnlyNumber(event)\"></span>";
+	sbuf += "<span class=\"InLineWrap\">";
+
+	sbuf += "<div class=\"total\">&nbsp;/ 총 <span>" + totalPage + "</span>페이지</div>";
+	sbuf += "<a href=\"javascript:goToPageDirect(" + totalPage + ");\" class=\"btn_pagego\"></a>";
+
+	sbuf += "</span>";
+	sbuf += "</div></div>";
+*/
+	sbuf += "</div>";
+	return sbuf;
+}
+
+function goToFirstPage(cur, move)
+{
+	if (cur == move)
+		alert("처음 페이지 입니다");
+	else
+		navigatePage(move);
+}
+
+function goToLastPage(cur, move)
+{
+	if (cur == move)
+		alert("마지막 페이지 입니다");
+	else
+		navigatePage(move);
+}
+
+function goToPageDirect(nTotal)
+{
+	var page = "";
+
+	try
+	{
+		page = eval(document.getElementById("directPage").value);
+	}
+	catch (e) { }
+
+	if (page == null)
+	{
+		alert('값을 입력해 주세요');
+		document.getElementById("directPage").focus();
+	}
+	else if ((page == "") || (page > nTotal) || (page <= 0))
+	{
+		alert('이동할 수 없는 페이지 입니다');
+		document.getElementById("directPage").value = "";
+		document.getElementById("directPage").focus();
+	}
+	else
+		navigatePage(page);
+}
+
+function inputOnlyNumber(e) {
+	var isFF = e.which ? true : false;
+	if(!isFF) {
+		if((e.keyCode<48)||(e.keyCode>57)) {
+			e.returnValue=false;
+		}
+	}else {
+		if(e.which!=8 && ((e.which<48)||(e.which>57))) {
+			e.preventDefault();
+		}
+	}
+}
+

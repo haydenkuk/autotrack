@@ -1,0 +1,1 @@
+"C:\Projects\autotrack_final-main\venv\Scripts\python.exe" "C:\Projects\autotrack_final-main\main.py"

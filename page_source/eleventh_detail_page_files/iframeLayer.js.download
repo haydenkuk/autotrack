@@ -1,0 +1,333 @@
+var	_hostName;
+_hostName	= document.location.href;
+_hostName	= _hostName.substring(0, _hostName.indexOf("/", 8));
+
+/************************************************************************************************
+ * S - iframe를 가지는 레이어 객체
+ ***********************************************************************************************/
+var	_IframeLayer_cnt	= 0;
+
+// 또한 <body> 태그가 시작되지 않은 <head> 태그 안의 <script>태그에서 인스턴스 될 수 없습니다.
+function IframeLayer() {
+	if (document.body == null) {
+		throw new Error("IframeLayer는 <BODY> 태그가 시작되고 난 후에 인스턴스 하십시오.");
+		return;
+	}
+
+	var	curCnt		= _IframeLayer_cnt++;
+
+	// 맴버 초기화
+	this.docObj					= document;
+	this.ifm					= null;
+	this.ifmObj					= null;
+	this.ifmBody				= null;
+	this.ifmName				= "_ifmlayer" + curCnt;
+	this.divName				= "_ifmlayerDIV" + curCnt;
+	this.cssURL					= null;
+	this.bgColor				= null;
+	this.bgImage				= null;
+	this.innerHTML				= null;
+	this.allowTransparencyFlag	= false;
+
+	// 메쏘드 결합
+	this.moveTo				= _IframeLayer_moveTo;
+	this.setSize			= _IframeLayer_setSize;
+	this.setWidth			= _IframeLayer_setWidth;
+	this.setHeight			= _IframeLayer_setHeight;
+	this.getWidth           = _IframeLayer_getWidth;
+	this.getHeight          = _IframeLayer_setHeight;
+	this.setVisible			= _IframeLayer_setVisible;
+	this.setLayerVisible    = _Layer_setVisible;
+	this.zIndex				= _IframeLayer_zIndex;
+	this.setURL				= _IframeLayer_setURL;
+	this.setInnerHTML		= _IframeLayer_setInnerHTML;
+	this.write				= _IframeLayer_write;
+	this.writeln			= _IframeLayer_writeln;
+	this.getBody			= _IframeLayer_getBody;
+	this.autoSize			= _IframeLayer_autoSize;
+	this.setCss				= _IframeLayer_setCss;
+	this.setBgColor			= _IframeLayer_setBgColor;
+	this.setBgImage			= _IframeLayer_setBgImage;
+	this.getLayerDiv		= _IframeLayer_getLayerDiv;
+	this.allowTransparency	= _IframeLayer_allowTransparency;
+	this.getPosX            = _IframeLayer_getPosX;
+	this.getPosY            = _IframeLayer_getPosY;
+
+	this.isLayer     		= _IframeLayer_isLayer;
+
+	// 레이어 생성
+	this.div				= this.docObj.createElement("div");
+	this.div.id             = this.divName;
+	this.div.style.cssText	= "position:absolute; left:0px; top:0px; z-index:9999; border-style:none;visibility:hidden;";
+	this.div.innerHTML		= "<iframe id=\"" + this.ifmName + "\" name=\"" + this.ifmName + "\" width=\"100%\" height=\"100%\" src=\"/html/blank.html\" marginwidth=\"0\" marginheight=\"0\" frameborder=\"0\" scrolling=\"no\" style=\"border:none;border-width:0px\" title=\"" + this.ifmName +"\"></iframe>";
+
+	this.divSub				= this.docObj.createElement("div");
+	this.divSub.id          = "_sub"+this.divName;
+	this.divSub.style.cssText = "position:absolute; left:0px; top:0px; z-index:10000; border-style:none;visibility:hidden;";
+
+	//this.docObj.body.insertBefore(this.div, this.docObj.body.children[0]);
+	this.docObj.body.insertBefore(this.div, this.docObj.body.childNodes[0]);
+	this.docObj.body.insertBefore(this.divSub, this.docObj.body.childNodes[0]);
+	this.ifm				= window.frames[this.ifmName];
+	//this.ifmObj				= this.div.children(0);
+	this.ifmObj				= this.div.childNodes[0];
+}
+
+// 레이어를 이동 시킵니다.
+function _IframeLayer_moveTo(x, y) {
+	//this.div.style.posLeft	= x;
+	//this.div.style.posTop	= y;
+	this.div.style.left	= x + "px";
+	this.div.style.top	= y + "px";
+	this.divSub.style.left = x + "px";
+	this.divSub.style.top = y + "px";
+}
+
+// 현재 X 좌표위치를 리턴합니다.
+function _IframeLayer_getPosX () {
+    return this.div.style.posLeft;
+}
+
+// 현재 X 좌표위치를 리턴합니다.
+function _IframeLayer_getPosY () {
+    return this.div.style.posTop;
+}
+
+// 레이어 크기를 조절합니다.
+function _IframeLayer_setSize(width, height) {
+	this.ifmObj.width		= width;
+	this.ifmObj.height		= height;
+
+	this.divSub.width		= width;
+	this.divSub.height		= height;
+}
+
+// 레이어 넓이를 조절합니다,
+function _IframeLayer_setWidth(width) {
+	this.ifmObj.width	= width;
+}
+
+// 레이어 높이를 조절합니다.
+function _IframeLayer_getHeight(height) {
+	this.ifmObj.height	= height;
+}
+
+// 레이어 넓이를 리턴합니다.
+function _IframeLayer_getWidth() {
+	return this.ifmObj.width;
+}
+
+// 레이어 높이를 리턴합니다.
+function _IframeLayer_setHeight() {
+	return this.ifmObj.height;
+}
+
+// 레이어 표시 여부를 설정합니다.
+// 사용되는 곳의 페이지가 완전히 로드되고 난 후에만 사용 가능합니다.
+function _IframeLayer_setVisible(flag) {
+	if (this.ifm.document.body == null) {
+		throw new Error("IframeLayer.setVisible 메쏘드는 도큐멘트 로드 완료 후에만 사용 될 수 있습니다.");
+	}
+	if (this.ifm.document.createStyleSheet != null && this.ifm.document.styleSheets != null && this.ifm.document.styleSheets.length == 0
+		&& this.cssURL != null) {
+		this.ifm.document.createStyleSheet(this.cssURL);
+	}
+	if (this.innerHTML != null
+		&& this.innerHTML != this.ifm.document.body.innerHTML) {
+		this.ifm.document.body.innerHTML	= this.innerHTML;
+		this.innerHTML						= null;
+	}
+	if (this.bgImage != null
+		&& this.bgImage != this.ifm.document.body.background) {
+		this.ifm.document.body.background		= this.bgImage;
+		this.bgImage							= null;
+	}
+	if (!this.ifmObj.allowTransparency && this.allowTransparencyFlag) {
+		this.ifm.document.body.style.backgroundColor	= "transparent";
+		this.ifmObj.allowTransparency					= this.allowTransparencyFlag;
+	} else {
+		this.ifm.document.body.style.backgroundColor	= this.bgColor;
+	}
+
+
+	this.div.style.visibility			= (flag ? "visible" : "hidden");
+}
+
+//레이어 표시 여부를 설정합니다.
+function _Layer_setVisible(flag) {
+	if (this.innerHTML != null ) {
+		this.innerHTML = null;
+	}
+	if (this.bgImage != null) {
+		this.bgImage = null;
+	}
+	this.div.style.visibility = (flag ? "visible" : "hidden");
+	this.divSub.style.visibility = (flag ? "visible" : "hidden");
+}
+
+
+// 레이어 z index를 설정합니다.
+function _IframeLayer_zIndex(zIndex) {
+	this.div.style.zIndex	= zIndex;
+}
+
+// 레이어의 내용을 url로 지정합니다.
+function _IframeLayer_setURL(url) {
+	this.ifm.document.location.href	= url;
+}
+
+// 레이어에 InnerHTML 지정합니다.
+// html 값으로 지정된것이 object라면 그 object의 InnerHTML을 카피합니다.
+function _IframeLayer_setInnerHTML(html) {
+	var	inHtml;
+
+	if (typeof(html) == "string") {
+		inHtml	= html;
+	} else {
+		try {
+			inHtml	= html.innerHTML;
+			if (inHtml == null) {
+				inHtml	= "";
+			}
+		} catch (ignore) {
+			inHtml	= "";
+		}
+	}
+
+	if (this.ifm.document.body == null) {
+		this.innerHTML	= inHtml;
+	} else {
+		this.ifm.document.body.innerHTML	= inHtml;
+	}
+}
+
+// 레이어에 text를 씁니다.
+// 사용되는 곳의 페이지가 완전히 로드되고 난 후에만 사용 가능합니다.
+function _IframeLayer_write(text) {
+	if (this.ifm.document.body == null) {
+		throw new Error("IframeLayer.write 메쏘드는 도큐멘트 로드 완료 후에만 사용 될 수 있습니다.");
+	}
+	this.ifm.document.body.write(text);
+}
+
+// 레이어에 text를 씁니다.
+// 사용되는 곳의 페이지가 완전히 로드되고 난 후에만 사용 가능합니다.
+function _IframeLayer_writeln(text) {
+	if (this.ifm.document.body == null) {
+		throw new Error("IframeLayer.writeln 메쏘드는 도큐멘트 로드 완료 후에만 사용 될 수 있습니다.");
+	}
+	this.ifm.document.body.writeln(text);
+}
+
+// 레이어에 접근할 수 있는 바디 객체를 얻습니다.
+// 사용되는 곳의 페이지가 완전히 로드되고 난 후에만 사용 가능합니다.
+function _IframeLayer_getBody() {
+	if (this.ifm.document.body == null) {
+		throw new Error("IframeLayer.getBody 메쏘드는 도큐멘트 로드 완료 후에만 사용 될 수 있습니다.");
+	}
+	return this.ifm.document.body;
+}
+
+// 레이어에 담긴 내용에 맞는 싸이즈 자동 조절
+// 레이어에 담긴 내용이 TABLE로 둘러 쌓여 있어야 정확한 크기로 조절됩니다.
+// 사용되는 곳의 페이지가 완전히 로드되고 난 후에만 사용 가능합니다.
+function _IframeLayer_autoSize() {
+	var	newWidth;
+	var	newHeight;
+
+	if (this.ifm.document.body == null) {
+		throw new Error("IframeLayer.autoSize 메쏘드는 도큐멘트 로드 완료 후에만 사용 될 수 있습니다.");
+	}
+	this.setSize(1, 1);
+	newWidth	= this.ifm.document.body.scrollWidth;
+	newHeight	= this.ifm.document.body.scrollHeight;
+	this.setSize(newWidth, newHeight);
+}
+
+function _IframeLayer_isLayer( )
+{
+    return true;
+}
+
+// CSS를 URL로 지정합니다.
+// 한번만 설정 될 수 있습니다.
+function _IframeLayer_setCss(cssURL) {
+	if (this.cssURL != null) {
+		throw new Error("CSS는 한번만 지정 가능합니다.");
+	}
+	this.cssURL	= cssURL;
+}
+
+// 레이어의 배경색을 지정합니다.
+// 반영은 실시간으로 되지 않으며,setVisible 메쏘드가 호출될때마다 반영됩니다.
+function _IframeLayer_setBgColor(color) {
+	this.bgColor	= color;
+}
+
+// 레이어의 배경이미지를 지정합니다.
+// 반영은 실시간으로 되지 않으며,setVisible 메쏘드가 호출될때마다 반영됩니다.
+function _IframeLayer_setBgImage(url) {
+	this.bgImage	= url;
+}
+
+
+// 레이어에 사용된 div 객체를 반환합니다.
+function _IframeLayer_getLayerDiv() {
+	return this.div;
+}
+
+// 레이어의 투명여부를 설정합니다.
+// true를 전달하면 투명입니다.
+function _IframeLayer_allowTransparency(flag) {
+	this.allowTransparencyFlag	= flag;
+}
+
+
+/************************************************************************************************
+ * E - iframe를 가지는 레이어 객체
+ ***********************************************************************************************/
+
+
+/************************************************************************************************
+ * S - 위치 좌표 객체
+ ***********************************************************************************************/
+
+ function Position() {
+ 	this.x	= 0;
+ 	this.y	= 0;
+ }
+
+// 주어진 객체의 위치를 Position객체로 반환합니다.
+// 객체가 주어지지 않으면 마우스 포인터의 위치를 반환합니다.
+function getPosition(tobj, evt) {
+	var	rv;
+	var	cobj;
+	rv	= new Position();
+	if (tobj == null){
+		if( evt != null) {
+			rv.x	= evt.clientX;
+			rv.y	= evt.clientY;
+		}
+		else {
+			rv.x	= window.event.clientX;
+			rv.y	= window.event.clientY;
+		}
+	} else {
+		cobj	= tobj;
+		rv.x	= cobj.offsetLeft;
+		rv.y	= cobj.offsetTop;
+		cobj	= cobj.offsetParent;
+		while(cobj != null) {
+			rv.x	+= cobj.offsetLeft;
+			rv.y	+= cobj.offsetTop;
+			cobj	= cobj.offsetParent;
+		}
+	}
+
+	return rv;
+}
+
+/************************************************************************************************
+ * E - 위치 좌표 객체
+ ***********************************************************************************************/
+

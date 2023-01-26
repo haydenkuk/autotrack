@@ -1,0 +1,42 @@
+if (typeof __MYG_DOMAIN_URL == "undefined") {
+    var __MYG_DOMAIN_URL = "myg.gmarket.co.kr/";
+}
+
+if (__MYG_DOMAIN_URL.length <= 0) {
+    __MYG_DOMAIN_URL = "myg.gmarket.co.kr/";
+}
+
+function OpenSmileStampLayer(url) {
+    GmktPopLayerAdd(url + "?closeUrl=" + __MYG_DOMAIN_URL + "SmileStamp/SmileStampCloseCallback", 410, 640, "N");
+
+    $("body").attr("style", "overflow:hidden;");
+}
+
+
+/*
+ * 스마일스탬프 페이지 닫기 - iframe
+ */
+window.addEventListener('message', function (e) {
+    if (e != null && e.data != null && e.data == 'DeleteSmileStampInfoLayer') {
+        DeleteSmileStampLayer();
+    }
+});
+
+/*
+ * 스마일스탬프 페이지 닫기 - 딤드레이어
+ */
+function DeleteSmileStampLayer() {
+    GmktPopLayerDelete();
+    $("body").removeAttr("style");
+}
+
+function sendPDSLog(data) {
+    if (!data)
+        return;
+
+    try {
+        if (typeof pvprofiler !== "undefined" && typeof pvprofiler.sendEvt !== "undefined")
+            pvprofiler.sendEvt("click", data.AreaCode, data.AreaType, data.Parameter);
+    }
+    catch (ex) { }
+}

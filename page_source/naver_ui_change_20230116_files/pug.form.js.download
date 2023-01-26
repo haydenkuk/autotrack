@@ -1,0 +1,52 @@
+/**
+ * 폼 엘리먼트 처리용 공통 모듈
+ *
+ * @name pug.form
+ * @namespace
+ * @author EC서비스개발랩 윤흥기
+ */
+pug.createModule("pug.form", /** @lends pug.form */{
+    _oFormTemplate : jindo.$Template([
+		"<form method='{=METHOD}' action='{=PAGE_URL}' target='{=NAME}' style='display:none'>",
+		"{for INPUT in INPUT_LIST}<input type='hidden' name='{=INPUT.NAME}' value='{=INPUT.VALUE}' />{/for}",
+		"</form>"
+	].join("")),
+
+    /**
+     * 모듈 초기화 함수
+     */
+    initialize : function(){
+
+    },
+
+     /**
+	 * 주어진 파라미터를 이용하여 폼엘리먼트를 생성한다.
+      *
+	 * @param {String} sPageUrl 폼이 서브밋될 action 속성
+	 * @param {String} sName 폼의 이름
+	 * @param {String} sMethod 폼의 서브밋 타입
+	 * @param {HashTable} htParam 폼 내에 생성할 히든 인풋 엘리먼트
+     * @param {$Element} welContainer 폼을 추가할 상위 엘리먼트 (생략 시에는 document.body에 추가한다.)
+     * @return {$Element} 폼 엘리먼트
+	 */
+	create : function (sPageUrl, sName, sMethod, htParam, welContainer) {
+		var aList = [];
+
+		jindo.$H(htParam).forEach(function (vValue, sKey) {
+			aList.push({"NAME" : jindo.$S(sKey).escapeHTML().$value(), "VALUE" : jindo.$S(String(vValue)).escapeHTML().$value()});
+		}, this);
+
+		var welForm = jindo.$Element(this._oFormTemplate.process({
+			"METHOD" : sMethod,
+			"PAGE_URL" : sPageUrl,
+			"NAME" : sName,
+			"INPUT_LIST" : aList
+		}));
+
+        jindo.$Element(welContainer || document.body).append(welForm);
+        return welForm;
+	}
+}, {
+    "bNotUseElementSelector" : true,
+    "bAutoInitialize" : true
+});

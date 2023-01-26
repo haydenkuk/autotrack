@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<!-- saved from url=(0110)https://order.pay.naver.com/o/orderStatus/2023011387068941?returnUrl=https%3A%2F%2Fnew-m.pay.naver.com%2Fpcpay -->
+<html data-useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"><style type="text/css" id="_jmc_no_tap_highlight_tag_"></style><script id="allow-copy_script">(function agent() {
+    let unlock = false
+    document.addEventListener('allow_copy', (event) => {
+      unlock = event.detail.unlock
+    })
+
+    const copyEvents = [
+      'copy',
+      'cut',
+      'contextmenu',
+      'selectstart',
+      'mousedown',
+      'mouseup',
+      'mousemove',
+      'keydown',
+      'keypress',
+      'keyup',
+    ]
+    const rejectOtherHandlers = (e) => {
+      if (unlock) {
+        e.stopPropagation()
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation()
+      }
+    }
+    copyEvents.forEach((evt) => {
+      document.documentElement.addEventListener(evt, rejectOtherHandlers, {
+        capture: true,
+      })
+    })
+  })()</script><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><script async="" type="text/javascript" src="./naver_ui_change_20230116_files/ssp.web.sdk.js.download"></script>
+
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" contents="always">
+<meta property="og:title" content="네이버페이">
+<meta property="og:image" content="https://img.pay.naver.net/static/images/customer/og/naverpay.png}">
+<meta property="og:description" content="네이버 ID로 간편구매, 네이버페이">
+<!-- 기기 분기처리 스크립트 -->
+<script type="text/javascript">
+    var doc = document.documentElement;
+    doc.setAttribute('data-useragent', navigator.userAgent);
+    var sAgent =  navigator.userAgent;
+    if (sAgent.indexOf("WebKit") < 0) {
+        window.onerror = function(){
+            return true;
+        }
+    }
+</script>
+
+<link rel="shortcut icon" type="image/x-icon" href="https://img.pay.naver.net/static/images/mobile/icon/android_legacy_xxxhpdi_192x192.png">
+
+
+<link type="text/css" rel="stylesheet" href="./naver_ui_change_20230116_files/layout.css">
+<title>네이버페이</title>
+<link type="text/css" rel="stylesheet" href="./naver_ui_change_20230116_files/layout(1).css">
+<link type="text/css" rel="stylesheet" href="./naver_ui_change_20230116_files/component.css">
+<link type="text/css" rel="stylesheet" href="./naver_ui_change_20230116_files/detail.css">
+</head>
+
+<body>
+<div class="u_skip">
+</div>
+<div id="header" class="type_basic">
+
+<!-- header -->
+<div id="header" class="type_end">
+    <div class="gnb">
+                <a href="javascript:;" class="NONE absolutev logo_npay _npay N=a:gnb.pay _click(checkout.mobile.order.commonHeader.nPayLogoMove(http://pay.naver.com/home)) _stopDefault">
+                <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="60" height="23" viewBox="0 0 60 23">
+                    <defs>
+                        <path id="prefix__a" d="M0 23L60 23 60 0 0 0z"></path>
+                    </defs>
+                    <g fill="none" fill-rule="evenodd">
+                        <path fill="#03C75A" d="M30.688 6.563v4.2h2.4c1.587 0 2.551-.495 2.551-2.036v-.33c0-1.45-.964-1.834-2.343-1.834h-2.608zM28.27 4.6h5.14c3.27 0 4.668 1.614 4.668 3.778v.386c0 2.146-1.512 3.98-4.668 3.98h-2.72v5.081h-2.42V4.6zM45.528 13.137h-2.32c-1.243 0-1.677.517-1.677 1.34v.23c0 .688.49 1.09 1.414 1.09 1 0 1.66-.21 2.15-.708.433-.421.433-.88.433-1.665v-.287zm-6.297 1.741v-.612c0-1.722.999-3.004 3.921-3.004h2.376v-.401c0-1.302-.566-1.837-1.848-1.837-1.112 0-2.074.363-2.94 1.052l-1.17-1.76C40.626 7.57 41.927 6.9 43.7 6.9c2.431 0 4.185 1.244 4.185 3.367v7.405h-2.131l-.038-1.301c-.395.937-1.866 1.454-2.96 1.454-2.224 0-3.525-1.09-3.525-2.947zM52.211 6.9L54.529 14.401 54.603 14.401 56.939 6.9 59.423 6.9 54.121 21.275 51.933 20.519 53.249 17.184 49.615 6.9z"></path>
+                        <mask id="prefix__b" fill="#fff">
+                            <use xlink:href="#prefix__a"></use>
+                        </mask>
+                        <path fill="#03C75A" d="M0 23L23.077 23 23.077 0    0 0z" mask="url(#prefix__b)"></path>
+                        <path fill="#FFF" d="M16.731 17.25L13.362 17.25 9.298 11.095 9.298 17.25 5.769 17.25 5.769 5.75 9.138 5.75 13.202 11.905 13.202 5.75 16.731 5.75z" mask="url(#prefix__b)"></path>
+                    </g>
+                </svg>
+                <span class="blind">네이버페이</span>
+            </a>
+         <h1 class="pageh1">주문 상세정보</h1>
+
+    </div>
+</div>
+</div>
+<div id="container" role="main">
+
+
+
+
+<div id="content">
+
+<div class="commonBannerMobileArea">
+
+                        <a href="https://order.pay.naver.com/o/orderStatus/2023011387068941?returnUrl=https%3A%2F%2Fnew-m.pay.naver.com%2Fpcpay#" class="N=a:odd.nextusecharge _orderDetailHeader_commonBanner banner_point _click(checkout.mobile.order.order_detail._showChargedPointDialog())" style="margin-bottom: 0px">
+                            <div class="text_area">다음 주문 시 <span class="more_text"><span class="point">최대 1,901원</span> 받을 수 있는</span></div>
+                            <div class="text_link _charged_point_set_btn">
+                                    <span class="text">충전결제 사용하기</span>
+                            </div>
+                        </a><!--N=a:odd.nextusecharge-->
+                    <div class="dimmed _charged_point_popup" style="display:none;">
+                        <div class="ly_bx ly_charge" style="top:200px;">
+                            <strong class="ly_title">네이버페이 머니 충전결제 사용</strong>
+                            <p class="ly_text">다음 주문 시 포인트 혜택을 더 받을 수 있는<br>결제 수단 ‘충전결제’로 설정됩니다.<br>충전결제를 사용하시겠습니까?</p>
+                            <p class="ly_subtext">충전결제 사용 선택 이후<br>주문서 내 결제수단 변경 가능</p>
+                            <div class="button_area">
+                                <div class="button_cell">
+                                    <button type="button" class="button cancel _charged_point_popup_cancel _click(checkout.mobile.order.order_detail._hideChargedPointDialog())">취소</button>
+                                </div>
+                                <div class="button_cell">
+                                    <button type="button" class="button confirm _charged_point_popup_confirm _click(checkout.mobile.order.order_detail._confirmSetChargedPointSubPayment())">확인</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="toast _charged_point_toast" id="charged_point_toast" style="display:none;">
+                        충전결제 사용이 설정되었습니다.<br>(다음 주문 시 1회 적용)
+                    </div>
+</div>
+	<div class="detail_section ordernum_sc">
+		<div class="ordernum">
+			<p class="number">2023011387068941</p>
+			<span class="date">2023.01.13</span>
+		</div>
+        <div class="button_area">
+					<a class="npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.openPopupReceipt(2023011387068941))"><span>영수증조회</span></a>
+		</div>
+	</div>
+
+
+	<!-- delivery 단위로 반복 -->
+
+	<ul class="sellerinfo_sc">
+		<li class="detail_section">
+			<div class="sellerinfo_area">
+				<div class="seller_box">
+													<span class="delivery">
+								<span class="blind">배송비</span>
+								2,500원
+                                선결제
+							</span>
+
+					<div class="seller_cell ellipsis">
+						<div class="seller_inner">
+							<span class="icon_seller"><span class="blind">판매자홈 바로가기</span></span>
+							<a class="N=a:odd.direct seller_link ellipsis" href="https://m.pay.naver.com/inflow/outlink?url=https%3A%2F%2Fsmartstore.naver.com%2Fon-your-mind&amp;accountid=s_31993a65cb40b">
+								On Your Mind
+							</a>
+						</div>
+					</div>
+				</div>
+				<div class="button_area">
+                        <div class="button_cell _click(checkout.mobile.order.order_detail.showLayerMerchantTelNo(010-9992-8355)) _stopDefault">
+                            <button type="button" class="npay_common_button type_basic size_small">
+                                <span class="sp_icon_left icon_call">전화번호 보기</span>
+                            </button>
+                        </div>
+						<div class="button_cell">
+							<a class="N=a:odd.question npay_common_button type_basic size_small
+										_click(checkout.mobile.order.order_detail.openInquiryPopup(SHOPN,https://m.pay.naver.com/mobile/shoppingInquiry/form?orderNo=2023011387068941&amp;merchantNo=510141342)) _stopDefault">
+								<span class="sp_icon_left icon_ask">문의하기</span>
+							</a>
+						</div>
+						<div class="button_cell">
+							<a href="https://order.pay.naver.com/o/orderStatus/2023011387068941?returnUrl=https%3A%2F%2Fnew-m.pay.naver.com%2Fpcpay#" class="N=a:odd.talktalk npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.openTalkTalk(2023011387068941,510141342,2023011335668061)) _stopDefault">
+								<span class="sp_icon_left icon_talk_black">톡톡하기</span>
+							</a>
+						</div>
+				</div>
+			</div>
+			<ul class="dot_list">
+				<li>판매자에게 직접 연락하시면 빠른 확인이 가능합니다.</li>
+
+
+					<li><a href="javascript:void(0);" class="
+						N=a:odd.
+						info info_link text_point_color _click(checkout.mobile.order.order_detail.openMerchantInfoPopup(ncp_1nm5x2_01,MP))">
+							판매자정보 확인하기</a>
+					</li>
+			</ul>
+			<ul class="order_list">
+					<!-- productOrder 단위로 반복 -->
+					<li>
+						<div class="order_list_item">
+							<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F5030244690&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNvsaYL3wJHLlYu7iLSXTtTEGzfKmyQBWfhdJJ3C6HKGN" class="N=a:odd.image thumb">
+<img src="./naver_ui_change_20230116_files/32932960834400447_901452036.png" alt="polaroid sticker" width="85" height="85"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>							</a>
+							<div class="product_info">
+				                <div class="additional_status">
+                                            <span class="ico_npmember type_npay"><span class="blind">네이버플러스 멤버십</span></span>
+
+
+                                </div>
+									<strong class="seller_name">[스마트스토어] On Your Mind</strong>
+								<!-- NV_MID:82574765539 -->
+								<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F5030244690&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNvsaYL3wJHLlYu7iLSXTtTEGzfKmyQBWfhdJJ3C6HKGN" class="N=a:odd.prodname product_name ellipsis">
+									<span class="icon_text status">배송중</span>
+									
+									
+									polaroid sticker
+								</a>
+								<div class="sum_amount">
+									<strong class="discount_price">
+										3,000원
+									</strong>
+								</div>
+								<p class="ordernum">주문수량 : 1개
+								</p>
+								<!-- 배송희망일 -->
+
+									<ul class="option_list">
+
+
+									</ul>
+
+
+                                <!-- 클레임 -->
+
+
+								<!-- 구매확정일 -->
+
+								<div class="button_status">
+												<div class="button_inner">
+														<div class="tooltip_green _purchaseDecisionGuideLayer" style="width: 214px; height: 60px; display:none">
+															<p>구매확정 및 리뷰 작성 완료시 포인트 최대 <span class="sum"><b>180</b>원</span>!</p>
+															<button type="button" class="N=a:odd.revclose btn_close _click(checkout.mobile.order.order_detail.hidePurchaseDecisionGuideLayer()) _stopDefault"><span class="blind">닫기</span></button>
+														</div>
+
+
+
+
+
+
+					<a class="N=a:odd.ok buyfix npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(PURCHASE_DECISION,popup,/o/purchaseDecision/orders/2023011387068941?clickedId=2023011335668061&amp;returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">구매확정</a>
+
+												</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.tracking deliver npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(DELIVERY_INQUIRY,popup,/o/orderStatus/deliveryTracking/2023011335668061/ORDER_DELIVERY/api?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">배송조회</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.return return npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(RETURN_REQUEST,move,/o/claim/return/request/2023011387068941/2023011335668061/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">반품요청</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="exchange npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(EXCHANGE_REQUEST,move,/o/claim/exchange/request/2023011387068941/2023011335668061/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">교환요청</a>
+
+				</div>
+
+											<div class="button_inner">
+											</div>
+
+								</div>
+                            </div>
+                        </div>
+                    </li>
+				<!-- productOrder 단위로 반복 끝 -->
+					<!-- productOrder 단위로 반복 -->
+					<li>
+						<div class="order_list_item">
+							<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F7159951058&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNpdblkBVWP37GSgw5knFotE273MSgTsIC28Yv6Utiljh" class="N=a:odd.image thumb">
+<img src="./naver_ui_change_20230116_files/63824894354356480_1069907942.jpg" alt="Cut out sticker Receipts" width="85" height="85"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>							</a>
+							<div class="product_info">
+				                <div class="additional_status">
+                                            <span class="ico_npmember type_npay"><span class="blind">네이버플러스 멤버십</span></span>
+
+
+                                </div>
+									<strong class="seller_name">[스마트스토어] On Your Mind</strong>
+								<!-- NV_MID:84704451380 -->
+								<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F7159951058&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNpdblkBVWP37GSgw5knFotE273MSgTsIC28Yv6Utiljh" class="N=a:odd.prodname product_name ellipsis">
+									<span class="icon_text status">배송중</span>
+									
+									
+									Cut out sticker Receipts
+								</a>
+								<div class="sum_amount">
+									<strong class="discount_price">
+										3,000원
+									</strong>
+								</div>
+								<p class="ordernum">주문수량 : 1개
+								</p>
+								<!-- 배송희망일 -->
+
+									<ul class="option_list">
+
+
+									</ul>
+
+
+                                <!-- 클레임 -->
+
+
+								<!-- 구매확정일 -->
+
+								<div class="button_status">
+												<div class="button_inner">
+														<div class="tooltip_green _purchaseDecisionGuideLayer" style="width: 214px; height: 60px; display:none">
+															<p>구매확정 및 리뷰 작성 완료시 포인트 최대 <span class="sum"><b>180</b>원</span>!</p>
+															<button type="button" class="N=a:odd.revclose btn_close _click(checkout.mobile.order.order_detail.hidePurchaseDecisionGuideLayer()) _stopDefault"><span class="blind">닫기</span></button>
+														</div>
+
+
+
+
+
+
+					<a class="N=a:odd.ok buyfix npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(PURCHASE_DECISION,popup,/o/purchaseDecision/orders/2023011387068941?clickedId=2023011335668071&amp;returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">구매확정</a>
+
+												</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.tracking deliver npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(DELIVERY_INQUIRY,popup,/o/orderStatus/deliveryTracking/2023011335668071/ORDER_DELIVERY/api?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">배송조회</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.return return npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(RETURN_REQUEST,move,/o/claim/return/request/2023011387068941/2023011335668071/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">반품요청</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="exchange npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(EXCHANGE_REQUEST,move,/o/claim/exchange/request/2023011387068941/2023011335668071/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">교환요청</a>
+
+				</div>
+
+											<div class="button_inner">
+											</div>
+
+								</div>
+                            </div>
+                        </div>
+                    </li>
+				<!-- productOrder 단위로 반복 끝 -->
+					<!-- productOrder 단위로 반복 -->
+					<li>
+						<div class="order_list_item">
+							<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F4304283098&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNh23jvJPxMrSAwatmvyCD8U273MSgTsIC28Yv6Utiljh" class="N=a:odd.image thumb">
+<img src="./naver_ui_change_20230116_files/75423094424076327_1407468221.jpg" alt="Collage sticker set" width="85" height="85"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>							</a>
+							<div class="product_info">
+				                <div class="additional_status">
+                                            <span class="ico_npmember type_npay"><span class="blind">네이버플러스 멤버십</span></span>
+
+
+                                </div>
+									<strong class="seller_name">[스마트스토어] On Your Mind</strong>
+								<!-- NV_MID:81848805031 -->
+								<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F4304283098&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNh23jvJPxMrSAwatmvyCD8U273MSgTsIC28Yv6Utiljh" class="N=a:odd.prodname product_name ellipsis">
+									<span class="icon_text status">배송중</span>
+									
+									
+									Collage sticker set
+								</a>
+								<div class="sum_amount">
+									<strong class="discount_price">
+										4,000원
+									</strong>
+								</div>
+								<p class="ordernum">주문수량 : 1개
+								</p>
+								<!-- 배송희망일 -->
+
+									<ul class="option_list">
+
+
+									</ul>
+
+
+                                <!-- 클레임 -->
+
+
+								<!-- 구매확정일 -->
+
+								<div class="button_status">
+												<div class="button_inner">
+														<div class="tooltip_green _purchaseDecisionGuideLayer" style="width: 214px; height: 60px; display:none">
+															<p>구매확정 및 리뷰 작성 완료시 포인트 최대 <span class="sum"><b>190</b>원</span>!</p>
+															<button type="button" class="N=a:odd.revclose btn_close _click(checkout.mobile.order.order_detail.hidePurchaseDecisionGuideLayer()) _stopDefault"><span class="blind">닫기</span></button>
+														</div>
+
+
+
+
+
+
+					<a class="N=a:odd.ok buyfix npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(PURCHASE_DECISION,popup,/o/purchaseDecision/orders/2023011387068941?clickedId=2023011335668081&amp;returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">구매확정</a>
+
+												</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.tracking deliver npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(DELIVERY_INQUIRY,popup,/o/orderStatus/deliveryTracking/2023011335668081/ORDER_DELIVERY/api?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">배송조회</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.return return npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(RETURN_REQUEST,move,/o/claim/return/request/2023011387068941/2023011335668081/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">반품요청</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="exchange npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(EXCHANGE_REQUEST,move,/o/claim/exchange/request/2023011387068941/2023011335668081/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">교환요청</a>
+
+				</div>
+
+											<div class="button_inner">
+											</div>
+
+								</div>
+                            </div>
+                        </div>
+                    </li>
+				<!-- productOrder 단위로 반복 끝 -->
+					<!-- productOrder 단위로 반복 -->
+					<li>
+						<div class="order_list_item">
+							<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F4730760296&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNrEy0deV25lU9x%2BXRx2tOAKu8mTatqGUCqVOaGgwS%2F5T" class="N=a:odd.image thumb">
+<img src="./naver_ui_change_20230116_files/72294423938922200_321255309.jpg" alt="scrap diary" width="85" height="85"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>							</a>
+							<div class="product_info">
+				                <div class="additional_status">
+                                            <span class="ico_npmember type_npay"><span class="blind">네이버플러스 멤버십</span></span>
+
+
+                                </div>
+									<strong class="seller_name">[스마트스토어] On Your Mind</strong>
+								<!-- NV_MID:82275281719 -->
+								<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F4730760296&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNrEy0deV25lU9x%2BXRx2tOAKu8mTatqGUCqVOaGgwS%2F5T" class="N=a:odd.prodname product_name ellipsis">
+									<span class="icon_text status">배송중</span>
+									
+									
+									scrap diary
+								</a>
+								<div class="sum_amount">
+									<strong class="discount_price">
+										17,500원
+									</strong>
+								</div>
+								<p class="ordernum">주문수량 : 1개
+								</p>
+								<!-- 배송희망일 -->
+
+									<ul class="option_list">
+										<li><span class="icon_text option">옵션</span> 디자인: bike </li>
+
+									</ul>
+
+
+                                <!-- 클레임 -->
+
+
+								<!-- 구매확정일 -->
+
+								<div class="button_status">
+												<div class="button_inner">
+														<div class="tooltip_green _purchaseDecisionGuideLayer" style="width: 214px; height: 60px; display:none">
+															<p>구매확정 및 리뷰 작성 완료시 포인트 최대 <span class="sum"><b>325</b>원</span>!</p>
+															<button type="button" class="N=a:odd.revclose btn_close _click(checkout.mobile.order.order_detail.hidePurchaseDecisionGuideLayer()) _stopDefault"><span class="blind">닫기</span></button>
+														</div>
+
+
+
+
+
+
+					<a class="N=a:odd.ok buyfix npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(PURCHASE_DECISION,popup,/o/purchaseDecision/orders/2023011387068941?clickedId=2023011335668091&amp;returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">구매확정</a>
+
+												</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.tracking deliver npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(DELIVERY_INQUIRY,popup,/o/orderStatus/deliveryTracking/2023011335668091/ORDER_DELIVERY/api?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">배송조회</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.return return npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(RETURN_REQUEST,move,/o/claim/return/request/2023011387068941/2023011335668091/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">반품요청</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="exchange npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(EXCHANGE_REQUEST,move,/o/claim/exchange/request/2023011387068941/2023011335668091/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">교환요청</a>
+
+				</div>
+
+											<div class="button_inner">
+											</div>
+
+								</div>
+                            </div>
+                        </div>
+                    </li>
+				<!-- productOrder 단위로 반복 끝 -->
+					<!-- productOrder 단위로 반복 -->
+					<li>
+						<div class="order_list_item">
+							<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F5030161098&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNrA65p4udUfWXZUk72NF%2BA0273MSgTsIC28Yv6Utiljh" class="N=a:odd.image thumb">
+<img src="./naver_ui_change_20230116_files/19927614464718576_128470152.jpg" alt="receipts memo" width="85" height="85"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>							</a>
+							<div class="product_info">
+				                <div class="additional_status">
+                                            <span class="ico_npmember type_npay"><span class="blind">네이버플러스 멤버십</span></span>
+
+
+                                </div>
+									<strong class="seller_name">[스마트스토어] On Your Mind</strong>
+								<!-- NV_MID:82574681947 -->
+								<a href="https://inflow.pay.naver.com/rd?no=510141342&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F5030161098&amp;vcode=6p%2FHUs2KSV6t9T3OAhdr6%2BmF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNrA65p4udUfWXZUk72NF%2BA0273MSgTsIC28Yv6Utiljh" class="N=a:odd.prodname product_name ellipsis">
+									<span class="icon_text status">배송중</span>
+									
+									
+									receipts memo
+								</a>
+								<div class="sum_amount">
+									<strong class="discount_price">
+										2,400원
+									</strong>
+								</div>
+								<p class="ordernum">주문수량 : 1개
+								</p>
+								<!-- 배송희망일 -->
+
+									<ul class="option_list">
+										<li><span class="icon_text option">옵션</span> 디자인: small </li>
+
+									</ul>
+
+
+                                <!-- 클레임 -->
+
+
+								<!-- 구매확정일 -->
+
+								<div class="button_status">
+												<div class="button_inner">
+														<div class="tooltip_green _purchaseDecisionGuideLayer" style="width: 214px; height: 60px; display:none">
+															<p>구매확정 및 리뷰 작성 완료시 포인트 최대 <span class="sum"><b>24</b>원</span>!</p>
+															<button type="button" class="N=a:odd.revclose btn_close _click(checkout.mobile.order.order_detail.hidePurchaseDecisionGuideLayer()) _stopDefault"><span class="blind">닫기</span></button>
+														</div>
+
+
+
+
+
+
+					<a class="N=a:odd.ok buyfix npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(PURCHASE_DECISION,popup,/o/purchaseDecision/orders/2023011387068941?clickedId=2023011335668101&amp;returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">구매확정</a>
+
+												</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.tracking deliver npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(DELIVERY_INQUIRY,popup,/o/orderStatus/deliveryTracking/2023011335668101/ORDER_DELIVERY/api?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">배송조회</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.return return npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(RETURN_REQUEST,move,/o/claim/return/request/2023011387068941/2023011335668101/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">반품요청</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="exchange npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(EXCHANGE_REQUEST,move,/o/claim/exchange/request/2023011387068941/2023011335668101/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">교환요청</a>
+
+				</div>
+
+											<div class="button_inner">
+											</div>
+
+								</div>
+                            </div>
+                        </div>
+                    </li>
+				<!-- productOrder 단위로 반복 끝 -->
+			</ul>
+		</li>
+	</ul>
+	<!-- delivery 단위로 반복 끝 -->
+	<!-- delivery 단위로 반복 -->
+
+	<ul class="sellerinfo_sc">
+		<li class="detail_section">
+			<div class="sellerinfo_area">
+				<div class="seller_box">
+													<span class="delivery">
+								<span class="blind">배송비</span>
+								무료
+							</span>
+
+					<div class="seller_cell ellipsis">
+						<div class="seller_inner">
+							<span class="icon_seller"><span class="blind">판매자홈 바로가기</span></span>
+							<a class="N=a:odd.direct seller_link ellipsis" href="https://m.pay.naver.com/inflow/outlink?url=https%3A%2F%2Fsmartstore.naver.com%2Fthebornmarket&amp;accountid=s_efc4eb99c8f3">
+								더본마켓
+							</a>
+						</div>
+					</div>
+				</div>
+				<div class="button_area">
+                        <div class="button_cell _click(checkout.mobile.order.order_detail.showLayerMerchantTelNo(070-4192-3888)) _stopDefault">
+                            <button type="button" class="npay_common_button type_basic size_small">
+                                <span class="sp_icon_left icon_call">전화번호 보기</span>
+                            </button>
+                        </div>
+						<div class="button_cell">
+							<a class="N=a:odd.question npay_common_button type_basic size_small
+										_click(checkout.mobile.order.order_detail.openInquiryPopup(SHOPN,https://m.pay.naver.com/mobile/shoppingInquiry/form?orderNo=2023011387068941&amp;merchantNo=510105427)) _stopDefault">
+								<span class="sp_icon_left icon_ask">문의하기</span>
+							</a>
+						</div>
+						<div class="button_cell">
+							<a href="https://order.pay.naver.com/o/orderStatus/2023011387068941?returnUrl=https%3A%2F%2Fnew-m.pay.naver.com%2Fpcpay#" class="N=a:odd.talktalk npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.openTalkTalk(2023011387068941,510105427,2023011335668051)) _stopDefault">
+								<span class="sp_icon_left icon_talk_black">톡톡하기</span>
+							</a>
+						</div>
+				</div>
+			</div>
+			<ul class="dot_list">
+				<li>판매자에게 직접 연락하시면 빠른 확인이 가능합니다.</li>
+
+
+					<li><a href="javascript:void(0);" class="
+						N=a:odd.
+						info info_link text_point_color _click(checkout.mobile.order.order_detail.openMerchantInfoPopup(ncp_1nle7f_01,MP))">
+							판매자정보 확인하기</a>
+					</li>
+			</ul>
+			<ul class="order_list">
+					<!-- productOrder 단위로 반복 -->
+					<li>
+						<div class="order_list_item">
+							<a href="https://inflow.pay.naver.com/rd?no=510105427&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F7869255728&amp;vcode=wj6JRiZkR6ru8trXDAUs1emF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNhLal6lFXoA1K3fFO0Pk1f0273MSgTsIC28Yv6Utiljh" class="N=a:odd.image thumb">
+<img src="./naver_ui_change_20230116_files/74635326175608090_92570194.jpg" alt="[백종원의 빽쿡] 백종원의 빽라면 4입 x 8개" width="85" height="85"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>							</a>
+							<div class="product_info">
+				                <div class="additional_status">
+                                            <span class="ico_npmember type_npay"><span class="blind">네이버플러스 멤버십</span></span>
+
+
+                                </div>
+									<strong class="seller_name">[스마트스토어] 더본마켓</strong>
+								<!-- NV_MID:85413756051 -->
+								<a href="https://inflow.pay.naver.com/rd?no=510105427&amp;tr=ppc&amp;pType=M&amp;retUrl=https%3A%2F%2Fsmartstore.naver.com%2Fmain%2Fproducts%2F7869255728&amp;vcode=wj6JRiZkR6ru8trXDAUs1emF0g3tI732njFSPgWUWcSpFxsxHa1RcRwHVJhfAV0ov7ilUSoYDzaPwlp%2Fa%2BrUNhLal6lFXoA1K3fFO0Pk1f0273MSgTsIC28Yv6Utiljh" class="N=a:odd.prodname product_name ellipsis">
+									<span class="icon_text status">배송중</span>
+									
+									
+									[백종원의 빽쿡] 백종원의 빽라면 4입 x 8개
+								</a>
+								<div class="sum_amount">
+									<strong class="discount_price">
+										31,840원
+									</strong>
+								</div>
+								<p class="ordernum">주문수량 : 1개
+								</p>
+								<!-- 배송희망일 -->
+
+									<ul class="option_list">
+
+
+									</ul>
+
+
+                                <!-- 클레임 -->
+
+
+								<!-- 구매확정일 -->
+
+								<div class="button_status">
+												<div class="button_inner">
+														<div class="tooltip_green _purchaseDecisionGuideLayer" style="width: 214px; height: 60px; display:none">
+															<p>구매확정 및 리뷰 작성 완료시 포인트 최대 <span class="sum"><b>468</b>원</span>!</p>
+															<button type="button" class="N=a:odd.revclose btn_close _click(checkout.mobile.order.order_detail.hidePurchaseDecisionGuideLayer()) _stopDefault"><span class="blind">닫기</span></button>
+														</div>
+
+
+
+
+
+
+					<a class="N=a:odd.ok buyfix npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(PURCHASE_DECISION,popup,/o/purchaseDecision/orders/2023011387068941?clickedId=2023011335668051&amp;returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">구매확정</a>
+
+												</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.tracking deliver npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(DELIVERY_INQUIRY,popup,/o/orderStatus/deliveryTracking/2023011335668051/ORDER_DELIVERY/api?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">배송조회</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="N=a:odd.return return npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(RETURN_REQUEST,move,/o/claim/return/request/2023011387068941/2023011335668051/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">반품요청</a>
+
+				</div>
+
+
+
+
+			    <div class="button_inner">
+
+					<a class="exchange npay_common_button type_basic size_small _click(checkout.mobile.order.order_detail.userAction(EXCHANGE_REQUEST,move,/o/claim/exchange/request/2023011387068941/2023011335668051/select?returnUrl=https%3A%2F%2Forder.pay.naver.com%2Fo%2ForderStatus%2F2023011387068941%3FreturnUrl%3Dhttps%253A%252F%252Fnew-m.pay.naver.com%252Fpcpay))">교환요청</a>
+
+				</div>
+
+											<div class="button_inner">
+											</div>
+
+								</div>
+                            </div>
+                        </div>
+                    </li>
+				<!-- productOrder 단위로 반복 끝 -->
+			</ul>
+		</li>
+	</ul>
+	<!-- delivery 단위로 반복 끝 -->
+
+	<!-- [D] 광고배너 -->
+    <div class="banner_ad" id="div-1"><div style="width: 100%; height: auto; margin: 0px auto;"><iframe id="div-1_tgtLREC" frameborder="no" scrolling="no" name="" style="width: 100%; height: 150px; visibility: inherit; display: block; border: 0px; vertical-align: bottom;" src="./naver_ui_change_20230116_files/saved_resource.html"></iframe></div></div>
+
+		<div class="detail_section">
+			<div class="info_area">
+				<div class="info_head">
+					<h3 class="h3">배송지정보</h3>
+				</div>
+				<div class="info_cont">
+					<ul class="info_list person_info delivery">
+						<li><strong>수령인</strong><span>김태환</span></li>
+						<li><strong>연락처</strong><div>010-7175-7585</div><span>010-7175-7585</span></li>
+						<li><strong>배송지</strong><span>21008</span><br>인천광역시 계양구 평리길 84 (평동)<br>1층 (네이버주문)</li>
+
+
+						<li><strong>배송메모</strong>
+-
+						</li>
+
+					</ul>
+				</div>
+			</div>
+		</div>
+
+
+
+    <div class="detail_section type_payment_info">
+        <div class="info_area ">
+            <div class="info_head">
+                <h3 class="h3">최초 주문금액</h3>
+                <strong class="detail_order_price">64,240원</strong>
+            </div>
+            <div class="info_cont">
+                <ul class="info_list">
+                    <li>
+                        <div class="total">
+                            <strong>상품금액</strong>
+                            <em class="amount"><span>61,740</span>원</em>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="total">
+                            <strong>배송비</strong>
+                            <em class="amount">+<span>2,500</span>원</em>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="total">
+                            <strong>쿠폰할인</strong>
+                            <em class="amount"><span>0</span>원</em>
+                        </div>
+                        <ul class="inner_list">
+                            <li>
+                                <span>상품/스토어/주문 할인</span>
+                                <span class="amount"><em>0</em>원</span>
+                            </li>
+                            <li>
+                                <span>배송비 할인</span>
+                                <span class="amount"><em>0</em>원</span>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="detail_section type_payment_info">
+        <div class="info_area">
+            <div class="info_head">
+                <h3 class="h3">결제상세</h3>
+            </div>
+            <div class="info_cont">
+                <ul class="info_list">
+                        <li class="type_main_payment">
+                            <strong>신용카드</strong>
+                            <em class="amount"><span>64,240</span>원</em>
+                            <div class="payment_detail_info">삼성(9410-****-****-****)
+                                <span class="card_payment_type">
+                                    
+                                    일시불
+                                </span>
+                            </div>
+                            <ul class="dot_list type_round">
+                                <li>카드에 BC 마크가 없는 경우 무이자 할부 적용 불가</li>
+                                <li>무이자 적용 여부는 카드사로 문의하시면 정확하게 확인할 수 있습니다.</li>
+                            </ul>
+                        </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+		<div class="detail_section">
+			<input type="checkbox" id="point_chk1" class="hidden" checked="checked">
+			<div class="N=a:odd.benefit info_area">
+				<label for="point_chk1" class="info_head">
+					<h3 class="h3">포인트 혜택</h3>
+					<span class="text_point_color point_benefit">최대 1,367원</span>
+				</label>
+				<div class="info_cont">
+					<ul class="info_list point">
+							<li>
+								<div class="benefit_summary">
+									<strong>구매적립<a href="https://order.pay.naver.com/o/orderStatus/2023011387068941?returnUrl=https%3A%2F%2Fnew-m.pay.naver.com%2Fpcpay#" class="N=a:odd.paybenefit btn_que _click(checkout.mobile.order.order_detail.showLayerPurchaseMileage()) _stopDefault"><span class="blind">적립혜택정보보기</span></a></strong>
+									<em class="summary_num">총 617원</em>
+								</div>
+								<ul class="inner_list">
+										<li>
+											<span class="benefit_name">기본적립</span>
+											<span class="benefit_sum"><em>617</em>원</span>
+										</li>
+								</ul>
+							</li>
+							<li>
+								<div class="benefit_summary">
+									<strong>리뷰적립<a href="https://order.pay.naver.com/o/orderStatus/2023011387068941?returnUrl=https%3A%2F%2Fnew-m.pay.naver.com%2Fpcpay#" class="N=a:odd.revbenefit btn_que _click(checkout.mobile.order.order_detail.showLayerReviewMileage()) _stopDefault"><span class="blind">적립혜택정보보기</span></a></strong>
+									<em class="summary_num">최대 750원</em>
+								</div>
+							</li>
+					</ul>
+						<div class="division_line">
+									<p class="desc_text">동일 상품의 상품리뷰/한달사용리뷰 적립은 각각 1회로 제한됩니다.</p>
+						</div>
+                </div>
+            </div>
+		</div>
+    <div class="bottom_button_area">
+        <button type="button" class="npay_common_button type_basic size_large _click(checkout.mobile.order.order_detail.repurchaseOpenByOrderNo(2023011387068941)) _stopDefault"><span>전체 재구매</span></button>
+    </div>
+
+<div class="ly_bx ly_charge _layer_card_mileage" style="top: 4000px; display:none;">
+    <strong class="ly_title">혜택카드 적립</strong>
+    <ul class="list_dot">
+		<li class="item_dot">· 동일주문 내 모든 상품의 상태가 종료되면 구매확정 상품에 한해, 혜택카드 결제금액에 대한 혜택이 잔여한도 내에서 적립됩니다.</li>
+		<li class="item_dot">· 혜택카드 잔여한도는 전체한도에서 확정 및 예정 혜택을 제외한 금액입니다.</li>
+		<li class="item_dot">· 혜택 한도 소진 후 기존 주문에 대한 취소/환불 등의 사유로 한도 복구가 되더라도, 한도 소진 상태에서의 주문들에 대해서는 혜택이 소급적용 되지 않습니다.</li>
+    </ul>
+    <div class="area_link">
+        <a href="https://help.pay.naver.com/faq/alias/creditcardad01.help" class="link">혜택카드 FAQ</a>
+    </div>
+    <div class="button_area">
+        <div class="button_cell"><button type="button" class="button _click(checkout.mobile.order.order_detail.hideLayerCardMileage()) _stopDefault">확인</button></div>
+    </div>
+</div>
+
+<div class="ly_bx _layer_review_mileage" style="display:none;">
+    <dl class="benefit_wrap benefit">
+        <dt>리뷰 적립 혜택</dt>
+        <dd>
+            <p class="txt">
+                ∙ 텍스트 리뷰와 포토/동영상 리뷰 적립 혜택은 중복으로 지급되지 않으며, 포토/동영상 리뷰 작성 포인트는 최초 작성 시 포토/동영상을 첨부할 경우에만 적립됩니다.
+            </p>
+            <p class="txt">
+                ∙ 동일 상품(상품번호 기준)에 대한 리뷰 적립 혜택은 리뷰/한달사용 리뷰 각각 1회로 제한되며, 적립 후 30일 경과 시 리뷰 적립혜택을 다시 받을 수 있습니다.
+            </p>
+            <p class="txt">
+                ∙ 상품 결제금액 기준 3,000원 미만인 경우 리뷰 작성에 대한 포인트 적립이 제외됩니다.
+            </p>
+			<p class="txt">
+				∙ 상품주문결제 금액에서 구매 적립과 리뷰 적립 포인트를 차감한 금액이 0원 미만(마이너스 금액)일 경우 구매 적립과 리뷰 작성에 대한 포인트 적립이 제외됩니다.
+			</p>
+            <ul class="benefit_lst review">
+                <li class="benefit_item">
+                    <div class="tmb">
+<img src="./naver_ui_change_20230116_files/75423094424076327_1407468221(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>                    </div>
+                    <div class="inr">
+                        <strong class="tit">Collage sticker set</strong>
+                            <em class="subtit">리뷰 작성 시 포인트 안내</em>
+                            <span class="detail"><span class="review_txt">텍스트 리뷰</span><span class="fr"><strong>50</strong>원</span></span>
+                            <span class="detail"><span class="review_txt">포토/동영상 리뷰</span><span class="fr"><strong>150</strong>원</span></span>
+                    </div>
+                </li>
+                <li class="benefit_item">
+                    <div class="tmb">
+<img src="./naver_ui_change_20230116_files/72294423938922200_321255309(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>                    </div>
+                    <div class="inr">
+                        <strong class="tit">scrap diary</strong>
+                            <em class="subtit">리뷰 작성 시 포인트 안내</em>
+                            <span class="detail"><span class="review_txt">텍스트 리뷰</span><span class="fr"><strong>50</strong>원</span></span>
+                            <span class="detail"><span class="review_txt">포토/동영상 리뷰</span><span class="fr"><strong>150</strong>원</span></span>
+                    </div>
+                </li>
+                <li class="benefit_item">
+                    <div class="tmb">
+<img src="./naver_ui_change_20230116_files/32932960834400447_901452036(1).png" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>                    </div>
+                    <div class="inr">
+                        <strong class="tit">polaroid sticker</strong>
+                            <em class="subtit">리뷰 작성 시 포인트 안내</em>
+                            <span class="detail"><span class="review_txt">텍스트 리뷰</span><span class="fr"><strong>50</strong>원</span></span>
+                            <span class="detail"><span class="review_txt">포토/동영상 리뷰</span><span class="fr"><strong>150</strong>원</span></span>
+                    </div>
+                </li>
+                <li class="benefit_item">
+                    <div class="tmb">
+<img src="./naver_ui_change_20230116_files/63824894354356480_1069907942(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>                    </div>
+                    <div class="inr">
+                        <strong class="tit">Cut out sticker Receipts</strong>
+                            <em class="subtit">리뷰 작성 시 포인트 안내</em>
+                            <span class="detail"><span class="review_txt">텍스트 리뷰</span><span class="fr"><strong>50</strong>원</span></span>
+                            <span class="detail"><span class="review_txt">포토/동영상 리뷰</span><span class="fr"><strong>150</strong>원</span></span>
+                    </div>
+                </li>
+                <li class="benefit_item">
+                    <div class="tmb">
+<img src="./naver_ui_change_20230116_files/74635326175608090_92570194(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>                    </div>
+                    <div class="inr">
+                        <strong class="tit">[백종원의 빽쿡] 백종원의 빽라면 4입 x 8개</strong>
+                            <em class="subtit">리뷰 작성 시 포인트 안내</em>
+                            <span class="detail"><span class="review_txt">텍스트 리뷰</span><span class="fr"><strong>50</strong>원</span></span>
+                            <span class="detail"><span class="review_txt">포토/동영상 리뷰</span><span class="fr"><strong>150</strong>원</span></span>
+                    </div>
+                </li>
+            </ul>
+        </dd>
+    </dl>
+    <div class="close_btn">
+        <button type="button" class="N=a:.closerev npay_common_button type_basic size_popup _click(checkout.mobile.order.order_detail.hideLayerReviewMileage()) _stopDefault"><span>닫기</span></button>
+    </div>
+</div>
+
+
+<div class="ly_bx _layer_purchase_mileage" style="display:none;">
+    <dl class="benefit_wrap">
+        <dt>구매 적립 혜택</dt>
+        <dd>
+            <ul class="txt layer_benefit_list">
+                <li class="layer_benefit_item">상품별 주문금액기준 구매확정 시 즉시 적립됩니다.</li>
+				<li class="layer_benefit_item">쿠폰할인금액/배송비/추가구성상품가격/SSG새벽배송 알비백 보증금/일회용컵 보증금/리유저블컵 보증금은 제외되며 1회 주문 기준 최대 10만원까지만 적립됩니다. (단, 무통장입금은 최대 2만원까지 적립)</li>
+				<li class="layer_benefit_item">단, 판매자가 마케팅 등의 목적으로 적립하는 구매적립(판매자 추가구매적립/등급고객/재구매 등)은 일반 구매적립 한도(최대 10만원까지)와 별개로 1회 주문 기준 최대 20만원까지 적립됩니다. (무통장 입금 결제 건 또한 별개로 최대 2만원까지 적립)</li>
+				<li class="layer_benefit_item">네이버페이 머니/네이버통장 결제적립은 네이버페이 머니 사용금액에서 SSG새벽배송 알비백 보증금/일회용컵 보증금/리유저블컵 보증금을 차감한 금액 기준으로 적립됩니다. (복합결제 시, 간편/일반결제&gt;후불결제&gt;네이버페이 머니 순서로 보증금 금액 차감하여 계산)</li>
+                <li class="layer_benefit_item">간편결제/일반결제에 따라 지급되는 적립혜택이 상이할 수 있습니다.</li>
+                <li class="layer_benefit_item">상품주문결제 금액에서 구매 적립과 리뷰 적립 포인트를 차감한 금액이 0원 미만 (마이너스 금액)일 경우 구매 적립과 리뷰 작성에 대한 포인트 적립이 제외됩니다.</li>
+				<li class="layer_benefit_item">예약/주문 시 노출되는 적립 금액은 적립 예상 금액으로 프로모션 내용에 따라 실제 적립되는 금액과 차이가 있을 수 있습니다.<br>(프로모션 상세 조건에 따라 적립)</li>
+                <li class="layer_benefit_item">예약은 이용완료 후 적립됩니다.</li>
+				<li class="layer_benefit_item">네이버주문은 음식 서빙 및 픽업이 완료된 이후 적립됩니다.</li>
+				<li class="layer_benefit_item"><b>원쁠딜 공유 추가적립은 동일 상품에 대해 1회로 제한됩니다.</b></li>
+                <li><a href="https://help.pay.naver.com/faq/alias/point03.help" class="btn_txt">적립정책 자세히보기</a></li>
+            </ul>
+            <p class="txt"> </p>
+            <ul class="benefit_lst review">
+					<li class="benefit_item">
+						<div class="tmb">
+<img src="./naver_ui_change_20230116_files/75423094424076327_1407468221(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>						</div>
+						<div class="inr">
+							<strong class="tit">Collage sticker set</strong>
+							<span class="detail"><span><strong>40</strong>원</span></span>
+						</div>
+					</li>
+					<li class="benefit_item">
+						<div class="tmb">
+<img src="./naver_ui_change_20230116_files/72294423938922200_321255309(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>						</div>
+						<div class="inr">
+							<strong class="tit">scrap diary</strong>
+							<span class="detail"><span><strong>175</strong>원</span></span>
+						</div>
+					</li>
+					<li class="benefit_item">
+						<div class="tmb">
+<img src="./naver_ui_change_20230116_files/32932960834400447_901452036(1).png" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>						</div>
+						<div class="inr">
+							<strong class="tit">polaroid sticker</strong>
+							<span class="detail"><span><strong>30</strong>원</span></span>
+						</div>
+					</li>
+					<li class="benefit_item">
+						<div class="tmb">
+<img src="./naver_ui_change_20230116_files/63824894354356480_1069907942(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>						</div>
+						<div class="inr">
+							<strong class="tit">Cut out sticker Receipts</strong>
+							<span class="detail"><span><strong>30</strong>원</span></span>
+						</div>
+					</li>
+					<li class="benefit_item">
+						<div class="tmb">
+<img src="./naver_ui_change_20230116_files/74635326175608090_92570194(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>						</div>
+						<div class="inr">
+							<strong class="tit">[백종원의 빽쿡] 백종원의 빽라면 4입 x 8개</strong>
+							<span class="detail"><span><strong>318</strong>원</span></span>
+						</div>
+					</li>
+					<li class="benefit_item">
+						<div class="tmb">
+<img src="./naver_ui_change_20230116_files/19927614464718576_128470152(1).jpg" alt="상품 이미지" width="40" height="40"><span class="loading _loading" style="display: none;"><span class="blind">로딩중...</span></span>						</div>
+						<div class="inr">
+							<strong class="tit">receipts memo</strong>
+							<span class="detail"><span><strong>24</strong>원</span></span>
+						</div>
+					</li>
+            </ul>
+        </dd>
+    </dl>
+    <div class="close_btn">
+        <button type="button" class="npay_common_button type_basic size_popup _click(checkout.mobile.order.order_detail.hideLayerPurchaseMileage()) _stopDefault"><span>닫기</span></button>
+    </div>
+</div>
+
+<div class="ly_bx ly_buy ly_delivery _layer_hope_delivery" style="display:none;">
+    <button type="button" class="btn_ly_close _click(checkout.mobile.order.order_detail.hideHopeDeliveryLayer()) _stopDefault"><span class="blind">팝업닫기</span></button>
+</div>
+
+<div class="ly_bx ly_simulator _predictionStatusLayer" style="display: none;">
+	<dl class="benefit_wrap">
+		<dt>배송기간</dt>
+		<dd>
+			<div class="delivery_wrap">
+				<div class="status">
+					<strong class="status_title _predictionBest"></strong>
+					<p class="status_location">인천광역시 계양구 평리길 84 (평동)</p>
+				</div>
+				<ul class="status_estimation _predictionList">
+				</ul>
+				<p class="delivery_simulator">
+					<b class="title">배송시뮬레이터<span class="blind">beta</span></b>
+					빅데이터 분석을 통한 배송일 예측 시스템
+				</p>
+			</div>
+			<ul class="bullet">
+				<li>최근 6개월 간의 배송 데이터 분석으로 예측한 이 상품의 배송완료 예상률입니다.</li>
+				<li>스토어 및 택배사 사정에 따라 실제와 다를 수 있습니다.</li>
+			</ul>
+		</dd>
+	</dl>
+	<div class="close_btn">
+		<button type="button" class="npay_common_button type_basic size_popup _click(checkout.mobile.order.order_detail.hidePredictionStatusLayer()) _stopDefault"><span>닫기</span></button>
+	</div>
+</div>
+
+</div>
+
+<div class="dimmed _layer_dimmed" style="display:none;"></div>
+
+<div class="ly_bx ly_copy _deliveryChangeProhibitGuideLayer" style="top: 4650px; display: none;">
+	<strong class="ly_title">네이버도착보장 상품은<br>배송지 변경이 불가합니다.</strong>
+	<p class="ly_text">배송지를 변경하시려면<br>주문 취소 후 재주문해주세요.</p>
+	<div class="button_area">
+		<button type="button" class="btn_confirm _click(checkout.mobile.order.order_detail.hideDimmedLayer(deliveryChangeProhibitGuideLayer)) _stopDefault">확인</button>
+	</div>
+</div>
+
+
+<div class="ly_bx ly_bx_type _layer_merchant_tel_no" style="display:none;">
+	<div class="ly_cont">
+		<strong class="ly_title">판매자 연락처</strong>
+		<p class="ly_text"><strong id="merchant_tel_no_text"></strong> 입니다.</p>
+		<div class="button_area">
+			<button type="button" class="btn_confirm _click(checkout.mobile.order.order_detail.hideLayerMerchantTelNo()) _stopDefault">확인</button>
+		</div>
+	</div>
+</div>
+</div>
+<link rel="stylesheet" href="./naver_ui_change_20230116_files/layout(2).css">
+<div id="footer">
+    <div class="inner">
+        <ul class="info">
+                <li><a href="https://order.pay.naver.com/o/orderStatus/2023011387068941?returnUrl=https%3A%2F%2Fnew-m.pay.naver.com%2Fpcpay#" class="_layout_footer_logout _layout_target_top N=a:fot.logout">로그아웃</a></li>
+            <li><a href="javascript:;" class="_layout_target_top N=a:fot.sitemap _click(checkout.mobile.order.commonFooter.move(https://www.naver.com/more.html)) _stopDefault">전체서비스</a>
+            </li>
+            <li><a href="javascript:" class="N=a:fot.customer _click(checkout.mobile.order.commonFooter.move(https://help.pay.naver.com)) _stopDefault"> 쇼핑&amp;페이 고객센터</a></li>
+            <li><a href="https://new-m.pay.naver.com/member/terms-policy" class="l_none N=a:fot.agreement">약관 및 정책</a></li>
+            <li><a href="https://new-m.pay.naver.com/member/terms-policy/privacy" class="N=a:fot.privacy"><b>개인정보처리방침</b></a></li>
+            <li><a href="https://new-m.pay.naver.com/member/terms-policy/credit-info-usage" class="N=a:fot.creditInfo">신용정보 활용체제</a><!--N=a:fot.youth--></li>
+            <li><a href="javascript:;" class="N=a:fot.npayad _click(checkout.mobile.order.commonFooter.move(https://npayad.naver.com)) _stopDefault" "="">네이버페이 광고&amp;포인트</a></li>
+        </ul>
+        <p class="logonf" onclick="window.top.location.href=&#39;https://www.naverfincorp.com/&#39;; return false;">
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="96" height="26" viewBox="0 0 96 26">
+                <defs>
+                    <path id="prefix__a" d="M0.518 0.462L11.559 0.462 11.559 11.964 0.518 11.964z"></path>
+                    <path id="prefix__c" d="M0 0.038L11.189 0.038 11.189 11.068 0 11.068z"></path>
+                    <path id="prefix__e" d="M0.256 0.038L12.918 0.038 12.918 11.068 0.256 11.068z"></path>
+                    <path id="prefix__g" d="M0.021 0.038L8.808 0.038 8.808 11.068 0.021 11.068z"></path>
+                    <path id="prefix__i" d="M0.2 0.038L12.861 0.038 12.861 11.068 0.2 11.068z"></path>
+                </defs>
+                <g fill="none" fill-rule="evenodd">
+                    <path fill="#CCC" d="M0 13.813L0 25.188 3.509 25.188 3.509 21.327 6.952 21.327 7.954 18.648 3.509 18.648 3.509 16.691 8.686 16.691 9.763 13.813zM11.39 25.188L14.644 25.188 14.644 13.813 11.39 13.813zM24.808 13.813L24.808 19.9 20.585 13.813 17.085 13.813 17.085 25.188 20.752 25.188 20.752 19.1 24.974 25.188 28.475 25.188 28.475 13.813zM68.339 25.188L71.593 25.188 71.593 13.813 68.339 13.813z"></path>
+                    <g transform="translate(55.311 13.223)">
+                        <mask id="prefix__b" fill="#fff">
+                            <use xlink:href="#prefix__a"></use>
+                        </mask>
+                        <path fill="#CCC" d="M.518 6.244v-.03C.518 2.92 3.112.461 6.437.461c2.45 0 4.104 1.181 5.043 2.867L8.409 5.11c-.413-.788-1.002-1.34-2.02-1.34-1.258 0-2.084 1.088-2.084 2.411v.032c0 1.434.859 2.442 2.083 2.442 1.05 0 1.64-.567 2.1-1.386l3.071 1.717c-.938 1.639-2.497 2.978-5.266 2.978-3.086 0-5.775-2.3-5.775-5.72" mask="url(#prefix__b)"></path>
+                    </g>
+                    <path fill="#CCC" d="M34.592 20.842l1.244-3.446 1.245 3.446h-2.49zm-.72-6.92l-4.367 11.03h3.711l.527-1.46h4.186l.527 1.46h3.711l-4.366-11.03h-3.93zM90.488 22.16L90.488 13.922 86.885 13.922 86.885 24.951 94.616 24.951 95.721 22.16zM78.164 20.842l1.244-3.446 1.245 3.446h-2.49zm-.72-6.92l-4.367 11.03h3.711l.528-1.46h4.185l.527 1.46h3.711l-4.366-11.03h-3.93zM50.9 19.825L46.752 13.921 43.313 13.921 43.313 24.951 46.915 24.951 46.915 19.048 51.063 24.951 54.502 24.951 54.502 13.921 50.9 13.921z"></path>
+                    <mask id="prefix__d" fill="#fff">
+                        <use xlink:href="#prefix__c"></use>
+                    </mask>
+                    <path fill="#CCC" d="M7.587 5.941L3.439 0.038 0 0.038 0 11.068 3.602 11.068 3.602 5.165 7.75 11.068 11.189 11.068 11.189 0.038 7.587 0.038z" mask="url(#prefix__d)"></path>
+                    <g transform="translate(12.08)">
+                        <mask id="prefix__f" fill="#fff">
+                            <use xlink:href="#prefix__e"></use>
+                        </mask>
+                        <path fill="#CCC" d="M5.342 6.958l1.245-3.445 1.245 3.445h-2.49zm-.72-6.92L.256 11.068h3.71l.528-1.46H8.68l.527 1.46h3.712L8.55.038h-3.93z" mask="url(#prefix__f)"></path>
+                    </g>
+                    <g transform="translate(36.874)">
+                        <mask id="prefix__h" fill="#fff">
+                            <use xlink:href="#prefix__g"></use>
+                        </mask>
+                        <path fill="#CCC" d="M3.569 6.877L8.645 6.877 8.645 4.228 3.569 4.228 3.569 2.741 8.699 2.741 8.699 0.038 0.021 0.038 0.021 11.068 8.808 11.068 8.808 8.364 3.569 8.364z" mask="url(#prefix__h)"></path>
+                    </g>
+                    <g transform="translate(22.887)">
+                        <mask id="prefix__j" fill="#fff">
+                            <use xlink:href="#prefix__i"></use>
+                        </mask>
+                        <path fill="#CCC" d="M6.53 7.29L3.911 0.037 0.2 0.037 4.566 11.068 8.495 11.068 12.861 0.037 9.15 0.037z" mask="url(#prefix__j)"></path>
+                    </g>
+                    <path fill="#CCC" d="M52.777 5.174h-1.91V2.85h1.91c.649 0 1.174.52 1.174 1.163 0 .641-.525 1.162-1.174 1.162zm2.425 2.11l.338-.14c1.294-.537 1.952-1.698 1.952-3.171 0-1.394-.513-2.424-1.525-3.064-.94-.594-2.16-.871-3.838-.871h-4.7v11.03h3.493V7.985h1.255l2.129 3.081h3.711l-2.815-3.783z"></path>
+                </g>
+            </svg>
+            <span class="blind">NAVER FINANCIAL</span>
+        </p>
+        <p class="description">
+            네이버파이낸셜㈜은 전자결제서비스제공자 및 통신판매중개자이며 통신판매의 당사자가 아닙니다. 상품, 상품정보 및 거래에 관한 의무와 책임은 판매자에게 있습니다.
+        </p>
+        <input type="checkbox" id="nf_info" class="hidden">
+        <div class="corp_info">
+            <label for="nf_info" class="label">네이버파이낸셜㈜ 사업자 정보</label>
+            <ul class="corp_info_list">
+                <li>
+                    <span class="title">대표이사</span>
+                    <span>박상진</span>
+                </li>
+                <li>
+                    <span class="title">주소정보</span>
+                    <span>경기도 성남시 분당구 정자일로 95, NAVER 1784 (13561)</span>
+                </li>
+                <li>
+                    <span class="title">전화번호</span>
+                    <span>1588-3819 (대표전화/고객센터)</span>
+                </li>
+                <li>
+                    <span class="title">문의</span>
+                    <span><a href="javascript:;" class="_click(checkout.mobile.order.commonFooter.move(https://m.help.pay.naver.com/mail/form.help)) _stopDefault">1:1 문의 바로가기</a></span>
+                </li>
+                <li>
+                    <span class="title">사업자 등록번호</span>
+                    <span>524-86-01528</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+<!-- javascript 영역 -->
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.mobile.all.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.Component.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.UIComponent.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.Timer.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.WatchInput.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.LayerManager.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.LayerPosition.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.NumericStepper.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.m.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.m.Touch.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.m.CoreScroll.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.m.Scroll.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.m.AjaxHistory.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/config.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.base.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.utility.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.variables.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.Component.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.layer.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.form.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.net.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.window.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.event.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.event.delegator.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.storage.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.mobile.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.pc.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.message.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.m.TextArea.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.Formatter.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.TextRange.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/pug.component.FormHelper.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/request.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/order.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/ui.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/fieldMergeUtil.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/commonHeader.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/jindo.m.component.merged.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/order.js(1).download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/ui.js(1).download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/order_branch.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/endpoint_control.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/order_detail.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/ssp.polyfill.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/order_glad.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/commonFooter.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/checkout.nclk_evt.js.download" charset="utf-8"></script>
+<script type="text/javascript">
+	if (window && window["goNewHome"] === undefined) {
+		goNewHome = function() {
+			var __newHomeUrl = 'https://new-m.pay.naver.com/';
+			if (__newHomeUrl && __newHomeUrl !== "") {
+				location.href=__newHomeUrl;
+				return;
+			};
+		}
+	}
+	if (window && window["closeGnb"] === undefined) {
+		closeGnb = function() {
+			var _closeGnbTp = "backUrl";
+			if (_closeGnbTp && _closeGnbTp !== "") {
+				if (_closeGnbTp === "closeWindow") {
+					window.close();
+					return;
+				}
+				if (_closeGnbTp === "backUrl") {
+					var _closeGnbBackUrl = "https://new-m.pay.naver.com/pcpay";
+					if (_closeGnbBackUrl && _closeGnbBackUrl !== "") {
+						location.href=_closeGnbBackUrl;
+						return;
+					}
+				}
+				if (_closeGnbTp === "historyBack") {
+					history.back();
+					return false;
+				}
+			}
+			//기본값은 historyBack
+			try {
+				history.back();
+				return false;
+			} catch(e) {
+
+			}
+		}
+	}
+    pug.registerModule(checkout.mobile.order.commonHeader, {
+    "orderId" : "",
+    "claimType" : "",
+    "headerTitleName" : "주문 상세정보",
+    "headerBackButtonType" : "NONE",
+    "headerBackButtonReturnUrl" : "",
+    "headerCloseButtonScript" : "",
+    "isMobile" : false,
+    "isPC" : true,
+    "" : ""
+    });
+pug.registerModule(checkout.mobile.order.order_branch);
+pug.registerModule(checkout.mobile.order.cancel_req.endpoint_control, {
+"callbackOnChange" : "",
+"" : ""
+});
+pug.registerModule(checkout.mobile.order.order_detail, {
+"urls" : 	{
+			"mobile.user.front.host" : "m.pay.naver.com",
+			"user.front.host" : "pay.naver.com",
+			"biztalk.front.host" : "talk.naver.com",
+			"hope.delivery.order.popup.mobile.url" : "http://m.shopping.naver.com/hope-delivery/orders/{=productOrderId}/products/{=productId}",
+			"mobile.shopping.cart.url" : "http://m.shopping.naver.com/cart",
+			"paylater.home.url" : "https://new-m.pay.naver.com/paylater",
+			"shopping.my.subscription.detail.mobile.url" : "https://m.shopping.naver.com/my/subscriptions/{deliveryId}/schedules/{scheduleId}",
+			"shopping.my.subscription.detail.pc.url" : "https://shopping.naver.com/my/subscriptions/{deliveryId}/schedules/{scheduleId}",
+		"":""
+	}
+,
+"orderId" : "2023011387068941",
+"returnUrl" : "https://new-m.pay.naver.com/pcpay",
+"bookingCommandHeadUrl" : "https://api.booking.naver.com/v3.1/custom/naver-pay/redirect/",
+"inflowChannel" : "",
+"deliveryPredictions" : null,
+"returnInsuranceProductOrderIds" : "",
+"isMobile" : false,
+"mobileFrontUrl" : "http://m.pay.naver.com/mobile/home",
+"pcFrontUrl" : "https://pay.naver.com",
+"giftBoxUrl" : "https://m.gift.naver.com/mygift/s",
+"hasArrivalGuaranteeProductOrder" : false ,
+"" : ""
+});
+
+pug.registerModule(checkout.mobile.order.order_glad, {
+	"gfdUrl" : "https://internal.pay.naver.com/ad/seg",
+	"divId" : "div-1",
+	"unitId" : "p_pay_paid_end",
+	"spwp" : spwp
+});
+
+pug.registerModule(checkout.mobile.order.commonFooter, {
+"isMobile" : false,
+"isPC" : true,
+"" : ""
+});
+</script>
+<div class="_repurchase">&nbsp;</div>
+<div class="_repurchaseDtl">
+</div>
+
+<script type="text/javascript" charset="utf-8">
+    document.domain = "naver.com";
+</script>
+
+<script type="text/javascript" src="./naver_ui_change_20230116_files/layout.variable.real.js.download" charset="utf-8"></script>
+<script type="text/javascript" src="./naver_ui_change_20230116_files/layout.footer.js.download" charset="utf-8"></script>
+
+    <script type="text/javascript" src="./naver_ui_change_20230116_files/lcslog-0.8.4.js.download" charset="utf-8"></script>
+    <script type="text/javascript">
+        // 브라우저 뒤로가기(Back-Forward) 캐시 에도 동작 하도록 onpageshow 후 호출
+        window.addEventListener('pageshow', function (e) {
+            lcs_do();
+        });
+    </script>
+
+    <script type="text/javascript" src="./naver_ui_change_20230116_files/checkout.nclk_evt.js(1).download" charset="utf-8"></script>
+    <script type="text/javascript">
+        var nsc = "Mpay.etcs";
+
+        var ccsrv = "cc.naver.com";
+        var nclk_evt = 1;
+
+        var payHomeUrlReg=/^https?:\/\/(local-|dev-|alpha-|beta-)?m.pay.naver.com(\/mobile|\/mobile\/home)?(\/)?$/;
+
+        var isPayApp = false;
+        if(navigator.userAgent.indexOf("NAVER(inapp; pay;") > 0){
+            isPayApp = true;
+        }
+        nsc = isPayApp ? "Mpayapp.etcs" : "Mpay.etcs";
+        if(payHomeUrlReg.test(location.href)){
+            nsc = isPayApp ? "Mpayapp.home" : "Mpay.home";
+        }
+
+        nclk_do();
+    </script>
+
+</body></html>

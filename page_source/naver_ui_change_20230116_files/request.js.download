@@ -1,0 +1,397 @@
+pug.createModule("checkout.mobile.order.request",{
+	initialize : function(){
+	},
+	/**
+     * 폼 전송 방법값을 폼에 적용한다.
+     */
+    _applyRequestMethod : function(htParameter, sRequestMethod){
+    	if(htParameter) { 
+	        if(sRequestMethod == "put" || sRequestMethod == "delete"){
+	        	htParameter["_method"] = sRequestMethod;
+	        } else {
+	        	delete htParameter["_method"];
+	        }
+    	}
+    },
+    /**
+     * 
+     * @param htRequestArguments
+     * var htRequestArguments = {
+			"sUrl" : sUrl,
+			"sRequestMethod" : sRequestMethod,
+			"htParameter" : htParameter,
+			"fSuccessCallback" : fSuccessCallback,
+			"fFailCallback" : fFailCallback,
+			"fRetryCallback" : fRetryCallback,
+			"fConfirmCancelCallback" : fConfirmCancelCallback,
+			"sConfirmFilterFieldName" : "",
+			"bProcessMessageAlert" : false(default : true) 기본 메세지처리를 할지 말지
+		};
+
+     */
+    
+    
+//	requestAjax : function(sUrl, sRequestMethod, htParameter, fSuccessCallback, fConfirmCancelCallback, fFailCallback) {
+//		
+//		if (!fSuccessCallback || typeof fSuccessCallback != "function") {
+//			fSuccessCallback = $Fn(this._defaultSuccessCallback, this).bind();
+//		}
+//		if (!fFailCallback || typeof fFailCallback != "function") {
+//			fFailCallback = $Fn(this._defaultFailCallback, this).bind();
+//		}
+//		if (!fConfirmCancelCallback || typeof fConfirmCancelCallback != "function") {
+//			fConfirmCancelCallback = this._defaultConfirmCancelCallback;
+//		}
+//		var oRetryArguments = {
+//			"sUrl" :  sUrl,
+//			"sRequestMethod" : sRequestMethod,
+//			"htParameter" : htParameter,
+//			"fSuccessCallback" : fSuccessCallback,
+//			"fConfirmCancelCallback" : fConfirmCancelCallback
+//		};
+//		
+//		this._applyRequestMethod(htParameter, sRequestMethod);
+//        pug.net.requestAjax(sUrl, htParameter, {
+//        	method : sRequestMethod,
+//            onload : $Fn(this._onLoad, this).bind(htParameter, fSuccessCallback, fFailCallback, oRetryArguments)
+//        });
+//	},
+	requestAjax : function(sUrl, sRequestMethod, htParameter, fSuccessCallback, fConfirmCancelCallback, fFailCallback, fRetryCallback, sConfirmFilterFieldName, bProcessMessageAlert) {
+	
+		if (!fSuccessCallback || typeof fSuccessCallback != "function") {
+			fSuccessCallback = this._defaultSuccessCallback;
+		}
+		if (!fConfirmCancelCallback || typeof fConfirmCancelCallback != "function") {
+			fConfirmCancelCallback = this._defaultConfirmCancelCallback;
+		}
+		
+		if (!fFailCallback || typeof fFailCallback != "function") {
+			fFailCallback = $Fn(this._defaultFailCallback, this).bind();
+		}
+		
+		if (!fRetryCallback || typeof fRetryCallback != "function") {
+			fRetryCallback = this._defaultRetryCallback;
+		}
+		
+		if(bProcessMessageAlert == undefined || bProcessMessageAlert == null) {
+			bProcessMessageAlert = true;
+		}
+		
+		var htParameter = $H(htParameter);
+		htParameter.add("onlyValidation", true);
+		htParameter =  htParameter.$value();
+		
+		var oRetryArguments = {
+			"sUrl" :  sUrl,
+			"sRequestMethod" : sRequestMethod,
+			"htParameter" : htParameter,
+			"fSuccessCallback" : fSuccessCallback,
+			"fFailCallback" : fFailCallback,
+			"fConfirmCancelCallback" : fConfirmCancelCallback, 
+			"fRetryCallback" : fRetryCallback,
+			"sConfirmFilterFieldName" : sConfirmFilterFieldName
+		};
+		
+		this._applyRequestMethod(htParameter, sRequestMethod);
+        pug.net.requestAjax(sUrl, htParameter, {
+        	method : sRequestMethod,
+            onload : $Fn(this.onLoad, this).bind(htParameter, fSuccessCallback, fFailCallback, fConfirmCancelCallback, fRetryCallback, sConfirmFilterFieldName, oRetryArguments, bProcessMessageAlert)
+        });
+	},
+	requestAjaxByFormHelper : function(oFormHelper, fSuccessCallback, fFailCallback, fConfirmCancelCallback, sConfirmFilterFieldName) {
+		var htRequestArguments = {
+				"sUrl" : oFormHelper.getActionUrl(),
+				"sRequestMethod" : oFormHelper.getRequestMethod(),
+				"htParameter" : oFormHelper.getFormData(),
+				"fSuccessCallback" : fSuccessCallback,
+				"fFailCallback" : fFailCallback,
+				"fConfirmCancelCallback" : fConfirmCancelCallback,
+				"sConfirmFilterFieldName" : sConfirmFilterFieldName
+		};
+		this.requestAjax(htRequestArguments);
+	},
+	
+	requestAjaxForSimpleCallback : function(sUrl, sRequestMethod, htParameter, fSuccessCallback, fConfirmCancelCallback, fFailCallback){
+		
+		if (!fSuccessCallback || typeof fSuccessCallback != "function") {
+			fSuccessCallback = this._defaultSuccessCallback;
+		}
+		if (!fConfirmCancelCallback || typeof fConfirmCancelCallback != "function") {
+			fConfirmCancelCallback = this._defaultConfirmCancelCallback;
+		}
+		
+		if (!fFailCallback || typeof fFailCallback != "function") {
+			fFailCallback = $Fn(this._defaultFailCallback, this).bind();
+		}
+
+		var oRetryArguments = {
+			"sUrl" :  sUrl,
+			"sRequestMethod" : sRequestMethod,
+			"htParameter" : htParameter,
+			"fSuccessCallback" : fSuccessCallback,
+			"fFailCallback" : fFailCallback
+		};
+		
+		this._applyRequestMethod(htParameter, sRequestMethod);
+        pug.net.requestAjax(sUrl, htParameter, {
+        	method : sRequestMethod,
+            onload : $Fn(this._onLoadForSimpleCallback, this).bind(htParameter, fSuccessCallback, fFailCallback, oRetryArguments)
+        });
+		
+	}, 
+	
+	
+	
+	_defaultSuccessCallback : function() {
+		
+	},
+	_defaultConfirmCancelCallback : function() {
+		
+	},
+	_defaultFailCallback : function(htResult, oRetryArguments) {
+	},
+	
+	_defaultRetryCallback : function(htResult, sConfirmFilterFieldName, oRetryArguments, bProcessMessageAlert){
+		oRetryArguments.htParameter.validationSuccess = true;
+		if(htResult.htReturnValue && htResult.htReturnValue["results"]){
+			var waResultMessage = $A(htResult.htReturnValue["results"]);
+			if (sConfirmFilterFieldName) {
+				var aNotConfirmAndNotErrorMessages = waResultMessage.filter(function(htResultMessage, index, array){
+					if(htResultMessage.messageType == "NORMAL") {
+						return true;
+					}
+					return false;
+				});
+				
+				var normalKeySet = $A();
+				aNotConfirmAndNotErrorMessages.forEach(function(htResultMessage, index, array){
+					if (htResultMessage.resultKey) {
+						normalKeySet.push(htResultMessage.resultKey);
+					}					
+				});
+				
+				oRetryArguments.htParameter[sConfirmFilterFieldName] = normalKeySet.$value();
+			}			 
+		}
+		
+		var sUrl = oRetryArguments["sUrl"]; 
+		var sRequestMethod = oRetryArguments["sRequestMethod"];
+		var htParameter = oRetryArguments["htParameter"];
+		var fSuccessCallback = oRetryArguments["fSuccessCallback"];
+		var fFailCallback = oRetryArguments["fFailCallback"];
+		var fConfirmCancelCallback = oRetryArguments["fConfirmCancelCallback"];
+		var sConfirmFilterFieldName = oRetryArguments["sConfirmFilterFieldName"];
+		
+		pug.net.requestAjax(sUrl, htParameter, {
+        	method : sRequestMethod,
+            onload : $Fn(checkout.mobile.order.request.onLoad, checkout.mobile.order.request).bind(htParameter, fSuccessCallback, fFailCallback, fConfirmCancelCallback, null, sConfirmFilterFieldName, oRetryArguments, bProcessMessageAlert)
+        });
+		
+	},
+	
+	/**
+	 * _onLoad처리방식은 기본적으로 messageCallback은 성공이든 실패든 동작하고
+	 * 성공이후 처리 실패이후 처리만 사용자가 의도한  function을 call하도록 한다.
+	 * @param htParameter
+	 * @param fSuccessCallback
+	 * @param oRetryArguments
+	 * @param htResult
+	 * @param oResponse
+	 */				   
+	onLoad : function(htParameter, fSuccessCallback, fFailCallback, fConfirmCancelCallback, fRetryCallback, sConfirmFilterFieldName, oRetryArguments, bProcessMessageAlert, htResult, oResponse) {
+		if (htResult) {
+			//confirm의 경우 기본적으로 bSuccess를 성공으로 가정하고
+			//confirm처리의 경우 result에 다른 메세지는 무시하고 success의 경우는 retry하도록한다.
+			if(htResult.htReturnValue && htResult.htReturnValue["results"]){
+				var waResultMessage = $A(htResult.htReturnValue["results"]);
+				var aConfirmMessages = waResultMessage.filter(function(htResultMessage, index, array){
+					if(htResultMessage.messageType == "CONFIRM") {
+						return true;
+					}
+					return false;
+				});
+				if (aConfirmMessages.length() >= 1) {
+					if (this._defaultConfirmMessageResultCallback(htResult)) {
+						console.log("confirm 확인");
+						fRetryCallback(htResult, sConfirmFilterFieldName, oRetryArguments, bProcessMessageAlert);
+					} else {
+						console.log("confirm 취소");
+						if (fConfirmCancelCallback || typeof fConfirmCancelCallback == "function") {
+							//oRetryArguments.htParameter에 이미 기존의 parameter전달값이 포함되어 있다.
+							fConfirmCancelCallback(htResult, oRetryArguments, oResponse);
+						}
+					}
+					return ;
+				} else {
+					// 교환 / 반품 사유 입력 없거나, 기타 에러가 발생한 경우 resultMap 존재 X
+					var nextStep = htResult.htReturnValue["resultMap"] != undefined ? htResult.htReturnValue["resultMap"]["nextStep"] : "";
+					// C1 1.0 주문 중 반품/교환 사유 입력 화면에서만 비용 안내 레이어 출력 - 이외 화면에서는 비용 안내 레이어 출력하지 않음
+					if (htResult.bSuccess && fRetryCallback != undefined && nextStep == "collect") {
+						this.openCollectLayer();
+						return;
+					}
+				}
+			}
+					
+//			var bProcessMessageAlert =true;
+			this._defaultMessageResultCallback(htResult, htResult.bSuccess, bProcessMessageAlert);			
+			
+			if(htResult.bSuccess) {
+				if (fSuccessCallback || typeof fSuccessCallback == "function") {
+					fSuccessCallback(htParameter, htResult, oResponse);
+				}
+			} else {
+				if (fFailCallback || typeof fFailCallback == "function") {
+					fFailCallback(htParameter, oRetryArguments, htResult, oResponse);
+				}
+			}
+		}
+	},
+	
+	
+	_onLoadForSimpleCallback : function(htParameter, fSuccessCallback, fFailCallback, oRetryArguments, htResult, oResponse) {
+		if (htResult && htResult.bSuccess) {
+        	fSuccessCallback(htParameter, htResult, oResponse);
+        } else {
+        	fFailCallback(htResult, oRetryArguments);
+        }
+	},
+
+	_defaultConfirmMessageResultCallback : function(htResult) {
+		if(htResult.htReturnValue && htResult.htReturnValue["results"]){
+			var waResultMessage = $A(htResult.htReturnValue["results"]);
+			var aConfirmMessages = waResultMessage.filter(function(htResultMessage, index, array){
+				if(htResultMessage.messageType == "CONFIRM") {
+					return true;
+				}
+				return false;
+			}); 
+
+			//confirm처리를 우선으로 한다.
+			console.log(aConfirmMessages);
+			if (aConfirmMessages.length() >= 1) {
+				if (aConfirmMessages.length() >= 1) {
+					return confirm(aConfirmMessages.get(0).message);
+				}
+			}
+			
+			return false;
+		}
+	},
+	/**
+	 * confirm이 동작한 이후 사용자가 취소를 누를때만 false를 리턴한다.
+	 * @param bSuccess
+	 * @param htResult
+	 * @returns {Boolean}
+	 */
+	_defaultMessageResultCallback : function(htResult, bSuccess, bProcessMessageAlert) {
+		console.log(htResult);
+		var aMessages;
+		if(htResult.htReturnValue && htResult.htReturnValue["results"]){
+			var waResultMessage = $A(htResult.htReturnValue["results"]);
+			
+			if (bSuccess) {
+				aMessages = waResultMessage.filter(function(htResultMessage, index, array){
+					if(htResultMessage.messageType == "NORMAL") {
+						return true;
+					}
+					return false;
+				});
+				if (bProcessMessageAlert) {
+					if (aMessages.length() >= 1) {
+						alert(aMessages.get(0).message);
+						return ;
+					}
+				}
+			} else {
+				aMessages = waResultMessage.filter(function(htResultMessage, index, array){
+					if(htResultMessage.messageType == "ERROR") {
+						return true;
+					}
+					return false;
+				});
+				//메세지스킵은 성공일때만.?
+				//if (bProcessMessageAlert) {
+					if (aMessages.length() >= 1) {
+						alert(aMessages.get(0).message);
+						return ;
+					}
+				//}
+			}
+		}
+		if (bSuccess &&  bProcessMessageAlert && aMessages.length() == 0) {
+			if(bSuccess) {
+				alert("성공하였습니다.");
+			} else {
+				alert("처리에 실패하였습니다.");
+			}
+		}
+	},
+	openCollectLayer : function() {
+		$Element($$.getSingle("._collectInfoGuideLayer")).show();
+		this.lockBodyScroll();
+	},
+	lockBodyScroll : function() {
+		var nScrollTop = this._getScrollTop();
+		document.body.style.position = "fixed";
+		document.body.style.width = "100%";
+		document.body.style.top = "-" + nScrollTop + "px";
+	},
+	releaseBodyScroll : function() {
+		var nScrollTop = document.body.style.top;
+		document.body.style.position = "";
+		document.body.style.width = "";
+		document.body.style.top = "";
+		window.scrollTo(0, parseInt(nScrollTop || '0') * -1);
+	},
+	_getScrollTop : function() {
+		return document.body.scrollTop || document.documentElement.scrollTop;
+	},
+	/**
+	 * popup 호출전에 validation에 대해만 수행 후 성공 callback
+	 * @param htParameter
+	 * @param htResult
+	 * @param oResponse
+	 * @param oRetryArguments
+	 */
+//	_callbackOnlyVadliationSuccess:function(htParameter, htResult, oResponse, oRetryArguments){
+//		var htParameter = $H(htParameter);
+//		htParameter.add("validationSuccess", true);
+//		
+//		nmp.openPopup(oRetryArguments["sPageUrl"],
+//								oRetryArguments["aOption"],
+//								oRetryArguments["sPopupName"],
+//								htParameter.$value(),
+//								oRetryArguments["bReload"],
+//								oRetryArguments["bNotUseAlert"]);	        
+//	},
+	/**
+	 * popup호출전에 vadation만 수행하고 싶다면.
+	 * @param sPageUrl
+	 * @param aOption
+	 * @param sPopupName
+	 * @param htPostParameter
+	 * @param bReload
+	 * @param bNotUseAlert
+	 */
+	openPopupAfterValidation:function (sPageUrl, aOption, sPopupName, htPostParameter, bReload, bNotUseAlert) {
+		var htParameter = $H(htPostParameter);
+		htParameter.add("onlyValidation", true);
+		
+		var oRetryArguments = {
+			"sPageUrl" : sPageUrl,
+			"aOption" : aOption,
+			"sPopupName" : sPopupName,
+			"htParameter" : htParameter.$value(),
+			"bReload" : bReload,
+			"bNotUseAlert" : bNotUseAlert
+		};
+		var fSuccessCallback = this._callbackOnlyVadliationSuccess;
+		
+		pug.net.requestAjax(sPageUrl, htParameter.$value(), {
+        	method : "POST",
+            onload : $Fn(this.onLoad, this).bind(htParameter.$value(), fSuccessCallback, null, null, null, null, oRetryArguments, false)
+        });
+	},
+	"" : ""
+},true);

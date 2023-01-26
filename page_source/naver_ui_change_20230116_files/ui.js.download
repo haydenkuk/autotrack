@@ -1,0 +1,214 @@
+pug.createModule("checkout.mobile.order.ui", {
+	initialize : function(){
+		pug.layer.initialize();
+		this.attachEventDelegator();
+	},
+	_htElementSelector : {
+		"root" : "body",
+		"" : ""
+	},
+	_htEventHandler : {},
+	attachEventDelegator : function() {
+		pug.event.delegator.attach(this._getElement("root"), "click", this);
+	},
+	initializeFormHelper : function(elRoot, fSuccessHandler, fBeforeSubmitHandler) {
+		var formHeleper = new pug.component.FormHelper({
+			"elRoot" : elRoot
+		});
+		if ( fSuccessHandler ) {
+			formHeleper.attach("success", fSuccessHandler);
+		}
+		
+		if ( fBeforeSubmitHandler ) {
+			formHeleper.attach("beforeSubmit", fBeforeSubmitHandler);
+		}
+		
+		return formHeleper;
+	},
+	enableFields : function (elRootElement, bEnable) {
+		var inputFields = $Element(elRootElement).queryAll("select,input,textarea");
+		$ElementList(inputFields).attr("disabled", !bEnable);
+	},
+	setThousandComma : function(num) {
+		 var returnVal = String(num);
+
+		 while(returnVal.match(/^(-?\d+)(\d{3})/))	{
+			 returnVal = returnVal.replace(/^(-?\d+)(\d{3})/, '$1,$2');
+		 }
+		 
+		 return returnVal;
+	},
+	maskNaverId : function(sNaverId) {
+		if (sNaverId == undefined || sNaverId == "") {
+			return sNaverId;
+		}
+
+		return sNaverId.substring(0, 2) + "******";
+	}
+	,
+	initializeUnloadEvent : function() {
+		this.enableUnloadCheck();
+	},
+	enableUnloadCheck : function(){
+		this.disableUnloadCheck();
+		this._htEventHandler["beforeunload"] = this._attachEventHandler(window, "beforeunload", $Fn(this._onBeforeUnload, this).bind());
+	},
+	disableUnloadCheck : function(){
+		if(this._htEventHandler["beforeunload"]) {
+			this._detachEventHandler(this._htEventHandler["beforeunload"]);
+		}
+	},
+	_onBeforeUnload : function(weBeforeUnload){
+		weBeforeUnload.$value().returnValue = "";
+		return "";
+    },
+    /**
+	 * 개별 섹션 펼치기/접기 공통 액션 수행
+	 * @param we, sClassName
+	 */
+	toggleSection: function(we, sClassName, bIframe, sParentClassName){
+		if(we == undefined || sClassName == undefined){
+			return;
+		}
+		// 현재 엘레먼트의 tt_close/tt_open 클래스 반복 처리
+		var welSection = $Element(we.element);
+		while(welSection != undefined && !welSection.hasClass(sParentClassName)){
+			welSection = $Element(welSection.$value().parentElement);
+		}
+		
+		if(welSection.hasClass(sClassName)){
+			welSection.removeClass(sClassName);
+			if (welSection.hasClass("_productDetail")) {
+				var elDiscountForm = $$.getSingle("._discountForm");
+				if (elDiscountForm != null) {
+					$Element(elDiscountForm).show();
+				}
+			}
+		}else{
+			welSection.addClass(sClassName);
+			if (welSection.hasClass("_productDetail")) {
+				var elDiscountForm = $$.getSingle("._discountForm");
+				if (elDiscountForm != null) {
+					$Element(elDiscountForm).hide();
+				}
+			}
+		}
+		
+		var clickElement = welSection.query(".tt_togle");
+		
+		if(clickElement.hasClass("tt_close")){
+			clickElement.removeClass("tt_close");
+			clickElement.addClass("tt_open");
+		}else{
+			clickElement.addClass("tt_close");
+			clickElement.removeClass("tt_open");
+		}
+		
+		if (bIframe != undefined && top != undefined && bIframe) {
+			top.pug.mobile.refreshIframeScroll();
+		}
+	},
+	historyBackIframe : function(we) {
+		top.history.back();
+	},
+	hideIframe : function(we) {
+		top.pug.mobile.hideIframe();
+	},
+	hideIframeTop : function(we) {
+		this.hideIframe();
+	},
+	historyBack : function(htEvent) {
+		history.back();
+	},
+	loadLazyImage : function(elContainer) {
+		var welTarget = $Element(elContainer || document.body);
+		
+		pug.mobile.loadLazyImage(elContainer);
+		
+		var aLoadingImg = welTarget.queryAll("._loading");
+		if (aLoadingImg != null) {
+			aLoadingImg.forEach(function(v,i,a) {
+				$Element(a[i]).hide();
+			});
+		}
+	},
+	moveFocusOnTop : function(htEvent, sElementName) {
+		top.checkout.mobile.order.order_sheet.moveFocusOn(sElementName, true);
+	},
+	isElementVisible : function(el) {
+		return el.offsetWidth > 0 && el.offsetHeight > 0;
+	},
+	toggleVisibility : function(welTarget, bShow) {
+		if (welTarget == undefined) {
+			return;
+		}
+		if (bShow) {
+			welTarget.show();
+		} else {
+			welTarget.hide();
+		}
+	},
+	convertDollarFormat : function(sValue) {
+		return parseFloat(String(sValue).replace(/,/g, "")).toFixed(2);
+	},
+	formatCellphoneNumber : function(originalPhoneNumber) {
+		var aPhoneNumber = 	this.splitPhoneNumber(originalPhoneNumber);
+		return aPhoneNumber.join("-");
+	},
+	splitPhoneNumber : function(originalPhoneNumber) {
+
+		var fourFirst = $A(["0130", "0303", "0502", "0503", "0504", "0505", "0506", "0507"]);
+
+		var phoneNumber = originalPhoneNumber.replace("-", "");
+		var firstValueSize = 0;
+		var secondValueSize = 0;
+
+		if(phoneNumber.length < 9) {
+			firstValueSize = 0;
+		} else {
+
+			if( phoneNumber.substring(0, 2) == "02") {
+				firstValueSize = 2;
+			}else{
+				var tempFirst = phoneNumber.substring(0, 4);
+				if(fourFirst.has(tempFirst)){
+					firstValueSize = 4;
+				}else{
+					firstValueSize = 3;
+				}
+			}
+		}
+
+		if(phoneNumber.length < 4) {
+			secondValueSize = phoneNumber.length;
+		} else {
+			var minus = phoneNumber.length - firstValueSize;
+			if(minus <= 7) {
+				secondValueSize = 3;
+			} else {
+				secondValueSize = 4;
+			}
+		}
+
+		var firstValue = phoneNumber.substring(0, firstValueSize);
+		var secondValue = phoneNumber.substring(firstValueSize, (firstValueSize+secondValueSize));
+		var thirdValue = phoneNumber.substring(firstValueSize+secondValueSize);
+		return [firstValue, secondValue, thirdValue];
+	},
+	getScrollTop : function() {
+		return document.body.scrollTop || document.documentElement.scrollTop;
+	},
+	formatCardNumber : function(sCardNumber) {
+		if (sCardNumber == undefined || sCardNumber == "") {
+			return sCardNumber;
+		}
+
+		var aSplittedCardNumbers = [];
+		var sCleanedCardNumber = sCardNumber.replace(/[-_\s]/g, "");
+		for (var i = 0; i < (sCleanedCardNumber.length / 4); i++) {
+			aSplittedCardNumbers.push(sCleanedCardNumber.substring(i * 4, Math.min(sCleanedCardNumber.length, (i + 1) * 4)));
+		}
+		return aSplittedCardNumbers;
+	},
+	"":""
+}, true);

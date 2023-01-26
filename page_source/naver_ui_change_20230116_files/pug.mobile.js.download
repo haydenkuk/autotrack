@@ -1,0 +1,322 @@
+/**
+ * 모바일웹에서 사용될 기능들의 처리를 위한 공통 모듈
+ *
+ * @name pug.mobile
+ * @namespace
+ * @author EC전시서비스개발랩 윤흥기
+ */
+pug.createModule("pug.mobile", /** @lends pug.mobile */{
+    _htInstance : {},
+    _htEventData : {},
+    _welIframeContainer : null,
+    _welIframe : null,
+    _bIframeLoaderInitialized : false,
+    _bSetLoadLazyImage : false,
+    _aLazyImageList : [],
+
+    /**
+     * 모듈 초기화 함수
+     */
+    initialize : function(){
+        if(jindo.m && jindo.m.AjaxHistory){
+            this._htInstance["ajax_history"] = new jindo.m.AjaxHistory({"bUseHash" : true}).attach("change", jindo.$Fn(this._onHistoryChange, this).bind());
+            this._htInstance["ajax_history"].initialize();
+        }
+    },
+
+    _initializeIframeLoader : function(){
+        if(!this._bIframeLoaderInitialized){
+            //this._welIframeContainer = jindo.$Element("<div style='position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;display:none;overflow: hidden;'></div>").appendTo(document.body);
+            //this._welLayer = $Element("<div style='width:10px;height:100%;background: red;position:absolute;z-index;999;top:0px;left:0px;opacity:1'></div>").appendTo(document.body);
+            var wfRotateCallback = jindo.$Fn(this._onRotate, this).bind();
+            jindo.m.bindRotate(wfRotateCallback);
+            //this._attachEventHandler(window, "scroll", wfRotateCallback);
+            this._bIframeLoaderInitialized = true;
+        }
+    },
+
+    _onHistoryChange : function(weChange){
+        if(!weChange.bLoad || !weChange.htHistoryData.bPreventRefresh){
+            var sIframeUrl = weChange.htHistoryData.sIframeUrl;
+            var sSubPageId = weChange.htHistoryData.sSubPageId;
+            var sIframeName = weChange.htHistoryData.sIframeName;
+
+            if(sIframeUrl){
+                this.loadPageByIframe(sIframeUrl, undefined, sIframeName);
+            } else if(sSubPageId){
+                this.loadSubPage(sSubPageId);
+            }else{
+                var subHideHistory = weChange.htHistoryData.subHide;
+                this.hideSubPage(!subHideHistory);
+                this.hideIframe(true);
+            }
+        }
+    },
+
+    _onRotate : function(){
+        if(this._welIframe && this._elInnerDocument){
+            if(this._welIframe.width() != window.innerWidth){
+                this._welIframe.width(window.innerWidth);
+                jindo.$Element(this._elInnerDocument.body).width(window.innerWidth);
+            }
+            this._welIframe.height(window.innerHeight).height(Math.max(window.innerHeight, jindo.$Document(this._elInnerDocument).scrollSize().height));
+        }
+    },
+
+    loadPageByIframe : function(sIframeUrl, bPreventRefresh, sIframeName){
+        sIframeUrl = this._sanitizeIframeUrl(sIframeUrl);
+        sIframeName = this._sanitizeXssPayloadWithHtmlEntity(sIframeName);
+
+        if(!this._bIframeLoaderInitialized){
+            this._initializeIframeLoader();
+        }
+
+        this._aVisibleElementList = [];
+        for(var i=0, aList = jindo.$$("> *", document.body), welTarget; i<aList.length; i++){
+            welTarget = jindo.$Element(aList[i]);
+            if(welTarget.visible()){
+                welTarget.hide();
+                this._aVisibleElementList.push(welTarget);
+            }
+        }
+
+        if(this._welIframe){
+            this._detachEventHandler(this._htEventData["iframe_load"]);
+            this._detachEventHandler(this._htEventData["iframe_error"]);
+            this._welIframe.leave();
+        }
+
+        this._htInstance["ajax_history"].addHistory({"sIframeUrl" : sIframeUrl, "bPreventRefresh" : bPreventRefresh || false, "sIframeName" : sIframeName});
+        if (sIframeName != undefined) {
+            this._welIframe = jindo.$Element("<iframe frameborder='0' name='" + sIframeName + "' style='width:100%;height:100%;display:none;'></iframe>").appendTo(document.body);
+        } else {
+            this._welIframe = jindo.$Element("<iframe frameborder='0' style='width:100%;height:100%;display:none;'></iframe>").appendTo(document.body);
+        }
+        this._htEventData["iframe_load"] = this._attachEventHandler(this._welIframe, "load", jindo.$Fn(this._onLoadIframe, this).bind());
+        this._htEventData["iframe_error"] = this._attachEventHandler(this._welIframe, "error", jindo.$Fn(this._onLoadError, this).bind());
+        this._welIframe.attr("src", sIframeUrl);
+    },
+
+    hideIframe : function(bHide){
+        if(this._welIframe){
+        	if (this._welIframe.$value() != undefined && this._welIframe.$value().contentWindow != undefined) {
+        		try {
+        			this._welIframe.$value().contentWindow.document.activeElement.blur();
+        		} catch (e) {}
+        	}
+        	
+            jindo.$ElementList(this._aVisibleElementList).show();
+            this._detachEventHandler(this._htEventData["iframe_load"]);
+            this._detachEventHandler(this._htEventData["iframe_error"]);
+            this._welIframe.leave();
+            // 주문임의수정
+            if (!bHide) {
+				this._htInstance["ajax_history"].addHistory({"hide" : true});
+        	}
+        }
+    },
+    
+    refreshIframeScroll : function(){
+        if(this._welIframe){
+            this._welIframe.height(window.innerHeight).height(Math.max(window.innerHeight, jindo.$Document(this._elInnerDocument).scrollSize().height));
+        }
+    },
+
+    _onLoadIframe : function(){
+        this._elInnerDocument = this._welIframe.$value().contentWindow.document;
+
+        if(this._welIframe.$value().contentWindow && this._welIframe.$value().contentWindow.location.href == "about:blank"){
+            history.go(-1);
+            this.hideIframe();
+        }else if(this._elInnerDocument){
+            setTimeout(function(){window.scrollTo(0,1);}, 100);
+            jindo.$Element(this._elInnerDocument.body).css("backgroundColor", jindo.$Element(this._elInnerDocument.body).css("backgroundColor") || "#fff");
+            this._welIframe.show().height(window.innerHeight).height(Math.max(window.innerHeight, jindo.$Document(this._elInnerDocument).scrollSize().height));
+        }
+    },
+
+    _onLoadError : function(){
+        alert("페이지 로딩에 실패하였습니다.\n\n다시 시도하여 주시기 바랍니다.");
+        this.hideIframe();
+    },
+
+    moveExternalPage : function(sUrl, htParameter, htPersistData, sCallbackUrl, sCallbackParameterName, sReturnMethod, htReturnParameter){
+        var sPersistDataKey = "persist_data_key_" + parseInt(Math.random() * 1000000000, 10);
+        var sQueryString = jindo.$H(jindo.$S(location.search.substr(1, location.search.length)).parseString()).filter(function(vValue, sKey){
+            return sKey != "persistDataKey";
+        }).add("persistDataKey", sPersistDataKey).toQueryString();
+        var sReturnUrl = location.href.replace(location.search, "") + (sQueryString ? "?" + sQueryString : "");
+        sCallbackUrl += (sCallbackUrl.indexOf("?") == -1 ? "?" : "&") + "persistDataKey=" + sPersistDataKey;
+        sUrl += (sUrl.indexOf("?") == -1 ? "?" : "&") + (jindo.$H(htParameter || {}).toQueryString()) + "&" + (sCallbackParameterName || "callbackUrl") + "=" + encodeURIComponent(sCallbackUrl);
+
+        pug.storage.set(sPersistDataKey, {
+            "sReturnUrl" : sReturnUrl,
+            "sReturnMethod" : sReturnMethod || "get",
+            "htPersistData" : htPersistData || {},
+            "htReturnParameter" : htReturnParameter || {}
+        });
+
+        location.href = sUrl;
+    },
+
+    /**
+     *
+     * @param {HashTable} [htAdditionalData] 기존 페이지로 이동 시에 추가로 전달할 데이터 객체 (외부 페이지에서 받은 데이터를 보통 전달)
+     * @param {String} [sPersistDataKey] 로컬 스토리지에 접근하기 위한 데이터 키 (생략 시, 파라미터로 받은 데이터 키 활용)
+     */
+    returnPersistPage : function(htAdditionalData, sPersistDataKey){
+        if(!sPersistDataKey){
+            var htParameter = jindo.$S(location.search.substr(1,location.search.length)).parseString();
+            sPersistDataKey = htParameter ? htParameter.persistDataKey : "";
+        }
+
+        if(sPersistDataKey){
+            var htData = pug.storage.get(sPersistDataKey);
+            if(htData && htData.htReturnParameter){
+                if(htAdditionalData){
+                    htData.htAdditionalData = htAdditionalData;
+                    pug.storage.set(sPersistDataKey, htData);
+                }
+
+                pug.form.create(htData.sReturnUrl, "", htData.sReturnMethod, htData.htReturnParameter).$value().submit();
+            }
+        }else{
+            alert("sPersistDataKey가 정의되지 않았습니다.");
+        }
+    },
+
+    _onScroll : function(weScroll, aImageList, bForce){
+        var aList = aImageList || this._aLazyImageList, aRemainList = [];
+        for(var i=0, nCount=aList.length; i<nCount; i++){
+            if(bForce || (aList[i].offset().top < (document.body.scrollTop + window.innerHeight) && aList[i].offset().left >= 0 && aList[i].offset().left <= window.innerWidth)){
+                this._attachEventHandler(aList[i], "error", this._onErrorLoadImage);
+                if(aList[i].attr("data-src")) {
+                	aList[i].attr("src", aList[i].attr("data-src")).attr("data-src", null);
+                }
+            }else{
+                aRemainList.push(aList[i]);
+            }
+        }
+
+        if(aImageList && aRemainList.length){
+            this._aLazyImageList = this._aLazyImageList.concat(aRemainList);
+        }else if(!aImageList){
+            this._aLazyImageList = aRemainList;
+        }
+    },
+
+    /**
+     * elContainer 하위에서 data-src 속성을 가진 이미지 엘리먼트들을 탐색하여 src를 변경한다.
+     *
+     * @param {HTMLElement} [elContainer] 이미지를 탐색할 상위 엘리먼트 (생략 시, document.body)
+     */
+    loadLazyImage : function(elContainer, bForce){
+        if(pug.variables.get("bImageLazyLoadingByScroll")){
+            if(!this._bSetLoadLazyImage){
+                this._attachEventHandler(window, "scroll", $Fn(this._onScroll, this).bind());
+                this._aLazyImageList = jindo.$Element(document.body).queryAll("img[data-src]");
+                this._bSetLoadLazyImage = true;
+            }
+
+            //$Element($$.getSingle(".aaaa")).css({ "height" : "212px"});
+            //var nOuterHeight = window.screen.height - window.screenTop;
+            //var nInnerHeight = $Document().clientSize().height;
+            //var nBaseHeight = window.innerHeight * 2 <= nOuterHeight ? nOuterHeight / 2 : window.innerHeight + 66;
+            //alert(nBaseHeight+" : "+$Document().scrollSize().height+" : "+nOuterHeight+" : "+nInnerHeight + " : "+ window.screen.availHeight+" : "+window.screen.height +" : "+" : "+window.screenTop+" : "+window.innerHeight+" : "+window.outerHeight+" : "+$Document().scrollSize().height)
+            if(elContainer){
+                this._onScroll(null, jindo.$Element(elContainer).queryAll("img[data-src]"), bForce);
+            }else if(!jindo.$Agent().os().ios && Math.max(window.screen.height - window.screenTop, window.outerHeight) >= jindo.$Document().scrollSize().height){
+                //alert("fire scroll event")
+                this._onScroll();
+            }
+        }else{
+            var welTarget = jindo.$Element(elContainer || document.body);
+            var aList = welTarget.queryAll("img[data-src]");
+
+            for(var i=0; i<aList.length; i++){
+                this._attachEventHandler(aList[i], "error", this._onErrorLoadImage);
+                if(aList[i].attr("data-src")) {
+                	aList[i].attr("src", aList[i].attr("data-src")).attr("data-src", null);
+                }
+            }
+        }
+    },
+    loadSubPage : function(sSubPageId, bPreventRefresh, noHistory){
+        var oSubPage = $$.getSingle("#"+sSubPageId);
+        if(oSubPage == undefined){
+            return;
+        }
+        var welSubPage = $Element(oSubPage);
+        if(welSubPage.visible()){
+            return;
+        }
+
+        this._aVisibleElementList = [];
+        for(var i=0, aList = jindo.$$("> *", document.body), welTarget; i<aList.length; i++){
+            welTarget = jindo.$Element(aList[i]);
+            if(welTarget.visible()){
+                welTarget.hide();
+                this._aVisibleElementList.push(welTarget);
+            }
+        }
+
+        if(this._welSubPage){
+            this._welSubPage = undefined;
+        }
+        if(!noHistory) {
+            this._htInstance["ajax_history"].addHistory({"sSubPageId": sSubPageId, "bPreventRefresh": bPreventRefresh || false});
+        }
+        this._welSubPage = welSubPage.show();
+    },
+    hideSubPage : function(noHistory){
+        if(this._welSubPage){
+            jindo.$ElementList(this._aVisibleElementList).show();
+            this._welSubPage.hide();
+            this._welSubPage = undefined;
+            if(!noHistory) {
+                this._htInstance["ajax_history"].addHistory({"subHide": true});
+            }
+        }
+    },
+    _onErrorLoadImage : function(weError){
+        var welImage = jindo.$Element(weError.element);
+        if(welImage.attr("data-error-src")){
+            welImage.attr("src", welImage.attr("data-error-src")).attr("data-error-src", null);
+        }
+    },
+
+    _sanitizeIframeUrl : function(sIframeUrl) {
+        if (sIframeUrl == undefined) {
+            return sIframeUrl;
+        }
+
+        if (sIframeUrl.indexOf("http://") == 0 || sIframeUrl.indexOf("https://") == 0 || sIframeUrl.indexOf("/") == 0) {
+            return sIframeUrl;
+        }
+
+        if (sIframeUrl.indexOf(":") > 0) {
+            return sIframeUrl.replace(/:/g, "&#58;");
+        }
+
+        if (sIframeUrl.toLowerCase().indexOf("<script") > 0) {
+            return sIframeUrl.replace(/<script/g, "&lt;script");
+        }
+
+        return sIframeUrl;
+    },
+    _sanitizeXssPayloadWithHtmlEntity : function(sIframeName) {
+        if (sIframeName == undefined) {
+            return sIframeName;
+        }
+
+        return sIframeName.replace(/&/g, "&amp;")
+            .replace(/>/g, "&gt;")
+            .replace(/</g, "&lt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&apos;");
+    },
+    "" : ""
+}, {
+    "bNotUseElementSelector" : true,
+    "bAutoInitialize" : true
+});

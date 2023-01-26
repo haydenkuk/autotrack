@@ -1,0 +1,19 @@
+/**
+ * 이벤트 처리를 위한 모듈
+ *
+ * @name pug.event
+ * @namespace
+ * @author EC서비스개발랩 윤흥기
+ */
+
+pug.createModule("pug.event", /** @lends pug.event */{
+    /**
+     * 모듈 초기화 함수
+     */
+    initialize : function(){
+
+    }
+}, {
+    "bNotUseElementSelector" : true,
+    "bAutoInitialize" : true
+});

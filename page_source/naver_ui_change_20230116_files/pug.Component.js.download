@@ -1,0 +1,346 @@
+/**
+ *
+ *
+ * @name pug.Component
+ * @class
+ * @author EC서비스개발랩 윤흥기
+ */
+pug.Component = jindo.$Class(/** @lends pug.Component.prototype */{
+    /**
+     * 엘리먼트 셀렉터들을 저장하는 객체
+     *
+     * @type HashTable
+     */
+	__htElementSelector : {},
+
+    /**
+     * 이벤트에 관련된 데이터를 저장하는 객체
+     *
+     * @type HashTable
+     */
+	__htEventData : {},
+
+    /**
+     * CSS Query로 찾은 엘리먼트들을 저장하는 객체
+     *
+     * @type HashTable
+     */
+	__htCachedElement : {},
+
+    /**
+     * $Template() 객체들을 저장하는 객체
+     *
+     * @type HashTable
+     */
+	__htCachedTemplate : {},
+
+    /**
+     * 컴포넌트의 루트 엘리먼트 존재 여부
+     *
+     * @type Boolean
+     */
+	__bRootElementExist : false,
+
+    /**
+     * 모듈의 이름
+     *
+     * @type String
+     */
+	__sModuleName : "",
+
+    __bNotUseElementSelector : false,
+
+	/**
+     * 초기화 함수
+     *
+	 * @param {HashTable} htOption 초기화 옵션 객체
+	 */
+	$init : function(htOption){
+		this.__htElementSelector = {};
+		this.__htEventData = {};
+		this.__htCachedElement = {};
+		this.__htCachedTemplate = {};
+		this.__bRootElementExist = false;
+
+		if(this._htElementSelector){
+			this.__htElementSelector = pug.utility.cloningObject(this._htElementSelector);
+		}
+
+		if(htOption){
+			if(htOption.elRoot){
+				this.__htCachedElement["root"] = htOption.elRoot;
+			}else if(htOption.sRootElementSelector){
+				this.__htElementSelector["root"] = htOption.sRootElementSelector;
+			}else if(htOption.htElementSelector){
+				this.__htElementSelector = htOption.htElementSelector;
+			}
+			this.__sModuleName = htOption.sModuleName;
+            this.__bNotUseElementSelector = htOption.bNotUseElementSelector;
+		}
+
+		if(!htOption || (htOption && !htOption.bNotUseSelector)){
+			this.__setRootElement();
+		}
+
+		if(typeof(this.destroy) == "function"){
+			var sDestroyFunctionBody = this.destroy.toString().replace(/function[^{]*{/,"").replace(/}$/, "");
+			sDestroyFunctionBody = sDestroyFunctionBody+";this.__destroy();";
+			this.destroy = new Function(sDestroyFunctionBody);
+		}
+	},
+
+    /**
+     * 컴포넌트에 저장된 엘리먼트 셀렉터들 중에서 sKey에 해당하는 셀렉터 값을 반환한다.
+     *
+     * @param {String} sKey 엘리먼트 셀렉터 키값
+     * @return {String} sKey에 해당하는 엘리먼트 셀렉터
+     */
+	_getElementSelector : function(sKey){
+		return this.__htElementSelector[sKey] || "";
+	},
+
+    /**
+     * 컴포넌트에 루트 엘리먼트를 찾아서 저장하고 없으면 얼럿을 띄운다.
+     */
+	__setRootElement : function(){
+		if(this.__htCachedElement["root"]){
+			this.__bRootElementExist = true;
+		}else if(this.__htElementSelector["root"]){
+			this.__htCachedElement["root"] = jindo.$$.getSingle(this.__htElementSelector["root"]);
+			if(this.__htCachedElement["root"] == null){
+				pug.variables.alertMessage("PUG_MESSAGE_0002", [this.__sModuleName, this.__htElementSelector["root"]]);
+			}else{
+				this.__bRootElementExist = true;
+			}
+		}else if(this.__sModuleName && !this.__bNotUseElementSelector){
+			pug.variables.alertMessage("PUG_MESSAGE_0001", [this.__sModuleName]);
+
+        }
+	},
+
+    /**
+     * 컴포넌트에 저장된 엘리먼트 셀렉터를 이용하여 sKey에 해당하는 엘리먼트를 찾아서 리턴한다.
+     * - _getElement()를 이용하여 한번 찾은 엘리먼트는 캐싱되어 다음 호출 시에는 저장된 엘리먼트를 리턴한다.
+     *   그렇기에, 엘리먼트가 변경이 생겼다면 _clearElement(sKey)를 호출하여 캐쉬를 삭제하고 사용해야 한다.
+     *
+     * @param {String} sKey 엘리먼트 셀렉터 키값
+     * @param {Boolean} bOriginal true로 설정 시, $Element()로 랩핑되지 않는 HTMLElement를 리턴한다.
+     * @return {$Element|HTMLElement} sKey에 해당하는 엘리먼트 또는 $Element()로 랩핑한 엘리먼트
+     */
+	_getElement : function(sKey, bOriginal){
+		if(!this.__bRootElementExist){
+			pug.variables.alertMessage("PUG_MESSAGE_0003", [this.__sModuleName]);
+			return null;
+		}
+
+		if(sKey){
+			return this.__findElement(sKey, bOriginal, false);
+		}else{
+			return null;
+		}
+	},
+
+    /**
+     * 컴포넌트에 저장된 엘리먼트 셀렉터를 이용하여 sKey에 해당하는 엘리먼트 리스트를 찾아서 리턴한다.
+     * - _getElement()는 해당 셀렉터에 맞는 엘리먼트를 하나만 찾아서 리턴하는 반면
+     *   _getElementList()는 해당 셀렉터에 맞는 모든 엘리먼트를 찾아서 리스트로 반환한다.
+     *
+     * @param {String} sKey 엘리먼트 셀렉터 키값
+     * @param {Boolean} bOriginal true로 설정 시, $Element()로 랩핑되지 않는 HTMLElement를 리턴한다.
+     * @return {$ElementList|Array} sKey에 해당하는 엘리먼트 배열 또는 $ElementList()로 랩핑한 엘리먼트 리스트
+     */
+	_getElementList : function(sKey, bOriginal){
+		if(!this.__bRootElementExist){
+			pug.variables.alertMessage("PUG_MESSAGE_0003", [this.__sModuleName]);
+			return null;
+		}
+
+		if(sKey){
+			return this.__findElement(sKey, bOriginal, true);
+		}else{
+			return null;
+		}
+	},
+
+    /**
+     * sKey에 해당하는 엘리먼트를 캐쉬에서 삭제한다.
+     *
+     * @param {String} sKey 엘리먼트 셀렉터 키값
+     */
+	_clearElement : function(sKey){
+		if(!this.__bRootElementExist){
+			pug.variables.alertMessage("PUG_MESSAGE_0003", [this.__sModuleName]);
+			return null;
+		}
+
+		if(sKey && sKey != "root"){
+			delete this.__htCachedElement[sKey];
+			delete this.__htCachedElement[this.__getCachedKey(sKey, true)];
+		}
+	},
+
+    /**
+     * 해당 컴포넌트 내의 모든 캐싱된 엘리먼트를 캐쉬에서 삭제한다.
+     */
+	_resetElement : function(){
+		for(var x in this.__htCachedElement){
+			if(x != "root"){
+				delete this.__htCachedElement[x];
+			}
+		}
+	},
+
+    /**
+     * sKey에 해당하는 엘리먼트가 템플릿 마크업을 가지고 있는 경우, 해당 마크업을 기준으로 $Template() 객체를 생성하여 리턴한다.
+     *
+     * @param {String} sKey 엘리먼트 셀렉터 키값
+     * @return {Object} $Template() 인스턴스
+     */
+	_getTemplate : function(sKey){
+		var oTemplate = this.__htCachedTemplate[sKey];
+		if(!oTemplate){
+			oTemplate = jindo.$Template(this._getElement(sKey, true));
+			this.__htCachedTemplate[sKey] = oTemplate;
+		}
+
+		return oTemplate;
+	},
+
+    /**
+     * sKey에 해당하는 CSS Selector를 이용하여 실제 엘리먼트를 찾아서 리턴한다.
+     * - _getElement(), _getElementList() 메서드의 실제 기능을 구현하는 메서드이다.
+     *
+     * @param {String} sKey 엘리먼트 셀렉터 키값
+     * @param {Boolean} bOriginal true로 설정 시, $Element()로 랩핑되지 않는 HTMLElement를 리턴한다.
+     * @param {Boolean} bMultiple true로 설정 시, 다중의 엘리먼트를 찾아서 리턴한다.
+     * @return {$Element|$ElementList|HTMLElement|Array} sKey에 해당하는 엘리먼트를 찾아서 bOriginal, bMultiple 파라미터에 따라 다양한 결과로 리턴한다.
+     */
+	__findElement : function(sKey, bOriginal, bMultiple){
+		var sCachedKey = this.__getCachedKey(sKey, bMultiple);
+
+		if(!this.__htCachedElement[sCachedKey]){
+			var elBase = this.__htCachedElement["root"];
+			var sSelector = this.__htElementSelector[sKey] || "._" + sKey;
+
+			var vElement = bMultiple ? jindo.$$(sSelector, elBase) : jindo.$$.getSingle(sSelector, elBase);
+			this.__htCachedElement[sCachedKey] = vElement;
+		}
+		var vResult = this.__htCachedElement[sCachedKey];
+
+		if(vResult){
+			if(bMultiple){
+				if(bOriginal){
+					return vResult;
+				}else{
+					return jindo.$ElementList(vResult);
+				}
+			}else{
+				return bOriginal ? vResult : jindo.$Element(vResult);
+			}
+		}
+	},
+
+    /**
+     * bMultiple값에 따라 캐쉬의 키 값을 설정하여 리턴한다.
+     *
+     * @param {String} sKey 엘리먼트 셀렉터 키값
+     * @param {Boolean} bMultiple 다중 탐색 여부
+     * @return {String} 캐쉬 키값
+     */
+	__getCachedKey : function(sKey, bMultiple){
+		return (bMultiple) ? "multi_" + sKey : sKey;
+	},
+
+    /**
+     * elTarget 엘리먼트에 sEventType 이벤트의 콜백함수로 fCallback 함수를 등록한다.
+     * - 컴포넌트 내에서 _attachEventHandler() 메서드를 이용하여 이벤트를 등록하는 경우, 내부에 해당 이벤트 정보들을 저장하게 되며,
+     *   추후 컴포넌트의 destroy 시에 이 정보를 이용하여 자동으로 이벤트 해제를 수행하게 된다.
+     *
+     * @param {HTMLElement} elTarget 이벤트를 등록할 엘리먼트
+     * @param {String} sEventType 등록할 이벤트 명
+     * @param {Function} fCallback 해당 이벤트가 발생 시에 호출할 콜백함수
+     * @return {$Fn} $Fn().attach()의 결과값으로 바인딩된 이벤트 핸들러 함수
+     */
+	_attachEventHandler : function(elTarget, sEventType, fCallback){
+		if(elTarget && sEventType && fCallback){
+            var sKey = sEventType + "_" + parseInt(Math.random() * 10000000, 10);
+            var wfHandler, bUseComponent = false;
+            if(sEventType == "tap"){
+                wfHandler = fCallback;
+                bUseComponent = true;
+                this._htInstance = this._htInstance || {};
+                this._htInstance[sKey] = new jindo.m.Touch(elTarget).attach(sEventType, wfHandler);
+            }else{
+                wfHandler = jindo.$Fn(fCallback, this).attach(elTarget, sEventType);
+            }
+
+            wfHandler.__sKey = sKey;
+            this.__htEventData[sKey] = {
+                "elTarget" : elTarget,
+                "sEventType" : sEventType,
+                "fHandler" : wfHandler,
+                "bUseComponent" : bUseComponent
+            };
+
+            return wfHandler;
+		}
+	},
+
+    /**
+     * 등록된 이벤트를 해제한다.
+     * - 등록한 이벤트 및 엘리먼트 정보, 콜백함수들을 모두 넘길 필요없이 _attachEventHandler()의 결과값만을 저장해 두었다가
+     *   _detachEventHandler()에 전달하면 자동으로 관련 정보를 찾아서 이벤트를 해제한다.
+     *
+     * @param {$Fn} wfHandler _attachEventHandler()의 결과값으로, 이벤트가 바인딩된 함수
+     */
+	_detachEventHandler : function(wfHandler){
+		var sKey = wfHandler ? wfHandler.__sKey : "";
+		if(sKey && this.__htEventData[sKey]){
+            if(this.__htEventData[sKey].bUseComponent && this._htInstance[sKey]){
+                this._htInstance[sKey].deactivate();
+            }else{
+                wfHandler.detach(this.__htEventData[sKey]["elTarget"], this.__htEventData[sKey]["sEventType"]);
+            }
+		}
+	},
+
+    /**
+     * 컴포넌트 소멸 시, 컴포넌트에서 등록한 모든 이벤트를 해제한다.
+     */
+	__detachEvent : function(){
+		for(var sKey in this.__htEventData){
+			this.__htEventData[sKey]["fHandler"].detach(this.__htEventData[sKey]["elTarget"], this.__htEventData[sKey]["sEventType"]);
+		}
+	},
+
+    /**
+     * 컴포넌트 소멸 시, 컴포넌트에서 _htInstance에 저장한 인스턴스들을 찾아서 함께 소멸 처리를 한다.
+     */
+	__destroyInstance : function(){
+		for(var x in this._htInstance){
+			if(this._htInstance[x] && typeof(this._htInstance[x].destroy) == "function"){
+				this._htInstance[x].destroy();
+			}
+		}
+	},
+
+    /**
+     * 컴포넌트 소멸 시, 이벤트와 인스턴스를 초기화 하고 내부 프로퍼티 및 메서드들을 삭제한다.
+     */
+	__destroy : function(){
+		this.__destroyInstance();
+		this.__detachEvent();
+		for(var x in this){
+			delete this[x];
+		}
+	},
+
+    /**
+     * 컴포넌트의 소멸자 메서드
+     */
+	destroy : function(){
+		/** dummy function **/
+	}
+}).extend(jindo.Component);
+
+pug.component = {};

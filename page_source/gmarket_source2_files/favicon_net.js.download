@@ -1,0 +1,26 @@
+﻿try {
+if (window.navigator.userAgent.toString().indexOf('Trident/5.0') > -1) {
+var rStNumSGd_group = Math.floor(Math.random() * 5) + 1;
+var totGoods = 5;
+var arrProGoods = [];
+
+var arrSpecialGoods = [['221218898', '코코비 겨울신상 상하복 기모 티셔츠'], 
+['329301754', '테슬라 신발 운동화 스니커즈 런닝화  키높이 TF-G312'], 
+['166880204', '물티슈 베이직 캡 80매 10팩/BC-01'], 
+['182580458', '물티슈 베이직 캡 80매 20팩/S-BC'], 
+['214762051', '복수구매할인 가을양말/골지양말아동양말/페이크삭스/']];
+window.external.msSiteModeClearJumpList();
+window.external.msSiteModeCreateJumplist('G마켓 Today');
+window.external.msSiteModeAddJumpListItem(arrSpecialGoods[ (rStNumSGd_group + 1 ) % totGoods  ][1], 'http://item.gmarket.co.kr/detailview/item.asp?goodscode='+ arrSpecialGoods[ (rStNumSGd_group + 1) % totGoods  ][0], 'http://image.gmarket.co.kr/favicon/today.ico');
+window.external.msSiteModeAddJumpListItem(arrSpecialGoods[ (rStNumSGd_group + 2 ) % totGoods  ][1], 'http://item.gmarket.co.kr/detailview/item.asp?goodscode='+ arrSpecialGoods[ (rStNumSGd_group + 2) % totGoods  ][0], 'http://image.gmarket.co.kr/favicon/today.ico');
+window.external.msSiteModeAddJumpListItem(arrSpecialGoods[ (rStNumSGd_group + 3 ) % totGoods  ][1], 'http://item.gmarket.co.kr/detailview/item.asp?goodscode='+ arrSpecialGoods[ (rStNumSGd_group + 3) % totGoods  ][0], 'http://image.gmarket.co.kr/favicon/today.ico');
+window.external.msSiteModeAddJumpListItem(arrSpecialGoods[ (rStNumSGd_group + 4 ) % totGoods  ][1], 'http://item.gmarket.co.kr/detailview/item.asp?goodscode='+ arrSpecialGoods[ (rStNumSGd_group + 4) % totGoods  ][0], 'http://image.gmarket.co.kr/favicon/today.ico');
+window.external.msSiteModeAddJumpListItem(arrSpecialGoods[ (rStNumSGd_group + 5 ) % totGoods  ][1], 'http://item.gmarket.co.kr/detailview/item.asp?goodscode='+ arrSpecialGoods[ (rStNumSGd_group + 5) % totGoods  ][0], 'http://image.gmarket.co.kr/favicon/today.ico');
+window.external.msSiteModeAddJumpListItem(arrProGoods[ 2 ][0], arrProGoods[ 2 ][1], 'http://image.gmarket.co.kr/favicon/promotion.ico');
+window.external.msSiteModeAddJumpListItem(arrProGoods[ 1 ][0], arrProGoods[ 1 ][1], 'http://image.gmarket.co.kr/favicon/promotion.ico');
+window.external.msSiteModeAddJumpListItem(arrProGoods[ 0 ][0], arrProGoods[ 0 ][1], 'http://image.gmarket.co.kr/favicon/promotion.ico');
+}
+}
+catch (e) { }
+
+<!-- Be Generated Successfully -->

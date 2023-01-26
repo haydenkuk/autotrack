@@ -1,0 +1,1151 @@
+var authGrantLoading = false;
+var getOfferTokenLoading = false;
+
+var orderSkpay = {
+
+    /**
+     * methodType = category
+     * code = providerIdentifier
+     * brandCode = brandIdentifier
+     */
+    pcServerURI : "https://buy.11st.co.kr/pay/skpay.tmall?method=",
+    mwServerURI : "https://buy.m.11st.co.kr/MW/Order/skpay.tmall?method=",
+    useConsoleLog : false,
+
+    /** Skpay signIn 성공 여부 */
+    isLogin : false,
+
+    /** 결제 */
+    /** Offer Token은 사용자 위변조 방지를 위해 별도 보안 처리된 상품 상세 내역을 포함 */
+    offerToken : null,
+    validFrom : null,
+    orderNumber : null,
+    acceptedOffer : [],
+
+    /** 정기결제 Token */
+    payToken :{
+        paymentTokenIdentifier : null,
+        paymentToken : null,
+        expiredDateTime : null
+    },
+
+    canceledAdditionalAuthperform : false,
+    completeAdditionalAuth : false,
+    additionalAuthReqType : null,
+
+    /** API */
+    skPayAuthGrantCnt : 0, /** Authorization Grant 요청 Count*/
+    skPayTokenReqCnt : 0,  /** OfferToken 요청 Count*/
+
+    /** SK pay SDK에 의해 JWE RSA로 암호화된 사용자 단말(User Agent) 정보 */
+    encryptedUserAgent : null,
+
+    /** Authorization  Grant */
+    authGrant : {
+        authorizationGrantId : null,
+        authorizationGrant : null,  /** 가맹점, 가맹점의 고객, 상품 판매자 정보 등을 구조화한 문자열 값 */
+        expiredDateTime : null
+    },
+
+    data : null,
+
+    error: {
+        code : null,
+        message : null
+    },
+
+    _CREDIT_CARD_ : "CreditCard",
+    _CHECK_CARD_  : "DebitCard",
+    _PREPAID_CARD_: "PrepaidCard",
+    _BANK_        : "DirectDebit",
+    _PHONE_       : "CarrierBilling",
+    _VIRTUAL_CURRUNCY_ : "VirtualCurrency",
+    _PAYMONEY_ : "PayMoney",
+
+    moneyBalance : null,
+    MAX_SKPAY_MONEY_TOTAL_AMT : 2000000,
+
+    _CHARGING_ : "CHARGING",
+    _ACCOUNT_ : "ACCOUNT",
+
+    _MAINTENENCE_ : "MAINTENANCE",
+
+    // 머니가 선택되었는지 여부 (라디오 선택시 true)
+    _IS_MONEY_SELECTED_ : false,
+
+    // 머니 충전&결제 팝업에서 선택된 요청 정보
+    _EARN_MONEY_ : {
+        identifier : null,
+        price : null,
+    },
+
+    // 머니 정보
+    _MONEY_INFO_ : {
+        identifier : null,          // 결제수단 키
+        category : null,            // 결제수단 카테고리
+        providerIdentifier : null,  // code
+        brandIdentifier : null,     // brandIdentifier
+        balance : null,
+        name : null,
+        hasData : false,    // setMoneyInfo로 셋팅되었는지
+        payStop : false,
+        payStopMessage : null,
+        blockType : null,
+        isRestrict : false,     // 머니 제한여부
+        isEarnMoney : false,    // 충전&결제 요청해야 하는지 여부 (잔액이 부족한 경우)
+
+        init: function() {
+            this.identifier = null;
+            this.category = null;
+            this.providerIdentifier = null;
+            this.brandIdentifier = null;
+            this.balance = null;
+            this.name = null;
+            this.hasData = false;
+            this.payStop = false;
+            this.payStopMessage = null;
+            this.isRestrict = false;
+            this.isEarnMoney = false;
+        },
+
+        // 머니 정보 셋팅
+        setMoneyInfo: function(data) {
+            this.identifier = data.identifier;
+            this.category = data.category;
+            this.providerIdentifier = data.providerIdentifier;
+            this.brandIdentifier = data.brandIdentifier;
+            this.balance = data.balance === undefined || data.balance === null || data.balance === "" ? 0 : data.balance;
+            this.name = data.name;
+            this.hasData = true;
+        },
+
+    },
+
+    getFocusPriority: function(data) {
+        // 주(대표)결제수단로 지정한 결제수단
+        if (data.primary) {
+            return 1;
+        }
+        // 11번가신한카드 신용>11번가신한카드 체크 우선 포커싱
+        if (isCardPaymentMethod(data.category)) {
+            if (data.brandIdentifier === '0801') return 2;
+            if (data.brandIdentifier === '0802') return 4;
+        }
+        // 최근 결제에 사용한 결제수단
+        if (data.lastPaid) {
+            return 6;
+        }
+        // [머니]>계좌>카드>핀크>휴대폰
+        if(isMoney(data.category)) {
+            return 7;
+        }
+        // 머니>[계좌]>카드>핀크>휴대폰
+        if(isBank(data.category)) {
+            return 8;
+        }
+        // 머니>계좌>[카드]>핀크>휴대폰
+        if (isCardPaymentMethod(data.category)) {
+            return 9;
+        }
+        // 머니>계좌>카드>[핀크]>휴대폰
+        if (isToss(data) || isFinnq(data)) {
+            return 10;
+        }
+        // 머니>계좌>카드>핀크>[휴대폰]
+        if (isPhone(data.category)) {
+            return 11;
+        }
+        return 99;
+
+        function isToss(data) {
+            return data.category === orderSkpay._VIRTUAL_CURRUNCY_ && data.providerIdentifier === "Toss";
+        }
+
+        function isFinnq(data) {
+            return data.category === orderSkpay._VIRTUAL_CURRUNCY_ && data.providerIdentifier === "Finnq";
+        }
+
+        function isPhone(payType) {
+            return payType === orderSkpay._PHONE_;
+        }
+
+        function isMoney(payType) {
+            return payType === orderSkpay._PAYMONEY_
+        }
+
+        function isCardPaymentMethod(category){
+            return category.indexOf("Card") > -1;
+        }
+
+        function isBank(payType) {
+            return payType === orderSkpay._BANK_
+        }
+    },
+
+    _SKPAY_PRIORITY_ : {
+        minPriority : 999,
+        minPriority2nd : 999,
+        minMethod : null,
+        minMethod2nd : null,
+        init:function() {
+            this.minPriority = 999;
+            this.minPriority2nd = 999;
+            this.minMethod = null;
+            this.minMethod2nd = null;
+        }
+    },
+
+    _MONEY_POP_ : {
+        rangeData : null,   // 충전금액 범위
+        rangeHtml : null,   // 충전금액 html
+        bankHtml : null,    // 충전계좌 html
+        autoSetted : true,
+
+        init:function() {
+            this.rangeData = null;
+            this.rangeHtml = null;
+            this.bankHtml = null;
+        }
+    },
+
+    additionalInfoMoney : false,
+
+    _MONEY_LOG_ : {
+        payment_method_type_name : "SKpay money",
+        eleven_pay_method_type_code : "SKpay money"
+    },
+
+    /**
+     *  AuthGrant 요청 - 일반결제용
+     *  @Desc SK pay 내 저장된 사용자 정보 요청(예: 사용자 결제수단 리스트 조회, 회원 가입 등), 결제승인 요청 등을 위해서는,
+     *        해당 정보에 대한 접근 권한이 필요하며 접근 권한 확인/획득은 Authorization Grant 요청 과정을 통해 수행됩니다.
+     */
+    getAuthGrantAjax : function (callback, isPC){
+        if( authGrantLoading ){
+            orderSkpay.error.code = "DUPLICATED_REQUEST";
+            callback(orderSkpay.error);
+        }
+
+        var callbackUserAgent = function(result){
+            orderSkpay.encryptedUserAgent  = result.data.encryptedUserAgent;
+
+            authGrantLoading = true;
+            var reqAjax = {
+                url : orderSkpay.pcServerURI + "getAuthGrantAjax",
+                type :'post',
+                data : { "encryptedUserAgent" : orderSkpay.encryptedUserAgent },
+                dataType : "jsonp",
+                success : function(response) {
+                    var obj = response;
+                    if (obj.rsCd === "SUCCESS") {
+                        if (obj.authorizationGrant !== 'undefined') {
+                            orderSkpay.setAuthGrant(obj);
+                            authGrantLoading = false;
+                            callback();
+                            return;
+                        }
+                    }
+
+                    orderSkpay.initAuthGrant();
+
+                    // SK pay 결제수단 Swtich 점검 중
+                    if (obj.rsCd === orderSkpay._MAINTENENCE_) {
+                        orderSkpay.errorCallback(callback, obj.rsCd, "SK pay 점검 중");
+                        return;
+                    }
+
+                    // 접속 AuthGrant 조회 실패 시
+                    if(orderSkpay.authGrant.authorizationGrant == null){
+                        if(orderSkpay.skPayAuthGrantCnt < 3){
+                            orderSkpay.retryAuthGrant( orderSkpay.getAuthGrantAjax, callback, true );
+                        }else{
+                            orderSkpay.errorCallback(callback, "FAIL_GET_AUTH_GRANT", "AuthGrant 획득 오류 발생");
+                        }
+                    }
+                },
+                error : function(err, res) { alert(err + " "+res)
+                    orderSkpay.initAuthGrant();
+                    if(orderSkpay.skPayAuthGrantCnt < 3) {                    // 3번 재시도
+                        orderSkpay.retryAuthGrant( orderSkpay.getAuthGrantAjax, callback, true );
+                    }else{
+                        orderSkpay.errorCallback(callback, "FAIL_GET_AUTH_GRANT", "AuthGrant 획득 오류 발생");
+                    }
+                }
+            };
+            $.ajax(reqAjax);
+        };
+
+        SKpaySDK.generateUserAgent(callbackUserAgent);
+    },
+
+
+    /**
+     *  AuthGrant 요청 - 올프라임 전용
+     */
+    getAuthGrantAjaxForAllPrime : function (callback, isPC){
+        if( authGrantLoading ){
+            orderSkpay.error.code = "DUPLICATED_REQUEST";
+            callback(orderSkpay.error);
+        }
+
+        var callbackUserAgent = function(result){
+            orderSkpay.encryptedUserAgent  = result.data.encryptedUserAgent;
+            authGrantLoading = true;
+            var reqAjax = {
+                url : orderSkpay.pcServerURI + "getAuthGrantAjaxForAllPrime",
+                type :'post',
+                data : { "encryptedUserAgent" : orderSkpay.encryptedUserAgent },
+                dataType : "json",
+                success : function(response) {
+                    var obj = response;
+                    if (obj.rsCd === "SUCCESS") {
+                        if (obj.authorizationGrant != 'undefined') {
+                            orderSkpay.setAuthGrant(obj);
+                            authGrantLoading = false;
+                            callback();
+                            return;
+                        }
+                    }
+
+                    orderSkpay.initAuthGrant();
+
+                    // SK pay 결제수단 Swtich 점검 중
+                    if (obj.rsCd === orderSkpay._MAINTENENCE_) {
+                        orderSkpay.errorCallback(callback, obj.rsCd, "SK pay 점검 중");
+                        return;
+                    }
+
+                    // 접속 AuthGrant 조회 실패 시
+                    if(orderSkpay.authGrant.authorizationGrant == null){
+                        if(orderSkpay.skPayAuthGrantCnt < 3){
+                            orderSkpay.retryAuthGrant( orderSkpay.getAuthGrantAjaxForAllPrime, callback, isPC );
+                        }else{
+                            orderSkpay.errorCallback(callback, "FAIL_GET_AUTH_GRANT", "AuthGrant 획득 오류 발생");
+                        }
+                    }
+                },
+                error : function(err, res) {alert(err + " | "+res);
+                    orderSkpay.initAuthGrant();
+                    if(orderSkpay.skPayAuthGrantCnt < 3) {                    // 3번 재시도
+                        orderSkpay.retryAuthGrant( orderSkpay.getAuthGrantAjaxForAllPrime, callback, isPC );
+                    }else{
+                        orderSkpay.errorCallback(callback, "FAIL_GET_AUTH_GRANT", "AuthGrant 획득 오류 발생");
+                    }
+                }
+            };
+            $.ajax(reqAjax);
+        };
+
+        SKpaySDK.generateUserAgent(callbackUserAgent);
+    },
+
+
+    initAuthGrant : function() {
+        orderSkpay.authGrant.authorizationGrantId = null;
+        orderSkpay.authGrant.authorizationGrant = null;
+        orderSkpay.authGrant.expiredDateTime = null;
+    },
+    setAuthGrant : function(obj) {
+        orderSkpay.authGrant.authorizationGrantId = obj.authorizationGrantId;
+        orderSkpay.authGrant.authorizationGrant = obj.authorizationGrant;
+        orderSkpay.authGrant.expiredDateTime = obj.expiredDateTime;
+    },
+    retryAuthGrant : function( func, callback, isPC) {
+        orderSkpay.skPayAuthGrantCnt++ ;
+        authGrantLoading = false;
+        func(callback, isPC);
+    },
+    errorCallback : function(callback, code, msg) {
+        authGrantLoading = false;
+        orderSkpay.error.code = code;
+        orderSkpay.error.message = msg;
+        callback(orderSkpay.error);
+    },
+
+    /**
+     * 일반 결제용 OfferToken 요청
+     */
+    getOfferTokenAjax: function (callback, offerTokenParam, isPC) {
+        if (getOfferTokenLoading) {
+            orderSkpay.error.code = "DUPLICATED_REQUEST";
+            callback(null, orderSkpay.error);
+        }
+        getOfferTokenLoading = true;
+        var isRetry = true;
+        var reqAjax = {
+            url: isPC ? orderSkpay.pcServerURI + "getOfferTokenAjax" : orderSkpay.mwServerURI + "getOfferTokenAjax",
+            type: 'POST',
+            dataType: "json",
+            async: false,
+            cache: false,
+            data: {
+                finalOrderPrice: offerTokenParam.finalOrderPrice,
+                exchangeableToCash: offerTokenParam.exchangeableToCash,
+                fdsPrdInfo: offerTokenParam.fdsPrdInfo.replace(/%/g, '%25'),
+                isOrdNoReUse: offerTokenParam.isOrdNoReUse,
+                subscriptionSales: offerTokenParam.isSubscriptionSales,
+                groupBuying: offerTokenParam.isGroupBuying,
+                groupBuyIdentifier: offerTokenParam.groupBuyIdentifier,
+                prdNo: offerTokenParam.prdNo
+            },
+            success: function (response) {
+                var obj = response;
+                if (obj.rsCd) {
+                    if (obj.rsCd === "SUCCESS") {
+                        getOfferTokenLoading = false;
+                        orderSkpay.setOfferTokenResult(obj.offerToken, obj.orderNumber, obj.offer);
+                        callback(null);
+                        return;
+                    } else {
+                        orderSkpay.errorCallbackForOfferToken(callback, "FAIL_GET_OFFERTOKEN", obj.rsMsg);
+                        return;
+                    }
+                }
+
+                if (isRetry) {
+                    if (orderSkpay.skPayTokenReqCnt < 3) {
+                        orderSkpay.retryOfferToken(orderSkpay.getOfferTokenAjax, callback, offerTokenParam, isPC);
+                    } else {
+                        orderSkpay.errorCallbackForOfferToken(callback, "FAIL_GET_OFFERTOKEN");
+                    }
+                }
+            },
+            error: function () {
+                if (orderSkpay.skPayTokenReqCnt < 3) {
+                    orderSkpay.retryOfferToken(orderSkpay.getOfferTokenAjax, callback, offerTokenParam, isPC);
+                } else {
+                    orderSkpay.errorCallbackForOfferToken(callback, "FAIL_GET_OFFERTOKEN");
+                }
+            }
+        };
+        $.ajax(reqAjax);
+    },
+
+
+    /**
+     * 올프라임 정기결제 전용 getOfferToken
+     * @Desc : 정기결제를 위한 OfferToken, validFrom 을 가져온다.
+     */
+    getOfferTokenAjaxForAllPrime: function (callback) {
+        if (getOfferTokenLoading) {
+            orderSkpay.error.code = "DUPLICATED_REQUEST";
+            callback(null, orderSkpay.error);
+        }
+        getOfferTokenLoading = true;
+        var isRetry = true;
+        var reqAjax = {
+            url: orderSkpay.mwServerURI + "getOfferTokenAjaxForAllPrime",
+            type: 'post',
+            dataType: "json",
+            success: function (response) {
+                var obj = response;
+                if (obj.rsCd) {
+                    if (obj.rsCd === "SUCCESS") {
+                        getOfferTokenLoading = false;
+                        orderSkpay.setOfferTokenInfo(obj.offerToken, obj.validFrom);
+                        callback(null);
+                        return;
+                    } else {
+                        orderSkpay.errorCallbackForOfferToken(callback, "FAIL_GET_OFFERTOKEN", obj.rsMsg);
+                        return;
+                    }
+                }
+
+                if (isRetry) {
+                    if (orderSkpay.skPayTokenReqCnt < 3) {
+                        orderSkpay.retryOfferToken(orderSkpay.getOfferTokenAjaxForAllPrime, callback, offerTokenParam, isPC);
+                    } else {
+                        orderSkpay.errorCallbackForOfferToken(callback, "FAIL_GET_OFFERTOKEN", obj.rsMsg);
+                    }
+                }
+            },
+            error: function () {
+                if (orderSkpay.skPayTokenReqCnt < 3) {
+                    orderSkpay.retryOfferToken(orderSkpay.getOfferTokenAjaxForAllPrime, callback, offerTokenParam, isPC);
+                } else {
+                    orderSkpay.errorCallbackForOfferToken(callback, "FAIL_GET_OFFERTOKEN", obj.rsMsg);
+                }
+            }
+        };
+        $.ajax(reqAjax);
+    },
+
+    errorCallbackForOfferToken: function(callback, code, msg) {
+        getOfferTokenLoading = false;
+        orderSkpay.error.code = code;
+        orderSkpay.error.message = msg;
+        orderSkpay.resetTokenInfo();
+        callback(orderSkpay.error);
+    },
+    retryOfferToken: function(func, callback, offerTokenParam, isPC) {
+        orderSkpay.skPayTokenReqCnt ++ ;
+        getOfferTokenLoading = false;
+        func(callback, offerTokenParam, isPC);
+    },
+
+    /**
+     * SK pay 등록되어 있는 사용자 및 SDK를 인증합니다. 정상적으로 인증이 수행된 경우 SK pay 사용자의 결제수단 및 보유한 혜택/할인정보 리스트를 반환합니다.
+     *  1. 로그인 성공
+     *  2. 결제수단 Set -> Draw
+     *  3. 정기결제 OfferToken 가져오기 (getOfferTokenAjax)
+     */
+    performSignIn: function (callback) {
+        var options = {
+            authorizationGrant: orderSkpay.authGrant.authorizationGrant
+        };
+        SKpaySDK.performSignIn(options, callback);
+    },
+
+    /**
+     * SK pay 회원이 아닌 경우 회원가입 화면을 호출하여 회원가입을 진행합니다.
+     */
+    performSignUp: function(callback, frameWrapId, viewObj, category){
+
+        var paymentMethodCategory = orderSkpay.toSkpayPaymentMethodCategory(category);
+
+        if(viewObj) viewObj.resetIframe();
+        var isCanceledByUser = true;
+        var options = {
+            authorizationGrant : orderSkpay.authGrant.authorizationGrant,
+            iframeContainerId : frameWrapId,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performSignUp]UI열기 실패" );
+                    }
+                    if(viewObj) viewObj.iframeOpened();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = false;
+                },
+                closed: function (err, res) {
+                    if( isCanceledByUser ){
+                        if (err) {
+                            orderSkpay.log( "[performSignUp]UI닫기 실패" );
+                        }
+                        callback("FORCED_CLOSE");
+                    }
+                    if(viewObj) viewObj.iframeClosed();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = true;
+                }
+            }
+        };
+        if( paymentMethodCategory && this.isValidPaymentCategory(paymentMethodCategory) ){
+            options.paymentMethodCategory = paymentMethodCategory;
+        }
+
+        SKpaySDK.performSignUp( options, function(err,res){
+            if(err){
+                return;
+            }
+            callback("SUCCESS_NEED_SIGN_IN");
+        });
+    },
+
+    /**
+     * 해당 가맹점에서 특정 단말, 브라우저 내 SK pay 를 최초 사용하는 경우이거나 사용자 상태에 따라 추가 인증이 필요한 경우 인증을 진행합니다.
+     */
+    performAuthorization: function(callback, frameWrapId, viewObj){
+        if(viewObj) viewObj.resetIframe();
+
+        var options = {
+            iframeContainerId : frameWrapId,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performAuthorization]Open Fail");
+                    }
+                    if(viewObj) viewObj.iframeOpened();
+                },
+                closed: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performAuthorization]Close Fail");
+                    }
+                    if(viewObj) viewObj.iframeClosed();
+                }
+            }
+        };
+
+        SKpaySDK.performAuthorization(options, function(err, res) {
+            if (err) {
+                try{
+                    switch (err.data.code) {
+                        case 'PIN_INITIALIZATION':
+                            // 사용자가 인증화면 내 핀초기화 클릭 performReset 필요?
+                            orderSkpay.performReset(callback, frameWrapId);
+                            break;
+                        default:
+                    }
+                } catch (e) {
+                    callback("FAIL");
+                }
+                return;
+            }
+            // 본인인증 완료
+            callback("SUCCESS_NEED_SIGN_IN");
+        });
+    },
+
+    performReset : function(callback, frameWrapId, viewObj){
+        if(viewObj) viewObj.resetIframe();
+        var options = {
+            iframeContainerId : frameWrapId,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performReset]Open Fail");
+                    }
+                    if(viewObj) viewObj.iframeOpened();
+                },
+                closed: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performReset]Close Fail");
+                    }
+                    if(viewObj) viewObj.iframeClosed();
+                    callback("SUCCESS_NEED_SIGN_IN");
+                }
+            }
+        };
+        SKpaySDK.performReset(options);
+    },
+
+    performPayment : function(callback, paymentTokenParam, frameWrapId, viewObj){
+        if(viewObj) viewObj.resetIframe();
+
+        var options = {
+            offerToken: orderSkpay.offerToken,
+            orderNumber : orderSkpay.orderNumber,
+            totalAmount : paymentTokenParam.totalAmount,
+            paymentMethodId: paymentTokenParam.paymentMethodId,
+            deliveryAddress : paymentTokenParam.deliveryAddress,
+            miscConditions : paymentTokenParam.miscConditions,
+            miscUserActions : paymentTokenParam.miscUserActions,
+            iframeContainerId: frameWrapId,
+            earnMoney: null,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log("[performPayment]Open Fail");
+                    }
+                    if (viewObj) viewObj.iframeOpened();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = false;
+                },
+                closed: function (err, res) {
+                    if (err) {
+                        orderSkpay.log("[performPayment]Close Fail");
+                    }
+                    if (viewObj) viewObj.iframeClosed();
+                    callback("CLOSE");
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = true;
+                }
+            }
+        };
+
+        if(orderSkpay._MONEY_INFO_.isEarnMoney && orderSkpay._IS_MONEY_SELECTED_) {
+            options.earnMoney = orderSkpay._EARN_MONEY_;
+        }
+        SKpaySDK.performPayment(options, function(err, res) {
+            // 정기결제 등록 실패
+            if(err) {
+                try {
+                    switch (err.data.code) {
+                        case 'PIN_INITIALIZATION':  // 결제 창에서 비밀번호를 잊어버리셨습니까? 클릭시
+                            if (viewObj) viewObj.iframeClosed();
+                            orderSkpay.performReset(callback, frameWrapId, viewObj);
+                            break;
+                        default:
+                            callback("SUCCESS_NEED_SIGN_IN");
+                    }
+                } catch (e) {
+                    callback("FAIL");
+                }
+                if (viewObj) viewObj.endPayLoading();
+                return;
+            }
+
+            // 결제인증성공
+            if( res.data != null && res.data.paymentToken != null ){
+                orderSkpay.setPaymentTokenInfo( res.data.paymentTokenIdentifier, res.data.paymentToken, res.data.expiredDateTime );
+                callback("SUCCESS"); // 결제요청
+            }else{
+                if (viewObj) viewObj.endPayLoading();
+                callback("FAIL");
+            }
+        });
+    },
+
+    performSubscription : function(callback, frameWrapId, paymentTokenParam, viewObj){
+        if(viewObj) viewObj.resetIframe();
+
+        var options = {
+            offerToken: orderSkpay.offerToken,
+            paymentMethodId: paymentTokenParam.paymentMethodId,
+            miscConditions : paymentTokenParam.miscConditions,
+            iframeContainerId: frameWrapId,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log("[performSubscription]Open Fail");
+                    }
+                    if (viewObj) viewObj.iframeOpened();
+                },
+                closed: function (err, res) {
+                    if (err) {
+                        orderSkpay.log("[performSubscription]Close Fail");
+                    }
+
+                    // 결제 완료하지 않은 상태에서 창을 닫으면 화면 다시 열어줌.
+                    if (res && res.ok == false) {
+                        orderSkpay.log("결제완료 하지 않고 닫기");
+                        if (viewObj) viewObj.endPayLoading();
+                    }
+
+                    if (viewObj) viewObj.iframeClosed();
+                }
+            }
+        };
+        SKpaySDK.performSubscription(options, function(err, res) {
+            // 정기결제 등록 실패
+            if(err) {
+                try {
+                    switch (err.data.code) {
+                        case 'PIN_INITIALIZATION':  // 결제 창에서 비밀번호를 잊어버리셨습니까? 클릭시
+                            if (viewObj) viewObj.iframeClosed();
+                            orderSkpay.performReset(callback, frameWrapId);
+                            break;
+                        default:
+                            callback("SUCCESS_NEED_SIGN_IN");
+                    }
+                } catch (e) {
+                    callback("FAIL");
+                }
+                if (viewObj) viewObj.endPayLoading();
+                return;
+            }
+
+            // 정기결제 등록 성공
+            if( res.data != null && res.data.paymentToken != null ){
+                orderSkpay.setPaymentTokenInfo( res.data.paymentTokenIdentifier, res.data.paymentToken, res.data.expiredDateTime );
+                callback("SUCCESS"); // 결제요청 또는 결제수단 변경
+            }else{
+                alert( "정기결제를 위한 PaymentToken을 가져오는데 실패했습니다.");
+                if (viewObj) viewObj.endPayLoading();
+            }
+        });
+    },
+
+    /**
+     * 결제수단 등록 요청
+     * @Desc
+     */
+    performPaymentMethod: function(callback, payType, frameWrapId, viewObj){
+        if(!orderSkpay.isLogin) orderSkpay.performSignIn();
+        if(viewObj) viewObj.resetIframe();
+
+        var category = SKpaySDK.PAYMENTMETHOD_CATEGORY.ALL;
+        if (payType === "CARD") {
+            category = SKpaySDK.PAYMENTMETHOD_CATEGORY.CARD;
+        } else if (payType === "BANK") {
+            category = SKpaySDK.PAYMENTMETHOD_CATEGORY.DirectDebit;
+        }
+
+        var options = {
+            category: category,       // 신용카드로 결제수단 제한함.
+            iframeContainerId: frameWrapId,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performPaymentMethod]UI Open Fail" );
+                    }
+
+                    if(viewObj) viewObj.iframeOpened();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = false;
+                },
+                closed: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performPaymentMethod]UI Close Fail" );
+                    }
+
+                    if(viewObj) viewObj.iframeClosed();
+                    callback("SUCCESS_NEED_SIGN_IN");
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = true;
+                }
+            }
+        };
+        SKpaySDK.performPaymentMethod(options, function(err, res) {
+            try {
+                if (res.data.isCreated) {       // true면 생성된 것으로 보임
+                    // iframe 생성 됨
+                    return;
+                }
+            } catch (e) {
+                return;
+            }
+            // 사용자/SDK 인증 재요청 후 시나리오 진행
+            orderSkpay.log( "[performPaymentMethod]callback");
+        });
+    },
+
+    /**
+     * 결제수단 등록을 위해 performSetting창을 열 수 있음.
+     */
+    performSetting: function(callback, frameWrapId, viewObj){
+        if(!orderSkpay.isLogin) orderSkpay.performSignIn();
+
+        if(viewObj) viewObj.resetIframe();
+
+        var options = {
+            iframeContainerId: frameWrapId,
+            customUI: 'MYPAGE',
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performSetting]UI Open Fail" );
+                    }
+                    if(viewObj) viewObj.iframeOpened();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = false;
+                },
+                closed: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performSetting]UI Close Fail" );
+                    }
+                    if(viewObj) viewObj.iframeClosed();
+                    callback("SUCCESS_NEED_SIGN_IN");
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = true;
+                }
+            }
+        };
+        SKpaySDK.performSetting(options);
+    },
+
+
+    /**
+     * AML(자금세탁방지) 특정금융거래정보의 보고 및 이용 등에 관한 법률에 따라 SK pay 이용을 위해서는 추가정보 입력이 필요하며 사용자/SDK 인증 시 AML 관련 응답에 따라 추가정보 입력 또는 이용제한 UI를 호출함.
+     */
+    performAdditionalAuthorization : function(callback, frameWrapId, responseCode, viewObj){
+        if(viewObj) viewObj.resetIframe();
+        orderSkpay.completeAdditionalAuth = false;
+
+        var options = {
+            iframeContainerId : frameWrapId,
+            type : responseCode,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performAdditionalAuthorization]Open Fail");
+                    }
+                    if(viewObj) viewObj.iframeOpened();
+                },
+                closed: function (err) {
+                    if (err) {
+                        orderSkpay.log( "[performAdditionalAuthorization]Close Fail");
+                    }
+
+                    if(viewObj) viewObj.iframeClosed();
+
+                    // NEED_CDD 시 인증을 안하고 넘겼거나, NEED_EDD, BLOCK, UNIMPLEMENTED_SERVICE_STATUS type으로 창을 호출했을 때는 결제창 이탈
+                    if( !orderSkpay.completeAdditionalAuth ){
+                        if( responseCode === "NEED_CDD" ){
+                            callback("FORCE_CLOSED_NEED_CDD");
+                        }else{
+                            callback("FORCE_CLOSED");
+                        }
+                    }
+                }
+            }
+        };
+        SKpaySDK.performAdditionalAuthorization(options, function(err, res){
+            if( err ){
+                if( err.data.code === 'PIN_INITIALIZATION') {
+                    callback("NEED_RESET");
+                }
+                return;
+            }
+            orderSkpay.completeAdditionalAuth = true;
+            callback("SUCCESS_NEED_SIGN_IN");
+        });
+    },
+
+    /**
+     * SK pay 머니가 조회가능한 상태에서 머니를 충전하는 UI를 호출합니다
+     */
+    performPayMoneySetting: function(callback, type, totalAmount, frameWrapId, viewObj ){
+        if(viewObj) viewObj.resetIframe();
+        var options = {
+            type: type,
+            price: totalAmount,
+            iframeContainerId: frameWrapId,
+            eventMessage: {
+                opened: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performPayMoneySetting]UI Open Fail" );
+                    }
+                    if(viewObj) viewObj.iframeOpened();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = false;
+                },
+                closed: function (err, res) {
+                    if (err) {
+                        orderSkpay.log( "[performPayMoneySetting]UI Close Fail" );
+                    }
+                    if(viewObj) viewObj.iframeClosed();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = true;
+                    location.reload();
+                }
+            }
+        };
+        SKpaySDK.performPayMoneySetting(options);
+    },
+
+    /**
+     * SK pay point 전환
+     */
+    performPayPointSwap: function(callback, frameWrapId, viewObj ){
+        if(viewObj) viewObj.resetIframe();
+        var options = {
+            authorizationGrant: orderSkpay.authGrant.authorizationGrant,
+            iframeContainerId: frameWrapId,
+            eventMessage: {
+                opened: function (err) {
+                    if (err) {
+                        orderSkpay.log( "[performPayPointSwap]UI Open Fail" );
+                    }
+                    if(viewObj) viewObj.iframeOpened();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = false;
+                },
+                closed: function (err) {
+                    if (err) {
+                        orderSkpay.log( "[performPayPointSwap]UI Close Fail" );
+                    }
+                    if(viewObj) viewObj.iframeClosed();
+                    if (typeof pcSkpay !== 'undefined') pcSkpay.isPayPopClose = true;
+                    location.reload();
+                }
+            }
+        };
+        SKpaySDK.performPointSwap(options);
+    },
+
+    /**
+     * 가맹점에서 SK pay 머니 플레이트가 구현된 상태에서 결제를 위한 잔액이 부족한 경우 결제시 즉시충전되는 예상금액을 계산합니다.
+     */
+    calcMoneyChargeAmount : function(totalAmount){
+        var result = SKpaySDK.calcMoneyChargeAmount(totalAmount);
+        if (!result.ok) {
+            switch (result.data.code) {
+                case 'MAX_AMOUNT_EXCEEDED':
+                    break;
+                case 'CHARGE_LIMIT_EXCEEDED':
+                    break;
+                default:
+                // 정의되지 않은 오류 발생
+            }
+            return -1;
+        }
+        return result.data;
+    },
+
+    performPromotion : function(callback, id, frameWrapId, viewObj){
+        if(viewObj) viewObj.resetIframe();
+
+        var type = "POPUP";
+        if (frameWrapId) {
+            type = "IFRAME";
+        }
+
+        var options = {
+            type: type,
+            iframeContainerId : frameWrapId,
+            promotionCode : id, // '0801' 11번가 신한카드 발급페이지 호출
+            eventMessage: {
+                opened: function () {
+                    if(viewObj && type === "IFRAME") viewObj.iframeOpened();
+                    else if(viewObj) viewObj.open();
+                },
+                closed: function () {
+                    if(viewObj && type === "IFRAME") viewObj.iframeClosed();
+                    else if(viewObj) viewObj.close();
+                }
+            }
+        };
+        SKpaySDK.performPromotion(options, function(){
+            if(viewObj && type === "IFRAME") viewObj.iframeClosed();
+            else if(viewObj) viewObj.close();
+            callback("SUCCESS_NEED_SIGN_IN");
+        });
+    },
+    /** 올프라임 전용 */
+    setOfferTokenInfo : function(offerToken, validFrom){
+        this.offerToken = offerToken;
+        this.validFrom = validFrom;
+    },
+    setPaymentTokenInfo : function(paymentTokenIdentifier, paymentToken, expiredDateTime){
+        this.payToken.paymentTokenIdentifier = paymentTokenIdentifier;
+        this.payToken.paymentToken = paymentToken;
+        this.payToken.expiredDateTime = expiredDateTime;
+    },
+    getPaymentToken : function(){
+        return this.payToken.paymentToken;
+    },
+    resetTokenInfo : function(){
+        this.payToken.paymentToken = null;
+        this.payToken.expiredDateTime = null;
+        this.validFrom = null;
+        this.offerToken = null;
+    },
+    hasOfferToken : function(){
+        if( this.offerToken != null && this.validFrom != null ){
+            return true;
+        }else{
+            alert("SK pay 오류가 발생하였습니다. (OfferToken확인)");
+            return false;
+        }
+    },
+    /** 일반 주문서용  */
+    setOfferTokenResult : function(offerToken, orderNumber, acceptedOffer){
+        this.offerToken = offerToken;
+        this.orderNumber = orderNumber;
+        this.acceptedOffer = [];
+        this.acceptedOffer.push(acceptedOffer);
+    },
+    isReadyOfferToken : function(){
+        if (this.offerToken != null && this.orderNumber != null && this.acceptedOffer.length > 0 ){
+            return true;
+        }
+
+        alert("일시적 접속 장애로 SK pay 결제가 불가합니다. 다른 결제수단을 이용해주시기 바랍니다.");
+        return false;
+    },
+
+    isReadyPaymentToken : function(){
+        if (this.payToken.paymentTokenIdentifier != null
+            && this.payToken.paymentToken != null
+            && this.payToken.expiredDateTime != null) {
+            return true;
+
+        }
+        alert("일시적 접속 장애로 SK pay 결제가 불가합니다. 다른 결제수단을 이용해주시기 바랍니다.");
+        return false;
+    },
+
+    getPaymentCategoryOldName : function(newCategoryName){
+        if (newCategoryName === this._BANK_) {
+            return "BANK";
+        } else if (newCategoryName === this._PHONE_) {
+            return "PHONE";
+        } else if (newCategoryName === this._VIRTUAL_CURRUNCY_) {
+            return "VIRTUAL_CURRENCY";
+        } else if (newCategoryName === this._PAYMONEY_) {
+            return "MONEY";
+        } else {
+            return "CARD";
+        }
+    },
+
+    toSkpayPaymentMethodCategory : function(category){
+        if( category == null ) return null;
+
+        switch (category) {
+            case 'CARD': return SKpaySDK.PAYMENTMETHOD_CATEGORY.CARD;
+            case 'BANK': return SKpaySDK.PAYMENTMETHOD_CATEGORY.DirectDebit;
+            case 'PHONE': return SKpaySDK.PAYMENTMETHOD_CATEGORY.CarrierBilling;
+            case 'TOSS': return SKpaySDK.PAYMENTMETHOD_CATEGORY.Toss;
+            case 'FINNQ': return SKpaySDK.PAYMENTMETHOD_CATEGORY.Finnq;
+            default : return null;
+        }
+    },
+
+    isValidPaymentCategory: function(paymentMethodCategory){
+        return SKpaySDK.PAYMENTMETHOD_CATEGORY.CARD
+            || SKpaySDK.PAYMENTMETHOD_CATEGORY.DirectDebit
+            || SKpaySDK.PAYMENTMETHOD_CATEGORY.CarrierBilling
+            || SKpaySDK.PAYMENTMETHOD_CATEGORY.Toss
+            || SKpaySDK.PAYMENTMETHOD_CATEGORY.Finnq;
+    },
+
+    convertInterest: function(interestFlag){
+        switch(interestFlag){
+            case "Y" : return "FREE";
+            case "H" : return "PARTIAL";
+            default : return "APPLIED";
+        }
+    },
+
+    getValueByElement: function(element, defaultValue){
+        if (element == null) {
+            return defaultValue;
+        }
+        return element.value;
+    },
+
+    log: function (message) {
+        if (orderSkpay.useConsoleLog)
+            console.log(message);
+    },
+
+    calcMoneyReward: function(options, callback) {
+        SKpaySDK.calcMoneyReward(options, callback);
+    },
+
+    setFormMoney: function(frm, skPay) {
+        frm.elevenPayType.value = orderSkpay._MONEY_INFO_.category;
+        frm.skpayPayMethod.value = skPay.getOldPayMethodNumber(orderSkpay._MONEY_INFO_.category);
+        frm.elevenPayId.value = orderSkpay._MONEY_INFO_.identifier;
+        frm.skpayProviderIndentifier.value = orderSkpay._MONEY_INFO_.providerIdentifier;
+        frm.selectBrandCode.value = orderSkpay._MONEY_INFO_.brandIdentifier;
+        frm.elevenPayCardPayment.value = "";
+        frm.elevenPayCardKind.value = "";
+        frm.elevenPayCardPoint.value = false;
+        frm.elevenPayInterest.value = "";
+        return false;
+    },
+
+    // 등록된 첫번째 계좌
+    getFirstDirectDebit: function(paymentMethods) {
+        if(paymentMethods === null || paymentMethods === undefined) {
+            return null;
+        }
+        var acnt = null;
+        paymentMethods.forEach(function(data){
+            if(data.category === "DirectDebit") {
+                if(acnt === null) {
+                    acnt = data;
+                }
+            }
+        });
+        return acnt;
+    },
+
+    // identifier에 해당하는 paymethod 리턴
+    getSelectPaymethodBy: function(identifier, paymentMethods) {
+        if(paymentMethods === null || paymentMethods === undefined) {
+            return null;
+        }
+        var acnt = null;
+        paymentMethods.forEach(function(data){
+            if(data.identifier === identifier) {
+                acnt = data;
+            }
+        });
+        return acnt;
+    },
+
+    isAvailable: function(data) {
+        return !((data.chargeable !== null && !data.chargeable.available) || data.availability !== null);
+    },
+
+    isProperTime: function(d) {
+        if (d.getHours() >= 23) {
+            if (d.getMinutes() >= 30) return true;
+        } else if (d.getHours() == 0) {
+            if (d.getMinutes() <= 30) return true;
+        }
+        return false;
+    },
+
+    isNeedChargeMoney: function(ordPrice) {
+        return !(ordPrice === "0"
+            || orderSkpay._MONEY_INFO_.balance >= ordPrice
+            || orderSkpay._MONEY_INFO_.balance > 1990000
+            || ordPrice > 2000000);
+    }
+
+
+};

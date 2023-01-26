@@ -1,0 +1,86 @@
+/* 배송추적 창 */
+var trackingMore = function() {
+	$('.js-more-button').on('click', function(){
+		$('.list-item--delivery').toggleClass('js-more-active');
+		$(this).toggleClass('js-more-button--active');
+		($(this).hasClass('js-more-button--active')) ? $(this).find('.text__more').text('간단히') : $(this).find('.text__more').text('자세히')
+		trackingProgress();
+	});
+}
+var trackingProgress = function() {
+	var $top = $('.box__tracking-process').offset().top; 
+	$('.box__tracking-process').each(function(index){
+		if ($(this).find('.list__tracking').is(':visible')) {
+			var $active = $(this).find('.icon-spot--active').offset().top,
+				$bottom = $(this).find('.list-item--delivered .icon-spot').offset().top,
+				$items = $(this).find('.list-item');
+			$(this).find('.box__tracking-position').html('<i class="image__tracking--active"></i>');
+			$(this).find('.box__tracking-position').css('height', ($bottom - $top) - 18 + 'px');
+			$(this).find('.image__tracking--active').css('height', ($active - $top) + 18 + 'px');
+			$items.each(function() {
+				if ($(this).find('.icon-spot--active').length > 0) {
+					$items.removeClass('list-item--disabled');
+					$(this).nextAll().addClass('list-item--disabled');
+				}
+			})
+		}
+	})
+}
+
+/* 송장 리스트 */
+var trackingList = function() {
+	var $list = $('.box__trackings');
+	$list.each(function() {
+		var $active = $(this).find('.list-item .button__count');
+		$active.on('click', function(){
+			$active.parent().removeClass('list-item--active');
+			$(this).parent().addClass('list-item--active');
+			setTimeout(function(){
+				trackingProgress();
+			}, 100);
+		});
+		if ($active.length < 7) {
+			$('.box__tracking-count').addClass('js-button-hide');
+		}
+	})
+	var swiper = new Swiper('.box__tracking-count .swiper-container', {
+		//slidesPerView: 6,
+		simulateTouch:false,
+		slidesPerView: 'auto',
+		spaceBetween: 0,
+		slidesPerGroup: 6,
+		threshold: 50,//민감도
+		loop: false,
+		loopFillGroupWithBlank: false,
+		navigation: {
+			nextEl: '.box__tracking-count .button__swiper-button--next',
+			prevEl: '.box__tracking-count .button__swiper-button--prev'
+		}
+	});
+}
+
+$(function(){
+	if($('.service__mypage.page__tracking .box__tracking').length){
+		trackingMore();
+		trackingList();
+		//trackingProgress();	//개발에서 html로드 후 호출
+	}
+
+	var window_height = $(window).outerHeight();
+	var min_height = window_height - 48;
+	var min_height2 = window_height - 48- 188 - 48;
+	$('.box__tracking').css('min-height', min_height + 'px');
+	$('.text__empty').css('min-height', min_height2 + 'px');
+	
+    if( $('.box__delivery-mission').length ) {
+		$('.box__delivery-mission .button__zoom').click(function(){
+			$('.box__layer-picture').show();
+			$('html').addClass('js-scroll-lock');
+		})
+		$('.box__layer-picture .button__close').click(function(){
+			$('.box__layer-picture').hide();
+			$('html').removeClass('js-scroll-lock');
+		})
+	}
+
+});

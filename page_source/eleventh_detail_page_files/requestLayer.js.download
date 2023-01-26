@@ -1,0 +1,45 @@
+
+var	_ORDER_REQUEST_LAYER;
+
+//주문상세내역보기 레이어. 반드시 <body> 태그가 시작된 이후에 호출 되어야 합니다.
+function initOrderRequestLayer() {
+	_ORDER_REQUEST_LAYER = new IframeLayer();
+}
+
+//화면 중앙에 주문상세내역을 호출한다.
+function showOrderRequestLayer(strUrl, dx, dy) {
+
+	if (_ORDER_REQUEST_LAYER == null) {
+		throw new Error(" 레이어의 초기화 initOrderRequestLayer()가 호출된 적이 없습니다.");
+	}
+
+	//Iframe에 그대로 URL을 넣는경우..
+	//back버튼 컨트롤이 안되어서 사용안함
+	//_ORDER_REQUEST_LAYER.setURL(strUrl);
+
+    var option = {
+        url:strUrl,
+        dataType:"",
+        type:"POST",
+        success:function(response){
+
+    	    jQuery("#_sub"+ _ORDER_REQUEST_LAYER.divName).html(response);
+
+    		if (dx == null) { dx = 0; }
+    		if (dy == null) { dy = 0; }
+    		_ORDER_REQUEST_LAYER.moveTo((jQuery(window).width()-780)/2+jQuery(window).scrollLeft()+dx, (jQuery(window).height()-290)/2+jQuery(window).scrollTop()+dy);
+    		_ORDER_REQUEST_LAYER.setLayerVisible(true);
+    		_ORDER_REQUEST_LAYER.setSize(780, 290);
+        },
+        error:function(){
+            alert('서버와의 통신이 원할하지 않습니다.\n다시 시도해 주십시오.');
+        }
+    };
+    jQuery.ajax(option);
+}
+
+function closeOrderRequestLayer() {
+	_ORDER_REQUEST_LAYER.setLayerVisible(false);
+	_ORDER_REQUEST_LAYER.setSize(0, 0);
+}
+

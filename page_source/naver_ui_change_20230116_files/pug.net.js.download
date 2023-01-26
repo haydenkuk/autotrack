@@ -1,0 +1,251 @@
+/**
+ * 네트워크 관련 모듈
+ *
+ * @name pug.net
+ * @namespace
+ * @author EC서비스개발랩 윤흥기
+ */
+pug.createModule("pug.net", /** @lends pug.net */{
+    /**
+	 * Ajax 요청 정보 저장 객체
+	 * @type {HashTable}
+	 */
+	_htAjaxRequestData:{},
+
+    initialize : function(){
+
+    },
+
+    /**
+	 * 랜덤한 값을 가져온다.
+	 *
+	 * @return {String} 랜덤값
+	 */
+	_getRandomId:function () {
+		return String(parseInt(Math.random() * 10000000000, 10));
+	},
+
+	/**
+	 * 공통 Ajax 처리 함수
+	 *
+	 * @param {String} sAPI 정의된 APICode 값 (__ghtVariables.htAPI에 저장된 값)
+	 * @param {HashTable} htParameter Ajax 요청 시 함께 전달할 파라미터 객체
+	 * @param {HashTable} htOption Ajax 요청 옵션 객체
+	 * - $Ajax() 옵션 그대로 사용가능
+	 * - 추가적인 옵션
+	 *  bNotUseErrorAlert : Ajax 통신 중에, 에러가 발생하더라도, 얼럿을 띄우지 않도록 할 경우 true로 설정
+	 *  sResultType : 응답 포맷
+	 * @return {Object} $Ajax() 객체
+	 * @example
+	 * pug.net.ajax("API0001", {
+	 *	 "sAction" : "insertList",
+	 *	 "nPage" : 3
+	 * }, {
+	 *	 onload : function(htResult){
+	 *		if(htResult.bSuccess){
+	 *			console.log("성공");
+	 *			console.log("응답 데이터 : ", htResult.htReturnValue);
+	 *		}else{
+	 *			console.log("실패");
+	 *		}
+	 *	 }
+	 * });
+	 */
+	requestAjax : function(sAPI, htParameter, htOption){
+		// Ajax 요청을 할 API 설정
+		var sURL = /URL[0-9]{4}/.test(sAPI) ? pug.variables.getUrl(sAPI) : sAPI;
+
+		if (sURL) {
+			// 랜덤 아이디 생성
+			var sRandomId = this._getRandomId();
+
+			// Ajax 요청용 파라미터 객체 설정
+			htParameter = htParameter || {};
+			htOption = htOption || {};
+
+			// 중복된 요청일 경우 요청 중단
+			for (var x in this._htAjaxRequestData) {
+				if (sAPI == this._htAjaxRequestData[x].sAPI && jindo.$Json(this._htAjaxRequestData[x].htParameter).compare(htParameter)) {
+					return false;
+				}
+			}
+
+			// 디폴트 값 설정
+			htOption.method = htOption.method || "post";
+
+			// 요청 정보를 저장
+			var htTempData = pug.utility.cloningObject(htOption);
+			htTempData.sAPI = sAPI;
+			htTempData.htParameter = htParameter;
+			this._htAjaxRequestData[sRandomId] = htTempData;
+
+			// _method 파라미터 추가
+			var sMethod = htOption.method.toLowerCase();
+			if (sMethod == "put" || sMethod == "delete") {
+				htParameter["_method"] = sMethod;
+				htOption.method = "post";
+			}
+
+			// jsonp 방식으로 요청 시, X-Requested-With 파라미터에 JSONP 값을 함께 보냄
+			if(htOption.type && htOption.type.toLowerCase() == "jsonp"){
+				htParameter["X-Requested-With"] = "JSONP";
+			}
+
+			// Ajax 요청
+			htOption.onload = jindo.$Fn(this._onReceiveData, this).bind(sRandomId);
+			return jindo.$Ajax(sURL, htOption).header("X-Requested-With", "XMLHttpRequest").request(htParameter);
+		} else {
+			pug.variables.alertMessage("PUG_MESSAGE_0006");
+			return false;
+		}
+	},
+
+	/**
+	 * Ajax 요청 콜백 함수
+	 * - Ajax 요청이 완료되었을 때 수행되며, HTTP 상태 코드와 서버에서의 응답 결과에 따라 공통된 처리를 수행한다.
+	 * - Ajax 요청 시, 사용자가 등록한 콜백이 있으면 실행한다.
+	 *
+	 * @param {String} sRandomId Ajax 요청에 대한 고유 아이디
+	 * @param {Object} oResponse Ajax 응답 객체
+	 */
+	_onReceiveData:function (sRandomId, oResponse) {
+		var vResult, htResult,
+			htServerError = {
+				"bSuccess":false,
+				"sErrorCode":"SERVER_ERROR",
+				"sErrorMessage":pug.variables.getMessage("PUG_MESSAGE_0007") // 알 수 없는 오류가 발생하였습니다.
+			},
+			htRequestData = this._htAjaxRequestData[sRandomId];
+
+		delete this._htAjaxRequestData[sRandomId];
+
+		vResult = oResponse[htRequestData.sResultType || "json"]();
+		if (oResponse.status() == 200 && vResult) {
+			if (htRequestData.sResultType == "text") {
+				if (vResult) {
+					htResult = {
+						"bSuccess":true,
+						"htReturnValue":{
+							"text":vResult
+						}
+					};
+				} else {
+					htResult = htServerError;
+				}
+			} else {// 박정기 추가. else인 경우가 없어서 에러남
+				htResult = vResult;
+			}
+
+			if (!htResult.bSuccess && !htRequestData.bNotUseErrorAlert && htResult.sErrorMessage) {
+				alert(htResult.sErrorMessage);
+			}
+		} else {
+			if (!htRequestData.bNotUseErrorAlert && vResult && vResult.sErrorMessage && vResult.bViewMessage) {
+				alert("[" + oResponse.status() + "]" + vResult.sErrorMessage);
+			} else if (!htRequestData.bNotUseErrorAlert) {
+				pug.variables.alertMessage("PUG_MESSAGE_0008", [oResponse.status()]); // [StatusCode] 다시 시도하여 주시기 바랍니다.
+			}
+			htResult = htServerError;
+		}
+
+		if (htRequestData.onload && typeof htRequestData.onload == "function") {
+			htRequestData.onload(htResult, oResponse);
+		}
+	},
+
+    /**
+	 * 동적으로 외부에서 마크업을 가져와서 컨테이너에 추가한다.
+	 *
+	 * @param {String} sURL 동적으로 불러올 마크업의 경로
+	 * @param {String} elContainer 불러온 마크업을 추가할 엘리먼트
+	 * @param {String} fCallback 엘리먼트를 컨테이너에 추가한 후, 호출할 콜백함수
+	 * @param {String} sType 불러온 엘리먼트를 컨테이너에 추가하는 방법 (append or html)
+     * @return {$Ajax} Ajax 객체
+	 * @link <a href="http://wiki.nhncorp.com/display/cec/LazyLoadingHTML">http://wiki.nhncorp.com/display/cec/LazyLoadingHTML</a>
+	 */
+	loadHTML : function(sURL, elContainer, fCallback, sType) {
+		sType = sType || "html";
+		return this.requestAjax(sURL, {}, {
+			onload : $Fn(this._onLoadHTML, this).bind(elContainer, fCallback, sType),
+			bNotUseErrorAlert : false,
+			sResultType : "text",
+			method : "get"
+		});
+	},
+
+    _onLoadHTML : function(elContainer, fCallback, sType, htResult){
+        if(htResult.bSuccess){
+            var sOriginalText = htResult.htReturnValue.text || "";
+            var sText = pug.utility.stripScript(sOriginalText);
+            var welContainer = jindo.$Element(elContainer);
+            var vTarget;
+
+            if(sType == "html"){
+                welContainer.html(sText);
+            }else if(sType == "append"){
+                vTarget = jindo.$(sText);
+                if(vTarget.length) {
+                    jindo.$A(vTarget).forEach(function (elChild){
+                        welContainer.append(elChild);
+                    });
+                }else{
+                    welContainer.append(vTarget);
+                }
+            }
+
+            pug.utility.evaluateScript(sOriginalText);
+            if(fCallback){
+                fCallback(welContainer, vTarget);
+            }
+        }
+    },
+
+	/**
+	 * 스크립트 파일을 동적으로 로딩하여 실행한다.
+	 * - loadHTML을 이용하여 마크업을 불러오는 경우, 마크업내에 있는 스크립트 태그에서 호출한다.
+	 * - 사용을 위해서는 jindo.LazyLoading 클래스가 필요하다.
+	 *
+	 * @require jindo.LazyLoading
+	 * @param {String} sScriptUrl 스크립트 파일을 불러올 경로
+	 * @param {String} sModuleName 불러오는 스크립트 파일 내에 정의된 서비스 모듈의 이름
+	 * @param {HashTable} htOption 서비스 모듈 초기화 시에 전달할 옵션 객체
+	 * @example
+	 * pug.net.loadScript("/static/js/service/seller_admin/sellershop/list.js", "pug.seller_admin.sellershop.list", {});
+	 * pug.net.loadScript("./list.js", "shopn.seller_admin.sellershop.list", {
+	 *	 "sType" : "standard"
+	 * });
+	 */
+	loadScript : function (sScriptUrl, sModuleName, htOption){
+		pug.checkClass("jindo.LazyLoading");
+
+		jindo.LazyLoading.load(sScriptUrl, function () {
+			var oModule = eval(sModuleName);
+			if(oModule){
+				oModule.destroy();
+				oModule.initialize(htOption);
+			}else{
+				pug.variables.alertMessage("PUG_MESSAGE_0009", [sModuleName]);
+			}
+		});
+	},
+
+    /**
+     * 폼을 생성하여 htParameter을 폼에 적용 후, sUrl에 post 방식으로 요청한다.
+     *
+     * @param {String} sUrl 요청할 url
+     * @param {HashTable} htParameter 함께 전달할 파라미터 객체
+     * @example
+     * pug.net.requestByPost("/order/cart", {
+     *     "userId" : "standard"
+     * });
+     */
+    requestByPost : function(sUrl, htParameter){
+        if(sUrl){
+            htParameter = htParameter || {};
+            pug.form.create(sUrl, "", "post", htParameter).$value().submit();
+        }
+    }
+}, {
+    "bNotUseElementSelector" : true,
+    "bAutoInitialize" : true
+});

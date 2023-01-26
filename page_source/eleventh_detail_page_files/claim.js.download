@@ -1,0 +1,1137 @@
+/**
+ * 옵션상품 개수 SET
+ */
+function setOptQty(qty, idx, arr, optYn, buyPrc, prdNo, ordPrdSeq, selMinLimitStartQty, selMinLimitEndQty)
+{
+
+	// 최소취소수량이 안넘어 온다면  없는걸로 처리
+	if (typeof(selMinLimitStartQty) == "undefined")
+	{
+		selMinLimitStartQty 	= -1;
+		selMinLimitEndQty	 	= -1;
+	}
+
+	if(optYn == "Y")
+	{
+		if(arr == 1)
+		{
+			var str = getForm().clmReqOptNm.options[getForm().clmReqOptNm.selectedIndex].value;
+			var cnt = getForm().clmReqOptQty.options.length;
+
+			for (y=cnt-1; y>0; y--) {
+				getForm().clmReqOptQty.options[y] = null;
+			}
+
+			if (str == "") {
+				getForm().clmReqOptQty.options[0] = new Option("선택", "");
+				getForm().clmReqOptQty.disabled = false;
+			} else if (str == "ALL") {
+				getForm().clmReqOptQty.options[0] = new Option(qty, qty);
+				getForm().clmReqOptQty.disabled = true;
+			} else {
+				var partStr=str.split("!!");
+				var i = 0;
+
+				for(z=1; z<=partStr[1]; z++)
+				{
+					// 최소구매수량 제어
+					if (z >= selMinLimitStartQty  && z <= selMinLimitEndQty ) {}
+					else { getForm().clmReqOptQty.options[i++] = new Option(z, z); }
+				}
+
+				getForm().slctPrdOptSeq.value = partStr[2];
+				getForm().optOrdPrdSeq.value = partStr[3];
+				getForm().clmReqOptQty.disabled = false;
+			}
+			getForm().clmReqQty.value = getForm().clmReqOptQty.options[0].value;
+			getForm().clmPrdAmt.value = getForm().clmReqOptQty.value * buyPrc;
+		} else {
+			var str = "";
+
+			if (document.getElementsByName('clmReqOptNm').length == 1) {
+
+				str = getForm().clmReqOptNm.options[getForm().clmReqOptNm.selectedIndex].value;
+			} else {
+
+				str = getForm().clmReqOptNm[idx].options[getForm().clmReqOptNm[idx].selectedIndex].value;
+			}
+
+
+			var cnt = getForm().clmReqOptQty[idx].options.length;
+
+			for(y=cnt-1 ; y>0 ; y--){
+				getForm().clmReqOptQty[idx].options[y] = null;
+			}
+
+			if (str == "") {
+				getForm().clmReqOptQty[idx].options[0] = new Option("선택", "");
+				getForm().clmReqOptQty[idx].disabled = false;
+			} else if(str == "ALL") {
+
+				getForm().clmReqOptQty[idx].options[0] = new Option(qty, qty);
+				getForm().clmReqOptQty[idx].disabled = true;
+
+				addPrdReqQtySet(prdNo, str,ordPrdSeq);
+
+				insClmPrdAmt(document.getElementsByName('clmReqOptQty')[idx], idx,ordPrdSeq);
+
+			} else
+			{
+				var partStr = str.split("!!");
+				var i = 0;
+
+				for(z=1; z<=partStr[1]; z++)
+				{
+					// 최소구매수량 제어
+					if (z >= selMinLimitStartQty  && z <= selMinLimitEndQty ) {}
+					else { getForm().clmReqOptQty[idx].options[i++] = new Option(z, z); }
+				}
+
+				getForm().slctPrdOptSeq[idx].value = partStr[2];
+				getForm().optOrdPrdSeq[idx].value = partStr[3];
+				getForm().clmReqOptQty[idx].disabled = false;
+
+				addPrdReqQtySet(prdNo, str,ordPrdSeq);
+				insClmPrdAmt(document.getElementsByName('clmReqOptQty')[idx], idx,ordPrdSeq);
+			}
+
+			if (typeof(getForm().clmPrdAmt.length) == "undefined") {
+				getForm().clmReqQty.value = getForm().clmReqOptQty[idx].options[0].value;
+				getForm().clmPrdAmt.value = getForm().clmReqOptQty[idx].value * buyPrc;
+			} else {
+				getForm().clmReqQty[idx].value = getForm().clmReqOptQty[idx].options[0].value;
+				getForm().clmPrdAmt[idx].value = getForm().clmReqOptQty[idx].value * buyPrc;
+			}
+		}
+	}
+
+}
+
+//추가 상품수량
+function addPrdReqQtySet(prdNo, str,ordPrdSeq) {
+	var varClmReqOptQty = document.getElementsByName('clmReqOptQty');
+
+	for (x=0 ; x<varClmReqOptQty.length ; x++) {
+		var varClmReq = varClmReqOptQty[x];
+		/*여기에 추가상품의 메인상품번호 조건을 추가해야한다.*/
+		if (varClmReq.getAttribute('addPrdNo') == prdNo && varClmReq.getAttribute('hordPrdSeq') == ordPrdSeq) {
+			if (str == "ALL") {
+				varClmReq.value = varClmReq.options[varClmReq.options.length-1].value;
+				varClmReq.disabled = true;
+
+				document.getElementsByName('clmReqQty')[x].value = varClmReq.value;
+			} else {
+				varClmReq.disabled = false;
+			}
+
+
+		}
+	}
+}
+
+/**
+ * 클레임상품금액 SET
+ */
+function insClmPrdAmt(obj, idx,ordPrdSeq) {
+	var buyPrc = obj.getAttribute('buyPrc');
+	var prdOptPrc = 0;
+
+	if(obj.getAttribute('prdOptPrc') != null ){
+		prdOptPrc = parseInt( obj.getAttribute('prdOptPrc'));
+	}
+	if(typeof(getForm().clmPrdAmt.length) == "undefined") {
+		getForm().clmReqQty.value = getForm().clmReqOptQty.value;
+		getForm().clmPrdAmt.value = getForm().clmReqOptQty.value * buyPrc;
+		if(typeof(getForm().clmPrdOptAmt) != "undefined") {
+			getForm().clmPrdOptAmt.value =  parseInt(getForm().clmReqOptQty.value) * (prdOptPrc + parseInt(buyPrc));
+		}
+	} else {
+		getForm().clmReqQty[idx].value = getForm().clmReqOptQty[idx].value;
+		getForm().clmPrdAmt[idx].value = getForm().clmReqOptQty[idx].value * buyPrc;
+		if(typeof(getForm().clmPrdOptAmt[idx]) != "undefined") {
+			getForm().clmPrdOptAmt[idx].value = parseInt(getForm().clmReqOptQty[idx].value) * (prdOptPrc + parseInt(buyPrc));
+		}
+	}
+
+	if (obj.getAttribute('addPrdNo') == 0 && obj.getAttribute('addPrdYn') == "Y") {
+		var addClmReq = document.getElementsByName('clmReqOptQty');
+
+		// 취소수량을 최대값을 선택 했을때
+		if ((obj.options.length-1) == obj.selectedIndex)
+		{
+			for (i=0 ; i<addClmReq.length ; i++)
+			{
+				// 해당상품에 소속하는 추가상품을 찾아서  추가상품도 전체취소로 하고 disable 시킨다.
+				if (obj.getAttribute('prdNo') == addClmReq[i].getAttribute("addPrdNo")
+					&& ordPrdSeq == addClmReq[i].getAttribute("hordPrdSeq") )
+				{
+					addClmReq[i].value = addClmReq[i].options[addClmReq[i].options.length-1].value;
+					addClmReq[i].disabled = true;
+
+					getForm().clmReqQty[i].value = getForm().clmReqOptQty[i].value;
+					getForm().clmPrdAmt[i].value = getForm().clmReqOptQty[i].value * getForm().clmReqOptQty[i].getAttribute('buyPrc');
+					if(getForm().clmReqOptQty[i].getAttribute('prdOptPrc')  != null &&  	 typeof(getForm().clmPrdOptAmt[i]) != "undefined" ){
+						getForm().clmPrdOptAmt[i].value = (parseInt( getForm().clmReqOptQty[i].getAttribute('buyPrc') )+ parseInt(  getForm().clmReqOptQty[i].getAttribute('prdOptPrc') )) *  parseInt(parseInt(getForm().clmReqOptQty[i].value) ) ;
+					}
+				}
+			}
+		} else {	// 전체취소가 아니면 해당상품의 추가상품에 대한 disable 처리를 하지않는다.
+			for (i=0 ; i<addClmReq.length ; i++) {
+				if (obj.getAttribute('prdNo') == addClmReq[i].getAttribute("addPrdNo")
+					&& ordPrdSeq == addClmReq[i].getAttribute("hordPrdSeq") ) {
+					addClmReq[i].disabled = false;
+				}
+			}
+		}
+
+
+	}
+}
+
+/**
+ * 배열요소 정렬(역행정렬)
+ */
+function descComparator(a, b) {
+	return b - a;
+}
+
+/**
+ * 클레임사유별 배송비관련 SET
+ */
+function changeVal(obj, idx){
+	document.getElementById('twPrdDlvWyCd').selectedIndex = '0';
+	// 한가지 상품
+	if(typeof(getForm().dlvCstRespnClf.length) == "undefined")  {
+		var clmReqOptQty = getForm().clmReqOptQty;
+		var clmReqRsn = getForm().clmReqRsn;
+		var dlvCstRespnClf = getForm().dlvCstRespnClf;
+
+		prdAmts = [getForm().clmPrdAmt.value];
+	} else {
+		var obj_clmReqOpt = document.getElementsByName('clmReqOptQty');
+		var obj_clmReqRsn = document.getElementsByName('clmReqRsn');
+		var tmp = true;
+
+		for (i=0 ; i<obj_clmReqOpt.length ; i++) {
+			// 추가상품 존재시
+			if (obj.getAttribute('addPrdYn') == "Y" && obj.getAttribute('addPrdNo') != '0') {
+				if (obj_clmReqOpt[i].getAttribute('prdNo') == obj.getAttribute('addPrdNo')) {
+					var clmReqOptQty = obj_clmReqOpt[i];
+					tmp = false;
+				}
+			} else {
+				if (obj_clmReqOpt[i].getAttribute('prdNo') == obj.getAttribute('prdNo')) {
+					var clmReqOptQty = obj_clmReqOpt[i];
+					tmp = false;
+				}
+			}
+		}
+
+		//추가상품만 선택시
+		if (tmp) {
+			for (i=0 ; i<obj_clmReqOpt.length ; i++) {
+				if (obj_clmReqOpt[i].getAttribute('prdNo') == obj.getAttribute('prdNo')) {
+					var clmReqOptQty = obj_clmReqOpt[i];
+				}
+			}
+		}
+
+		for (i=0 ; i<obj_clmReqRsn.length ; i++) {
+			if (obj_clmReqRsn[i].getAttribute('prdNo') == obj.getAttribute('prdNo')) {
+				var clmReqRsn = obj_clmReqRsn[i];
+			}
+		}
+
+		var dlvCstRespnClf = getForm().dlvCstRespnClf[idx];
+
+		//최고 큰 배송비와 상품금액 뽑아냄
+		prdAmts = new Array(getForm().clmPrdAmt.length);
+		for(k=0; k<getForm().clmDlvCst.length; k++) {
+			prdAmts[k] = getForm().clmPrdAmt[k].value;
+		}
+
+		prdAmts.sort(descComparator);
+	}
+
+	if(clmReqOptQty.value == "" || clmReqOptQty.value == "0") {
+		alert("수량을 1개 이상 먼저 선택해 주세요.");
+		clmReqRsn.value = "";
+		clmReqOptQty.focus();
+		return false;
+	}
+
+
+	//배송비용책임구분 SET
+	for(y=0; y<arrayClmReqRsn.length; y++) {
+		if(arrayClmReqRsn[y] == clmReqRsn.value) {
+			dlvCstRespnClf.value = arrayDlvCstRespnClf[y];
+		}
+	}
+
+	if(typeof(getForm().clmLstDlvCst.length) == "undefined") {
+		if(dlvCstRespnClf.value == "01") {	//구매자 책임일 경우
+			getForm().viewClmLstDlvCst.value = getCommaSplit(getForm().clmDlvCst.value);
+			getForm().clmLstDlvCst.value = getForm().clmDlvCst.value;
+		} else {
+			getForm().viewClmLstDlvCst.value = "0";
+			getForm().clmLstDlvCst.value = "0";
+		}
+	} else {
+		//클레임최종배송비 SET	(묶음배송비 적용- 무료일 경우도 가장 큰 배송비 적용)
+		//구매자 책임일 경우
+		//배송비 초기화
+		getForm().viewClmLstDlvCst.value = 0;
+		getForm().clmLstDlvCst[idx].value = "0";
+
+		for(x=0; x<getForm().clmLstDlvCst.length; x++) {
+			if(getForm().dlvCstRespnClf[x].value == "01") {
+				if (obj.getAttribute('addPrdYn') != "Y") {
+					getForm().clmLstDlvCst[x].value = getForm().clmDlvCst[x].value;
+					getForm().viewClmLstDlvCst.value = getCommaSplit(Number(removeComma(getForm().viewClmLstDlvCst.value)) + Number(getForm().clmDlvCst[x].value));
+				} else {
+					for (i=0 ; i<obj_clmReqOpt.length ; i++) {
+						if (obj_clmReqOpt[i].getAttribute('prdNo') == obj.getAttribute('addPrdNo')) {
+							getForm().clmLstDlvCst[i].value = getForm().clmDlvCst[i].value;
+							getForm().viewClmLstDlvCst.value = getCommaSplit(Number(removeComma(getForm().viewClmLstDlvCst.value)) + Number(getForm().clmDlvCst[i].value));
+						}
+					}
+				}
+			}
+		}
+	}
+
+	setDClmLstDlvCst(obj, idx);
+
+	setCstCheck(prdAmts[0], "R");
+	setTwPrdDlvWyCd(); // 클레임상품수거지 SET
+	if(removeComma(getForm().viewClmLstDlvCst.value) == 0) {
+		getForm().dClmLstDlvCst.value = "0";
+	} else {
+		getForm().dClmLstDlvCst.value = getForm().viewClmLstDlvCst.value;
+	}
+}
+
+// 결제 정보
+function setCstCheck(prdAmts, type) {
+	// 교환사유
+	if (type == "R") {
+		//반품신청시
+		if(getForm().clmOccrTyp.value == "01") {
+			//추가배송비 set
+			getForm().clmReqOptQty.disabled = false;
+			getForm().action = "GetAddDlvCost.tmall?method=getAddDeliveryCost";
+			getForm().target = "hiddenFrame";
+			getForm().submit();
+			/*
+                            //상품반송방법 SET (반품시 클레임배송비가 상품가보다 클 경우 고객직접배달만 가능)
+                            if(Number(removeComma(getForm().viewClmLstDlvCst.value)) > Number(prdAmts)) {
+                                getForm().viewClmLstDlvCst.value = 0;
+                                getForm().twPrdDlvWyCd.selectedIndex = getForm().twPrdDlvWyCd.length-1;
+                                getForm().twPrdDlvWyCd.disabled = true;
+                            } else {
+                                getForm().twPrdDlvWyCd.selectedIndex = 0;
+                                getForm().twPrdDlvWyCd.disabled = false;
+                            }
+            */
+		}
+		//교환신청시
+		else if(getForm().clmOccrTyp.value == "02") {
+			if(getForm().viewClmLstDlvCst.value != "0") {
+				getForm().dlvCstPay.checked = true;
+				getForm().dlvCstPay.disabled = true;
+				excDlvCstPay.style.display = "block";
+				getForm().stlAmt.value = removeComma(getForm().viewClmLstDlvCst.value);
+			} else {
+				getForm().dlvCstPay.checked = false;
+				getForm().dlvCstPay.disabled = true;
+				excDlvCstPay.style.display = "none";
+				getForm().stlAmt.value = "0";
+				getForm().BkAmount.value = "0";
+				getForm().useCyber.value = "0";
+				getForm().useMallpoint.value = "0";
+				getForm().useOCB.value = "0";
+			}
+		}
+	} else {
+		if(getForm().clmOccrTyp.value == "02") {
+			if(getForm().dClmLstDlvCst.value != "0") {
+				getForm().dlvCstPay.checked = true;
+				getForm().dlvCstPay.disabled = true;
+				excDlvCstPay.style.display = "block";
+				getForm().stlAmt.value = removeComma(getForm().viewClmLstDlvCst.value);
+			} else {
+				getForm().dlvCstPay.checked = false;
+				getForm().dlvCstPay.disabled = true;
+				excDlvCstPay.style.display = "none";
+				getForm().stlAmt.value = "0";
+				getForm().BkAmount.value = "0";
+				getForm().useCyber.value = "0";
+				getForm().useMallpoint.value = "0";
+				getForm().useOCB.value = "0";
+			}
+		}
+	}
+}
+
+/**
+ * 클레임상품수거지 SET
+ */
+function setTwPrdDlvWyCd() {
+	var twPrdDlvWy = getForm().twPrdDlvWyCd.value;
+
+	switch(twPrdDlvWy) {
+		case "01" :
+			getForm().dClmLstDlvCst.value = getForm().viewClmLstDlvCst.value;
+			document.getElementById('sellerReturn').style.display = "block";
+			document.getElementById('easyReturn').style.display = "none";
+
+			break;
+		case "02" :
+			getForm().dClmLstDlvCst.value = getForm().viewClmLstDlvCst.value;
+			document.getElementById('sellerReturn').style.display = "none";
+			document.getElementById('easyReturn').style.display = "block";
+			//이지리턴 선택시 기본 수령지 set
+			getForm().twplMailNo.value = getForm().twplMailNo.value;
+			getForm().twplBaseAddr.value = getForm().twplBaseAddr.value;
+			getForm().twplDtlsAddr.value = getForm().twplDtlsAddr.value;
+			break;
+		default :
+			getForm().dClmLstDlvCst.value = 0;
+			document.getElementById('sellerReturn').style.display = "block";
+			document.getElementById('easyReturn').style.display = "none";
+			break;
+	}
+	//setCstCheck("", "D");
+}
+
+/**
+ * 주소변경(우편번호 팝업)
+ */
+function searchZipcode(gubun){
+	var width = 420;
+	var height = 230;
+	var sFeatures = 'width=' + width + 'px,height='+ height+'px,center=yes,status=no,help=no,scroll=no;'
+	window.open(_ACTION_CONTEXT_+"/zipcode/tmallSearchAdress.tmall?method=searchZipCode&gubun="+gubun , "우편번호찾기",  sFeatures);
+}
+
+function set_zipcode(str1, str2, str3, gubun) {
+	getForm().mailNO1.value = str1;
+	getForm().mailNO2.value = str2;
+	getForm().baseAddr.value = str3;
+	getForm().dtlsAddr.value = "";
+	getForm().gubun.value = gubun;
+	getForm().dtlsAddr.focus();
+}
+
+/**
+ * 주소 셋팅
+ */
+function updateAddr() {
+	var mailNo1 = getForm().mailNO1.value;
+	var mailNo2 = getForm().mailNO2.value;
+	var baseAddr = getForm().baseAddr.value;
+	var dtlsAddr = getForm().dtlsAddr.value;
+
+	if (getForm().gubun.value == '1') {
+		opener.updateTwplAddr(mailNo1, mailNo2, baseAddr, dtlsAddr);
+	} else {
+		opener.updateRcvrAddr(mailNo1, mailNo2, baseAddr, dtlsAddr);
+	}
+	window.close();
+}
+/**
+ * 수거지 변경
+ */
+function updateTwplAddr(mailNo1, mailNo2, baseAddr, dtlsAddr) {
+	getForm().extrTwplMailNo1.value = mailNo1;
+	getForm().extrTwplMailNo2.value = mailNo2;
+	getForm().extrTwplBaseAddr.value = baseAddr;
+	getForm().extrTwplDtlsAddr.value = dtlsAddr;
+
+	getForm().twplMailNo.value = mailNo1 + mailNo2;
+	getForm().twplBaseAddr.value = baseAddr;
+	getForm().twplDtlsAddr.value = dtlsAddr;
+}
+/**
+ * 교환수령지 변경
+ */
+function updateRcvrAddr(mailNo1, mailNo2, baseAddr, dtlsAddr) {
+	getForm().rcvrMailNo1.value = mailNo1;
+	getForm().rcvrMailNo2.value = mailNo2;
+	getForm().rcvrMailNo.value = mailNo1 + mailNo2;
+	getForm().rcvrBaseAddr.value = baseAddr;
+	getForm().rcvrDtlsAddr.value = dtlsAddr;
+}
+
+/**
+ * OCB포인트 조회
+ */
+function openOCBSearchWindow(){
+	var width = 385;
+	var height = 255;
+	var sFeatures = "width=" + width + " , height=" + height + ", scrollbars=no";
+	window.open("GetOkPoint.tmall" , "OCB포인트조회",  sFeatures);
+}
+
+/**
+ * 숫자를 3자리 단위로 Comma를 찍어준다.
+ */
+function getCommaSplit(srcNumber) {
+	var txtNumber = '' + srcNumber;
+
+	if (isNaN(txtNumber) || txtNumber == "") {
+		alert("숫자만 입력해 주십시오.");
+		return false;
+	} else {
+		var rxSplit = new RegExp('([0-9])([0-9][0-9][0-9][,.])');
+		var arrNumber = txtNumber.split('.');
+		arrNumber[0] += '.';
+
+		do {
+			arrNumber[0] = arrNumber[0].replace(rxSplit, '$1,$2');
+		} while (rxSplit.test(arrNumber[0]));
+
+		if (arrNumber.length > 1) {
+			return arrNumber.join('');
+		} else {
+			return arrNumber[0].split('.')[0];
+		}
+	}
+}
+
+/**
+ * 입력값에서 콤마를 없앤다.
+ */
+function removeComma(input) {
+	return input.replace(/,/gi, "");
+}
+
+/**
+ * 숫자체크
+ */
+function goNumCheck(frmNm){
+
+	//var strValue = replace(getForm().cmpnReqAmt.value, ",", "");
+	var strValue = frmNm.value;
+	if(isNaN(strValue)){
+		alert("숫자만 입력할수 있습니다.");
+		frmNm.value = "";
+		frmNm.focus();
+		return false;
+	}
+	else{
+		frmNm.value = strValue;
+	}
+
+}
+
+/**
+ * byte계산
+ * param : message - 원본문자열
+ *         message_length - 제한길이
+ */
+function textarea_Byte(message, message_length){
+	var strCharCounter = 0;
+	var intLength = message.value.length;
+
+	for (var i = 0; i < intLength; i++){
+		var charCode = message.value.charCodeAt(i);
+
+		//한글일 경우
+		if (charCode > 128){
+			strCharCounter += 2;
+		} else {
+			strCharCounter++;
+		}
+
+		if(strCharCounter < (message_length+1)) {
+			//remChars.value = strCharCounter;
+		} else {
+			alert("입력하신 메세지가 "+message_length+"Byte가 넘습니다.");
+			message.focus();
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * 주소 수정 팝업
+ */
+function goAddrPop(mailNo, baseAddr, dtlsAddr, gubun){
+	var tmpBaseAddr = baseAddr;//escape(baseAddr);//encodeURIComponent(baseAddr);
+	var tmpDtlsAddr = dtlsAddr;//escape(dtlsAddr);//encodeURIComponent(dtlsAddr);
+	var sFeatures = 'width=273px,height=157px,center=yes,status=no,help=no,scroll=no';
+	var url = _ACTION_CONTEXT_ + '/order/SetClaimRequest.tmall?method=getAddrPop';
+	url += '&mailNo=' + mailNo + '&baseAddr=' + tmpBaseAddr + '&dtlsAddr=' + tmpDtlsAddr + '&gubun=' + gubun;
+
+	window.open(url, "_", sFeatures);
+}
+
+/**
+ * 클레입상세 사유
+ */
+function checkClmReqContValue(obj) {
+	var objVal = obj.value;
+
+	if (objVal == "상세 사유를 입력해 주세요") {
+		obj.value = "";
+	}
+}
+
+//화면에 보여주는 클레임 배송비
+function setDClmLstDlvCst(objClmReqRsn) {
+	var clmOccrTyp = document.getElementById('clmOccrTyp').value; //클레임 타입
+	var viLstCst = removeComma(document.getElementById('dClmLstDlvCst').value); //클레임 배송비
+
+	if (viLstCst == "-") {
+		viLstCst = "0";
+	}
+
+	if (clmOccrTyp == "01") { //반품
+		/*
+            반품사유 선택시 현금일경우 환불계좌를 선택하란 메세지가 나와서 삭제한다
+            반품신청시 호출될때에는 chkvalue를 안해도 된다.
+            if (!chkValue("I")){
+                return;
+            }
+        */
+	}
+
+
+	if (obj.clmReqRsn.value == "101"){
+		viLstCst = Number(viLstCst) + Number(document.getElementsByName('clmDlvCst')[idx].value);
+	} else {
+		if (viLstCst != "0") {
+			viLstCst = Number(viLstCst) - Number(document.getElementsByName('clmDlvCst')[idx].value);
+		}
+	}
+	document.getElementById('dClmLstDlvCst').value = getCommaSplit(viLstCst);
+}
+
+/**
+ * 무료반품 추가 스크립트
+ **/
+//배송송장번호 클릭시
+function checkClmInvcNoValue(obj) {
+	var objVal = obj.value;
+
+	if (objVal == "송장번호/등기번호 입력") {
+		obj.value = "";
+	}else if (objVal == "송장번호 또는 등기번호 입력") {
+		obj.value = "";
+	}
+}
+
+
+//배송요청사항 바이트수 체크
+function getByteView(inValue){
+	var byteView = document.getElementById("byteView");
+	byteView.innerText = getByte(inValue);
+
+	if( getByte(inValue) >= 100){
+		alert("한글 50자, 영문 100 자까지 입력 가능 합니다.");
+		getForm().ordDlvReqCont.value = cutString(inValue, 100);
+		return false;
+	}
+}
+
+function getByteView2(inValue){
+	var byteView = document.getElementById("byteView2");
+	byteView.innerText = getByte(inValue);
+
+	if( getByte(inValue) >= 100){
+		alert("한글 50자, 영문 100 자까지 입력 가능 합니다.");
+		getForm().exchTwplordDlvReqCont.value = cutString(inValue, 100);
+		return false;
+	}
+}
+
+function cutString(ls_str, li_max) {
+
+	var li_str_len = ls_str.length;  // 전체길이
+
+	var i           = 0;  // for문에 사용
+	var li_byte     = 0;  // 한글일경우는 2 그밗에는 1을 더함
+	var li_len      = 0;  // substring하기 위해서 사용
+	var ch 			= ""; // 한글자씩 검사한다
+
+	for (var i = 0; i < li_str_len; i++) {
+
+		// 한글자추출
+		ch = ls_str.charAt(i);
+
+		if (escape(ch).length > 4) { //한글일경우 2byte씩 계산
+			li_byte = li_byte + 2;
+		}
+		// 그외의 경우는 1을 더한다.
+		else {
+			li_byte++;
+		}
+
+		// 전체 크기가 li_max를 넘지않으면
+		if (li_byte <= li_max) {
+			li_len = i + 1;
+		}
+	}
+
+	// 전체길이를 초과하면
+	if (li_byte > li_max) {
+		ls_str = ls_str.substr(0, li_len);
+	}
+
+	return ls_str;
+}
+
+//필드(String) 길이 관련
+function getByte(inValue) {
+
+	var Length = 0;
+
+	var Nav = navigator.appName;
+	var Ver = navigator.appVersion;
+
+	var IsExplorer = false;
+
+	var ch;
+
+	if ( (Nav == 'Microsoft Internet Explorer') && (Ver.charAt(0) >= 4) ) {
+		IsExplorer = true;
+	}
+
+	if(IsExplorer) {
+
+		for(var i = 0 ; i < inValue.length; i++) {
+			ch = inValue.charAt(i);
+			if (escape(ch).length > 4) { //한글일경우 2byte씩 계산
+				Length += 2;
+			} else {
+				Length += 1;
+			}
+		}
+	} else {
+		Length = inValue.length ;
+	}
+	return Length;
+}
+
+
+//상품상세페이지로 이동
+function goProductDetail(contentUrl,ordNo, ordPrdSeq, pPrdNo, targetId)
+{
+
+	/* Ajax로 /jsp/escrow/orderDetailInfoNewPop.jsp 파일에 팝업의 내용을 채운다. ( 레이어 명 : orderDetailInfo ) */
+	var url = contentUrl + "/my11st/order/BuyManager.tmall";
+	var param = "?method=getOrdPrdDetailInfoNew";
+
+	param += "&ordNo="+ordNo;
+	param += "&ordPrdSeq="+ordPrdSeq;
+	param += "&prdNo="+pPrdNo;
+
+	// https 호출시 파라메터추가
+	if ( contentUrl.indexOf("https") >= 0 )
+	{
+		param += "&isSSL=Y";
+	}
+
+
+	showOrderRequestLayer(url+param, 0, 0);
+
+}
+
+
+//상품상세페이지로 이동
+
+function goProductDetailLayer(contentUrl,ordNo, ordPrdSeq, pPrdNo, targetId)
+{
+	/* Ajax로 /jsp/escrow/orderDetailInfoNewPop.jsp 파일에 팝업의 내용을 채운다. ( 레이어 명 : orderDetailInfo ) */
+	var url = contentUrl + "/my11st/order/BuyManager.tmall";
+	var param = "?method=getOrdPrdDetailInfoNew";
+
+	param += "&ordNo="+ordNo;
+	param += "&ordPrdSeq="+ordPrdSeq;
+	param += "&prdNo="+pPrdNo;
+	param += "&id="+targetId;
+
+	// https 호출시 파라메터추가
+	if ( contentUrl.indexOf("https") >= 0 )
+	{
+		param += "&isSSL=Y";
+	}
+
+	var option =
+		{
+			url: url+param,
+			dataType:"",
+			type:"POST",
+			success:function(response)
+			{
+				var targetIdLayer = document.getElementById(targetId);
+				targetIdLayer.innerHTML = "";
+				targetIdLayer.innerHTML = response;
+				targetIdLayer.style.display = 'block';
+
+			},
+			error:function()
+			{
+				alert('서버와의 통신이 원활하지 않습니다.\n다시 시도해 주십시오.');
+			}
+		};
+	jQuery.ajax(option);
+}
+
+
+function closeProductDetailLayer(id) {
+	var targetIdLayer = document.getElementById(id);
+	jQuery("#"+id).focus();
+	//targetIdLayer.innerHTML = "";
+	targetIdLayer.style.display = 'none';
+
+}
+
+
+/**
+ * 취소 상세보기
+ */
+function openCancelWindow(ordPrdCnSeq)
+{
+	var paramStr = "";
+	paramStr += "?method=getCancelDetailInfo&ver=02&ordPrdCnSeq="+ordPrdCnSeq;
+	window.open(_ACTION_CONTEXT_ + "/my11st/order/BuyManager.tmall" + paramStr , "취소상세보기" , "width=910 , height=300, scrollbars=yes");
+}
+
+
+/**
+ * 취소 상세보기( new SSL)
+ */
+function openOrderCancelWindow(ordNo,ordPrdCnSeq ,isOrderInAmtDetail)
+{
+	var paramStr = "";
+	paramStr += "?isSSL=Y&method=getCancelDetailInfo&ver=02&ordNo="+ordNo+"&ordPrdCnSeq="+ordPrdCnSeq+"&isOrderInAmtDetail="+isOrderInAmtDetail;
+	window.open(_SSL_ORDER_URL_ + "/my11st/order/BuyManager.tmall" + paramStr , "취소상세보기" , "width=910 , height=640, scrollbars=yes");
+}
+
+
+/**
+ * 클레임 상세보기
+ */
+function openClaimWindow(ordNo,ordPrdSeq,clmReqSeq)
+{
+	var paramStr = "";
+	paramStr += "?method=getClaimInfo&ver=02&ordNo="+ordNo+"&ordPrdSeq="+ordPrdSeq+"&clmReqSeq="+clmReqSeq;
+	window.open( _SSL_ORDER_URL_ + "/my11st/order/OrderClaimInfo2nd.tmall" + paramStr , "클레임상세보기" , "width=910 , height=640, scrollbars=yes");
+}
+
+/**
+ * 클레임 상세보기 ( new SSL)
+ */
+function openOrderClaimWindow(ordNo,ordPrdSeq,clmReqSeq ,isOrderInAmtDetail)
+{
+	var paramStr = "";
+	paramStr += "?isSSL=Y&method=getClaimInfo&ver=02&ordNo="+ordNo+"&ordPrdSeq="+ordPrdSeq+"&clmReqSeq="+clmReqSeq+"&isOrderInAmtDetail="+isOrderInAmtDetail;
+	window.open( _SSL_ORDER_URL_ + "/my11st/order/OrderClaimInfo2nd.tmall" + paramStr , "클레임상세보기" , "width=910 , height=640, scrollbars=yes");
+}
+function openGlobalAddPayWindow(ordNo)
+{
+	var paramStr = "";
+	paramStr += "?method=getGlobalAddPayView&ordNo=" + ordNo;
+	window.open(_SSL_ORDER_URL_ + "/my11st/order/SetClaimRequest.tmall" + paramStr , "전세계배송추가결제" , "width=730 , height=640, scrollbars=yes");
+}
+
+function openGlobalDlvDetail(ordNo)
+{
+	var paramStr = "";
+	paramStr += "?method=getGlobalDlvDetail&ordNo=" + ordNo;
+	window.open(_SSL_ORDER_URL_ + "/my11st/order/SetClaimRequest.tmall" + paramStr , "전세계배송상세내역" , "width=400 , height=400, scrollbars=no");
+}
+
+function openGlobalDlvDetail(ordNo)
+{
+	var paramStr = "";
+	paramStr += "?method=getGlobalDlvDetail&ordNo=" + ordNo;
+	window.open(_SSL_ORDER_URL_ + "/my11st/order/SetClaimRequest.tmall" + paramStr , "전세계배송상세내역" , "width=400 , height=400, scrollbars=no");
+}
+
+// 사은품 클레임 팝업
+function goFreeGiftClaimInfo(ordNo, inVal)
+{
+	var paramStr = "";
+	paramStr += "?method=getClaimFreeGiftInfo&ordNo=" + ordNo + "&inVal=" + inVal;
+	window.open(_SSL_ORDER_URL_ + "/my11st/order/SetClaimRequest.tmall" + paramStr , "사은품정보" , "width=565 , height=450, scrollbars=yes");
+}
+
+// 사은품 클레임 팝업(반품신청시 사용)
+function goFreeGiftClaimInfo(ordNo, seqArrBuffer, inVal)
+{
+	var paramStr = "";
+	paramStr += "?method=getClaimFreeGiftInfo&ordNo=" + ordNo + "&seqArrBuffer=" + seqArrBuffer +"&inVal=" + inVal;
+	window.open(_SSL_ORDER_URL_ + "/my11st/order/SetClaimRequest.tmall" + paramStr , "사은품정보" , "width=565 , height=450, scrollbars=yes");
+}
+
+/**
+ * 배포툴 테스트 하기 스크립트 배포 테스트
+ */
+function openClaimWindowTest() {
+
+}
+
+
+//편의점 점포 검색 popup call PROJ-40(2017.04)
+function searchCvsStr(isDoro){
+	var lckrCnt = "1";
+	var isDoroYn = "N";
+	if (typeof(isDoro) != "undefined" &&   isDoro){
+		isDoroYn = "Y";
+	}
+	window.open(_SSL_ORDER_URL_
+		+ "/pay/popCvsStore.tmall?method=popCvsStore&isSSL=Y&isDoroYn="+isDoroYn+"&isJibunYn=N&cvsLckrCnt=1&slctDlvStrNo="+getForm().slctDlvStrNo.value+"&snbkSvcYn="+ getForm().snbkSvcYn.value, "편의점검색",
+		"width=920,height=510");
+}
+
+
+
+
+//* 숫자만 입력.
+function numbersOnly (e, decimal) {
+	var key;
+	var keychar;
+
+	if (window.event) {
+		key = window.event.keyCode;
+	} else if (e) {
+		key = e.which;
+	} else {
+		return true;
+	}
+	keychar = String.fromCharCode(key);
+
+	if ((key == null) || (key == 0) || (key == 8) || (key == 9) || (key == 13)
+		|| (key == 27)) {
+		return true;
+	} else if ((("0123456789").indexOf(keychar) > -1)) {
+		return true;
+	} else if (decimal && (keychar == ".")) {
+		return true;
+	} else
+		return false;
+}
+function checkNum   (obj, value) {
+
+	var regExp = /[^0-9]+/g;
+
+	if(regExp.test(value)) {
+
+		alert("'숫자' 만 입력 가능합니다.");
+
+		var returnStr = "";
+
+		for(i = 0; i < value.length; i++) {
+			if(value.charAt(i) >= '0' && value.charAt(i) <= '9') {
+				returnStr += value.charAt(i);
+			}
+		}
+
+		obj.value = returnStr;
+		obj.focus();
+	}
+}
+function onlyNumberInput  (e) // 숫자만 입력 가능 (onKeyDown 이벤트)
+{
+	var key = String.fromCharCode(event.keyCode);
+	var re = new RegExp('[0-9]');
+	if(!re.test(key)) {
+		if(window.event)
+			event.returnValue = false;
+		else
+			event.preventDefault();
+	}
+}
+
+function cuPickTap  (type) {//  cu탭
+	if(type==1){
+		document.getElementById("tapLake").className = "on";
+		document.getElementById("tapPick").className = "";
+		document.getElementById("tapLakeView").style.display = "";
+		document.getElementById("tapPickView").style.display = "none";
+	}else{
+		document.getElementById("tapLake").className = "";
+		document.getElementById("tapPick").className = "on";
+		document.getElementById("tapLakeView").style.display = "none";
+		document.getElementById("tapPickView").style.display = "";
+	}
+}
+
+// 이마트 시간표 그리기 위한 API 데이터 가져오기
+function getEmartTimeTable(mailNo, strNo, clmDivCd, strDlvClfCd) {
+
+	var url = "/my11st/order/SetClaimRequest.tmall";
+	var param = "method=getEmartClaimDeliveryAjax&mailNo=" + mailNo + "&strNo=" + strNo + "&clmDivCd=" + clmDivCd + "&strDlvClfCd=" + strDlvClfCd;
+
+	var ajaxCallParam = {
+		url:url,
+		dataType:'json',
+		data:param,
+		type:"GET",
+		beforeSend:function(){
+		},
+		success:function(response){
+			if (response.code == 0 && response.emartCapaTimetable != null && response.emartCapaTimetable != undefined
+				&& response.emartCapaTimetable.dlvDtList[0].deliveryLotList != undefined) {
+				document.getElementById('martTimeTable').innerHTML = makeEmartTimeTableHtml(response.emartCapaTimetable);
+			} else {
+				alert("이마트 반품/교환 상품 수거가 불가능하여 반품/교환을 신청할 수 없습니다. 잠시 뒤 다시 시도해주세요.");
+				location.href = 'https://buy.11st.co.kr/my11st/order/OrderList.tmall?type=cancelRequest2nd'
+			}
+		},
+		error:function(){
+			alert("이마트 반품/교환 상품 수거가 불가능하여 반품/교환을 신청할 수 없습니다. 잠시 뒤 다시 시도해주세요.");
+			location.href = 'https://buy.11st.co.kr/my11st/order/OrderList.tmall?type=cancelRequest2nd'
+		},
+		complete:function(){
+		}
+	};
+	jQuery.ajax(ajaxCallParam);
+}
+
+function makeEmartTimeTableHtml(emartCapaTimetable) {
+	var dlvDtList = emartCapaTimetable.dlvDtList;
+	var TABLE_HEAD = '<div class="pickup_wrap"><table class="tb_pickup" role="tabpanel"><caption>이마트 쓱배송 수거시간표</caption><colgroup><col>';
+	for (var i = 0 ; i < dlvDtList.length ; i++) {
+		TABLE_HEAD += '<col style="width:124px">';
+	}
+	TABLE_HEAD += '</colgroup><thead>';
+	var tableDeliveryDates = ['<thead><tr><th scope=\"col\"><strong>수거날짜/시간</strong></th>'];
+	var tableDeliveryTimes = ['<tbody>'];
+
+	for (var i = 0 ; i < dlvDtList.length ; i++) {
+		tableDeliveryDates.push('<th scope="col" id="emartdlvdt">' + formatDeliveryDate(dlvDtList[i].dlvDt) + '</th>');
+	}
+	tableDeliveryDates.push('</tr></thead>');
+
+	var deliveryTimeRange = dlvDtList[0].deliveryLotList;
+	var completeCnt = 0;
+	for (var i = 0 ; i < deliveryTimeRange.length ; i++) {
+		tableDeliveryTimes.push('<th scope="row">' + formatDeliveryTime(deliveryTimeRange[i].bgnTm) + ' - ' + formatDeliveryTime(deliveryTimeRange[i].endTm) + '</th></td>');
+		for (var j = 0 ; j < dlvDtList.length ; j++) {
+			var deliveryLots = dlvDtList[j].deliveryLotList;
+			for (var k = 0 ; k < deliveryLots.length ; k++) {
+				if (deliveryTimeRange[i].dlvSeq == deliveryLots[k].dlvSeq) {
+					var id = dlvDtList[j].dlvDt + '_' + deliveryLots[k].dlvSeq;
+					var holidayText = (deliveryLots[k].wOffDtYn == 'Y') ? '휴무' : '예약마감';
+					if(deliveryLots[k].dlvStatCd == '01'){
+						completeCnt++;
+					}
+
+					var canReserve = (deliveryLots[k].dlvStatCd == '01') ?
+						('<td><input type="radio" id="pickupTime' + id + '" name="pickupTime" data-strNo="' + emartCapaTimetable.strNo +  '" data-dlvdt="' + dlvDtList[j].dlvDt
+							+ '" data-dlvseq="' + deliveryLots[k].dlvSeq + '" data-shcd="' + deliveryLots[k].shppDgrTypeCd + '" data-bgntm="' + formatDeliveryTime(deliveryLots[k].bgnTm) + '" data-endtm="' + formatDeliveryTime(deliveryLots[k].endTm) + '"><label for="pickupTime' + id + '">예약가능</label></td>')
+						: ('<td class="end">' + holidayText + '</td>') ;
+					tableDeliveryTimes.push(canReserve);
+				}
+			}
+		}
+		tableDeliveryTimes.push('</tr>');
+	}
+	if(completeCnt == 0){
+		alert("이마트 반품/교환 상품 수거 회차가 모두 예약 마감되어 반품/교환을 신청 할 수 없습니다. 잠시 뒤 다시 시도해주세요.");
+		location.href = 'https://buy.11st.co.kr/my11st/order/OrderList.tmall?type=cancelRequest2nd'
+	}
+	return TABLE_HEAD + tableDeliveryDates.join('') + tableDeliveryTimes.join('') + '</tbody></table></div>';
+}
+
+// 롯데마트 시간표 그리기 위한 API 데이터 가져오기
+function getLottemartTimeTable(mailNo, strNo, clmOccrTyp, strDlvClfCd) {
+	var url = "/my11st/order/SetClaimRequest.tmall";
+	var param = "method=getLotteMartClaimDeliveryAjax&mailNo=" + mailNo + "&strNo=" + strNo + "&clmOccrTyp=" + clmOccrTyp + "&strDlvClfCd=" + strDlvClfCd;
+
+	var ajaxCallParam = {
+		url:url,
+		dataType:'json',
+		data:param,
+		type:"GET",
+		beforeSend:function(){
+		},
+		success:function(response){
+			if (response.lottemartDeliveryTimetable != null && response.lottemartDeliveryTimetable != undefined
+				&& response.lottemartDeliveryTimetable.dlvDtList.length > 0
+				&& response.lottemartDeliveryTimetable.dlvDtList[0].deliveryLotList != undefined) {
+				document.getElementById('martTimeTable').innerHTML = makeLottemartTimeTableHtml(response.lottemartDeliveryTimetable);
+			} else {
+				alert("롯데마트 반품/교환 상품 수거가 불가능하여 반품/교환을 신청할 수 없습니다. 잠시 뒤 다시 시도해주세요.");
+				location.href = 'https://buy.11st.co.kr/my11st/order/OrderList.tmall?type=cancelRequest2nd'
+			}
+		},
+		error:function(){
+			alert("롯데마트 반품/교환 상품 수거가 불가능하여 반품/교환을 신청할 수 없습니다. 잠시 뒤 다시 시도해주세요.");
+			location.href = 'https://buy.11st.co.kr/my11st/order/OrderList.tmall?type=cancelRequest2nd'
+		},
+		complete:function(){
+		}
+	};
+	jQuery.ajax(ajaxCallParam);
+}
+
+function makeLottemartTimeTableHtml(lottemartDeliveryTimetable) {
+	var dlvDtList = lottemartDeliveryTimetable.dlvDtList;
+	var TABLE_HEAD = '<div class="pickup_wrap"><table class="tb_pickup" role="tabpanel"><caption>이마트 쓱배송 수거시간표</caption><colgroup><col>';
+	for (var i = 0 ; i < dlvDtList.length ; i++) {
+		TABLE_HEAD += '<col style="width:124px">';
+	}
+	TABLE_HEAD += '</colgroup><thead>';
+	var tableDeliveryDates = ['<thead><tr><th scope=\"col\"><strong>수거날짜/시간</strong></th>'];
+	var tableDeliveryTimes = ['<tbody>'];
+
+	for (var i = 0 ; i < dlvDtList.length ; i++) {
+		tableDeliveryDates.push('<th scope="col" id="emartdlvdt">' + formatDeliveryDate(dlvDtList[i].dlvDt) + '</th>');
+	}
+	tableDeliveryDates.push('</tr></thead>');
+
+	var deliveryTimeRange = dlvDtList[0].deliveryLotList;
+	var completeCnt = 0;
+	for (var i = 0 ; i < deliveryTimeRange.length ; i++) {
+		tableDeliveryTimes.push('<th scope="row">' + formatDeliveryTime(deliveryTimeRange[i].bgnTm) + ' - ' + formatDeliveryTime(deliveryTimeRange[i].endTm) + '</th></td>');
+		for (var j = 0 ; j < dlvDtList.length ; j++) {
+			var deliveryLots = dlvDtList[j].deliveryLotList;
+			for (var k = 0 ; k < deliveryLots.length ; k++) {
+				if (deliveryTimeRange[i].dlvSeq == deliveryLots[k].dlvSeq) {
+					var id = dlvDtList[j].dlvDt + '_' + deliveryLots[k].dlvSeq;
+					var holidayText = (deliveryLots[k].woffDtYn == 'Y') ? '휴무' : '예약마감';
+					if(deliveryLots[k].dlvStatCd == '01'){
+						completeCnt++;
+					}
+
+					var canReserve = (deliveryLots[k].dlvStatCd == '01') ?
+						('<td><input type="radio" id="pickupTime' + id + '" name="pickupTime" data-strNo="' + lottemartDeliveryTimetable.strNo +  '" data-dlvdt="' + dlvDtList[j].dlvDt
+							+ '" data-dlvseq="' + deliveryLots[k].dlvSeq + '" data-shcd="' + deliveryLots[k].shppDgrTypeCd + '" data-areacd="' + lottemartDeliveryTimetable.areaCd
+							+ '" data-bgntm="' + formatDeliveryTime(deliveryLots[k].bgnTm) + '" data-endtm="' + formatDeliveryTime(deliveryLots[k].endTm) + '">'
+							+ '<label for="pickupTime' + id + '">예약가능</label></td>')
+						: ('<td class="end">' + holidayText + '</td>') ;
+					tableDeliveryTimes.push(canReserve);
+				}
+			}
+		}
+		tableDeliveryTimes.push('</tr>');
+	}
+	if (completeCnt == 0) {
+		alert("롯데마트 반품/교환 상품 수거 회차가 모두 예약 마감되어 반품/교환을 신청 할 수 없습니다. 잠시 뒤 다시 시도해주세요.");
+		location.href = 'https://buy.11st.co.kr/my11st/order/OrderList.tmall?type=cancelRequest2nd'
+	}
+	return TABLE_HEAD + tableDeliveryDates.join('') + tableDeliveryTimes.join('') + '</tbody></table></div>';
+}
+
+function formatDeliveryTime(time) {
+	return time.substr(0,2) + ':' + time.substr(2,2);
+}
+
+function formatDeliveryDate(dlvDt){
+	var MONTH_UNIT = '월';
+	var DAY_UNIT = '일';
+	var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+	var year = dlvDt.substr(0,4);
+	var month = dlvDt.substr(4,2);
+	var day = dlvDt.substr(6,2);
+
+	var dayOfWeek = WEEK[new Date(year + '-' + month + '-' + day).getDay()];
+	return month + MONTH_UNIT + ' ' + day + DAY_UNIT + ' (' + dayOfWeek + ')';
+}

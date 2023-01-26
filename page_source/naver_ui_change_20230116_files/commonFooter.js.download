@@ -1,0 +1,25 @@
+pug.createModule("checkout.mobile.order.commonFooter", {
+	_htElementSelector : {
+		"root" : "body",
+		"" : ""
+	},
+	_htInstance : {
+	},
+	initialize : function(){
+		pug.layer.initialize();
+		pug.event.delegator.attach(this._getElement("root"), "click", this);
+		$A(this._getElement("root").queryAll("select")).forEach(function(el){
+			pug.event.delegator.attach(el, "change", this);
+		}, this);
+
+	},
+	move : function(we, moveUrl) {
+		if (this._getOption("isMobile")){
+			location.href = moveUrl;
+			return;
+		}
+		window.open(moveUrl);
+	},
+
+	"":""
+});

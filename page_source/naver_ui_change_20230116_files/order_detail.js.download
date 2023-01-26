@@ -1,0 +1,1179 @@
+pug.createModule("checkout.mobile.order.order_detail", {
+	_sFromUrl : "",
+	_htElementSelector : {
+		"root" : "body",
+		"deliveryFeeLayer" : "._layer_deliveryFee",
+		"layerDimmed" : "._layer_dimmed",
+		"charged_point_popup": "._charged_point_popup",
+		"charged_point_toast": "._charged_point_toast",
+		"easyPayMileageLayer" : "._layer_easypay_mileage",
+        "cardMileageLayer" : "._layer_card_mileage",
+		"reviewMileageLayer" : "._layer_review_mileage",
+		"cancelReasonLayer" : "._layer_cancel_reason",
+		"depositHelpFirstLayer" : "._layer_deposit_first_help",
+		"depositHelpCoolBagLayer" : "._layer_deposit_cool_bag_help",
+		"depositHelpSingleUseCupLayer" : "._layer_deposit_single_use_cup_help",
+		"depositHelpReusableCupLayer" : "._layer_deposit_reusable_cup_help",
+		"depositHelpCoolBagRefundLayer" : "._layer_refund_deposit_cool_bag_help",
+		"depositHelpSingleUseCupRefundLayer" : "._layer_refund_deposit_single_use_cup_help",
+		"depositHelpReusableCupRefundLayer" : "._layer_refund_deposit_reusable_cup_help",
+		"depositHelpThirdLayer" : "._layer_deposit_third_help",
+		"purchaseMileageLayer" : "._layer_purchase_mileage",
+		"merchantTelNoLayer" : "._layer_merchant_tel_no",
+		"purchaseDecisionGuideLayer" : "._purchaseDecisionGuideLayer",
+		"reviewWriteGuideLayer" : "._reviewWriteGuideLayer",
+		"hopeDeliveryLayer" : "._layer_hope_delivery",
+        "predictionStatusLayer" : "._predictionStatusLayer",
+        "predictionBest" : "._predictionBest",
+        "predictionList" : "._predictionList",
+		"subscriptionDiscountLayer" : "._subsciprtionDiscountLayer",
+		"safetyPayFeeGuideLayer" : "._layer_safety_pay_fee",
+		"tooltip_subscription" : ".tooltip_subscription",
+		"deliveryChangeProhibitGuideLayer" : "._deliveryChangeProhibitGuideLayer",
+		"" : ""
+	},
+	_htInstance: {
+	    "purchaseDecisionGuideLayerCookie": "purchase_decision_guide_layer",
+		"reviewWriteGuideLayerCookie": "review_write_guide_layer",
+        "weekday" : ["일","월","화","수","목","금","토"],
+        "" : ""
+    },
+	initialize : function(htOption){
+		pug.layer.initialize();
+		pug.event.delegator.attach(this._getElement("root"), "click", this);
+		if (htOption) {
+			if (htOption.bookingCommandHeadUrl) {
+				this._htInstance["bookingCommandHeadUrl"] = htOption.bookingCommandHeadUrl;
+			}
+		}
+
+		checkout.mobile.order.ui.loadLazyImage();
+
+		if (jindo.$$.getSingle("._card_banner_rolling_size") !=undefined && $Element(jindo.$$.getSingle("._card_banner_rolling_size")).attr("value") >= 2) {
+			this._initCardBannerRolling();
+		}
+
+		this._initPurchaseDecisionGuideLayer();
+		this._initReviewWriteGuideLayer();
+	},
+	_initCardBannerRolling : function () {
+		// 초기값 설정
+		cardBannerRollingSize = $Element(jindo.$$.getSingle("._card_banner_rolling_size")).attr("value");
+		leftIndex = cardBannerRollingSize - 1;
+		nowIndex = 0;
+		rightIndex = 1;
+
+		// CircularFlicking 선언
+		var oCardBannerFlicking = new jindo.m.CircularFlicking(jindo.$$.getSingle("._card_banner_rolling"), {
+			bHorizontal : true,
+			sClassPrefix : 'flick-',
+			nDuration : 400,
+			nBounceDuration : 200,
+			nTotalContents : cardBannerRollingSize
+		}).attach({
+			'afterFlicking' : function(oCustomeEvt) {
+				if (oCustomeEvt.bLeft) {
+					leftIndex++;
+					nowIndex++;
+					rightIndex++;
+
+					if (leftIndex >= cardBannerRollingSize) {
+						leftIndex = 0;
+					}
+					if (nowIndex >= cardBannerRollingSize) {
+						nowIndex = 0;
+					}
+					if (rightIndex >= cardBannerRollingSize) {
+						rightIndex = 0;
+					}
+
+					//왼쪽으로 움직였을 경우
+					this.getRightPanelElement().html($Element(jindo.$$.getSingle("._banner_"+rightIndex)).html());
+				} else{
+					leftIndex--;
+					nowIndex--;
+					rightIndex--;
+
+					if (leftIndex < 0) {
+						leftIndex = cardBannerRollingSize-1;
+					}
+					if (nowIndex < 0) {
+						nowIndex = cardBannerRollingSize-1;
+					}
+					if (rightIndex < 0) {
+						rightIndex = cardBannerRollingSize-1;
+					}
+
+					//오른쪽으로 움직였을 경우
+					this.getLeftPanelElement().html($Element(jindo.$$.getSingle("._banner_"+leftIndex)).html());
+				}
+
+				// 진행 신호등 처리
+				for (var i = 0; i < 10; i++) {
+					if (jindo.$$.getSingle("._pg_num_"+i) != null) {
+						jindo.$Element(jindo.$$.getSingle("._pg_num_"+i)).removeClass("on");
+						jindo.$Element(jindo.$$.getSingle("._pg_num_"+i)).attr("title","");
+					}
+				}
+				if (jindo.$$.getSingle("._pg_num_"+nowIndex) != null) {
+					jindo.$Element(jindo.$$.getSingle("._pg_num_"+nowIndex)).addClass("on");
+					jindo.$Element(jindo.$$.getSingle("._pg_num_"+nowIndex)).attr("title","현재 페이지");
+				}
+			}
+		});
+		// 5초마다 플리킹
+		setInterval(function() {
+			oCardBannerFlicking.moveNext();
+		}, 5000);
+	},
+	goPrePage : function() {
+        if (this._getOption("returnUrl") != null && this._getOption("returnUrl") != "") {
+            location.href = this._getOption("returnUrl");
+        } else {
+            //history.back();
+            location.href = "/o/home";
+        }
+	},
+	click : function(we) {
+		alert("click");
+	},
+	touch : function(we) {
+		alert("touch");
+	},
+	goRepay : function(we, sClaimType) {
+		if(sClaimType == "CANCEL" || sClaimType == "ADMIN_CANCEL"){
+			alert("취소 재결제는 PC에서만 가능합니다.");
+		}else if(sClaimType == "RETURN"){
+			alert("반품 재결제는 PC에서만 가능합니다.");
+		}
+		return;
+	},
+
+	goClaimpay : function(we, sClaimType, productOrderId, isSellerConfirmNeed){
+		if(isSellerConfirmNeed == "true") {
+			var msg = "동일 주문건에 판매자가 비용 청구중인 건이 있습니다. 모든  비용청구가 완료되면 결제가 가능합니다.";
+			alert(msg);
+			return;
+		} else {
+			var orderId = this._getOption("orderId");
+			var sNextStep = "payMethod";
+
+			if (sClaimType == "EXCHANGE") {
+				sNextStep = "pay";
+			}
+
+			var sUrl = checkout.mobile.order.cancel_req.endpoint_control.getUrlByClaimType(we, sClaimType, sNextStep, orderId, productOrderId);
+			window.location.href = sUrl;
+		}
+	},
+
+	userAction : function(weClick, sAction, anchorAction, absoluteUrl) {
+		var url = absoluteUrl;
+		var eAnchor = weClick.element;
+		if (!url) {
+			url = eAnchor.href;
+		}
+		if ( anchorAction == "ajax" ) {
+			weClick.stop();
+			if (sAction == "CANCEL_REJECT" || sAction == "RETURN_REJECT" || sAction == "EXCHANGE_REJECT") {
+				var confirmMessageMap = {
+						"CANCEL_REJECT" : "취소요청을 철회하시겠습니까? 취소요청은 최대 3회까지 가능하며, 경우에 따라 제한될 수 있습니다.",
+						"RETURN_REJECT" : "반품요청을 철회하시겠습니까? 반품요청은 최대 3회까지 가능하며, 경우에 따라 제한될 수 있습니다.",
+						"RETURN_REJECT_RI" : "무료교환반품 상품 반품철회 시 같이 반품 요청하신 다른 상품에 반품배송비가 청구될 수 있습니다. 반품요청을 철회하시겠습니까? (반품요청은 최대 3회까지 가능하며, 경우에 따라 제한될 수 있습니다.)",
+						"EXCHANGE_REJECT" : "교환요청을 철회하시겠습니까? 교환요청은 최대 3회까지 가능하며, 경우에 따라 제한될 수 있습니다.",
+						"EXCHANGE_REJECT_RI" : "무료교환반품 상품 교환철회 시 같이 교환 요청하신 다른 상품에 교환배송비가 청구될 수 있습니다. 교환요청을 철회하시겠습니까? (교환요청은 최대 3회까지 가능하며, 경우에 따라 제한될 수 있습니다.)",
+						"": ""
+				};
+
+				var resultAction = sAction;
+				this._getOption("returnInsuranceProductOrderIds").split(',').forEach(function (id) {
+					if (id != "" && url.indexOf(id) > -1) {
+						resultAction = sAction + "_RI";
+					}
+				});
+				// for (var id of this._getOption("returnInsuranceProductOrderIds").split(',')) {
+				// 	if (id != "" && url.indexOf(id) > -1) {
+				// 		resultAction = sAction + "_RI";
+				// 	}
+				// }
+
+				if (!confirm(confirmMessageMap[resultAction])) {
+					return;
+				}
+
+				pug.net.requestAjax(url, {}, {
+					type : "jsonp",
+					method : "put",
+					onload : jindo.$Fn(checkout.mobile.order.order_detail.reject, checkout.mobile.order.order_detail).bind(sAction, url)
+				});
+			}
+		} else if (anchorAction == "popup") {
+			var option = ["width=520", "height=478", "scrollbars=yes"];
+			if (sAction == "PAY_NEXT" || sAction == "SWITCH_PAYMENT") {
+				option = ["width=500", "height=640", "scrollbars=yes"];
+			} else if (sAction == "PURCHASE_DECISION_EXTENSION_REQUEST") {
+				option = ["width=520", "height=750", "scrollbars=yes"];
+			}
+			pug.pc.openPopup(url,option);
+		} else if (anchorAction == "move") {
+			pug.pc.moveUrl(url);
+		}
+	},
+	openPopupPayNext : function(htEvent, orderId) {
+		var url = "/o/payNext/" + orderId + "?_callback=callbackParentReload&_entryPoint=orderDetail";
+		var option = ["width=500", "height=640", "scrollbars=yes"];
+		pug.pc.openPopup(url,option);
+
+	},
+
+	openPopupReceipt : function(htEvent, orderId) {
+		var url = "/o/receipt/hist/" + orderId.toString();
+
+		pug.pc.openPopup(url,["width=500", "height=800", "scrollbars=yes"]);
+	},
+	openPopupGift : function(htEvent, orderId) {
+		var url = this._getOption("giftBoxUrl") + "/" + orderId + "?serviceId=gift";
+
+		pug.pc.openPopup(url,["width=450", "height=700", "scrollbars=yes"]);
+	},
+	reject : function(sAction, url, htResult) {
+		if (!htResult || !htResult["sErrorMessage"]) {
+			var result;
+
+			switch(sAction){
+			case "CANCEL_REJECT" :
+				result = "취소철회";
+				break;
+			case "RETURN_REJECT" :
+				result = "반품철회";
+				break;
+			case "EXCHANGE_REJECT" :
+				result = "교환철회";
+				break;
+			default :
+				result = "처리";
+				break;
+			}
+
+			if(htResult.bSuccess) {
+				result = result + "가 완료되었습니다.";
+				this._getOption("returnInsuranceProductOrderIds").split(',').forEach(function (id) {
+					if (id != "" && url.indexOf(id) > -1) {
+						switch (sAction) {
+							case "RETURN_REJECT" :
+								result = result + " 같이 반품 요청하신 상품에 반품배송비 청구 여부를 확인해 주시기 바랍니다."
+								break;
+							case "EXCHANGE_REJECT" :
+								result = result + " 같이 교환 요청하신 상품에 교환배송비 청구 여부를 확인해 주시기 바랍니다."
+								break;
+							default :
+								break;
+						}
+					}
+				});
+
+				// for (var id of this._getOption("returnInsuranceProductOrderIds").split(',')) {
+				// 	if (id != "" && url.indexOf(id) > -1) {
+				// 		switch(sAction){
+				// 			case "RETURN_REJECT" :
+				// 				result = result + " 같이 반품 요청하신 상품에 반품배송비 청구 여부를 확인해 주시기 바랍니다."
+				// 				break;
+				// 			case "EXCHANGE_REJECT" :
+				// 				result = result + " 같이 교환 요청하신 상품에 교환배송비 청구 여부를 확인해 주시기 바랍니다."
+				// 				break;
+				// 			default :
+				// 				break;
+				// 		}
+				// 	}
+				// }
+			} else {
+				result = result+"가 실패되었습니다.";
+			}
+
+			alert(result);
+		}
+		location.reload();
+
+	},
+	denyInquiry : function(we, saleChannelType) {
+		if (saleChannelType == "BUNJANG") {
+			alert("번개장터 주문은 네이버페이 웹문의하기 이용이 불가합니다. 판매자에게 직접 연락하시어 문의해 주시기 바랍니다.");
+			return;
+		}
+		if (saleChannelType == "STYLEWINDOW") {
+			alert("스타일윈도우 주문은 네이버페이 웹문의하기 이용이 불가합니다. 판매자에게 직접 연락하시어 문의해 주시기 바랍니다.");
+			return;
+		}
+		if (saleChannelType == "NAVERCAFE") {
+			alert("네이버카페 주문은 네이버페이 웹문의하기 이용이 불가합니다. 판매자에게 직접 연락하시어 문의해 주시기 바랍니다.");
+			return;
+		}
+	},
+	openInquiryPopup : function(we, saleChannelType, merchantInquiryUrl) {
+		if (saleChannelType == "BUNJANG" || saleChannelType == "STYLEWINDOW" || saleChannelType == "NAVERCAFE") {
+			this.denyInquiry(we, saleChannelType);
+			return;
+		}
+
+		if (merchantInquiryUrl == null) {
+			return;
+		}
+		merchantInquiryUrl += "&fromPC=Y"
+		var orderId = this._getOption("orderId");
+		pug.pc.openPopup(merchantInquiryUrl,["width=520", "height=840, scrollbars=yes"],"shoppingInquiry" + orderId);
+	},
+	openMerchantInfoPopup : function(htEvent, sMerchantId, sServiceType) {
+		pug.pc.openPopup("/merchant/" + sMerchantId + "/popup" + (sServiceType != undefined ? ("?serviceType=" + sServiceType) : ""), ["width=520", "height=580"], "merchantInfo");
+	},
+	moveMobileMerchant : function (we, merchantInfoUrl) {
+		if (merchantInfoUrl == null) {
+			return;
+		}
+		location.href = merchantInfoUrl;
+		return;
+	},
+	preventDirectLink : function(we, saleChannelType) {
+		if (saleChannelType == "BUNJANG") {
+			alert("번개장터 주문은 해당 기능 사용이 불가능합니다.");
+			return;
+		}
+		if (saleChannelType == "NAVERCAFE") {
+			alert("네이버카페 주문은 해당 기능 사용이 불가능합니다.");
+			return;
+		}
+	},
+	repurchaseOpen: function(htEvent, productOrderId, absoluteUrl) {
+		if (absoluteUrl == null || absoluteUrl == undefined) {
+			absoluteUrl = "";
+		}
+
+		var url = absoluteUrl+  "/o/repurchaseAjax/validateProductOrderNo/" + productOrderId + this._getInflowChannelParam();
+		pug.net.requestAjax(url, {}, {
+			type: "jsonp",
+			method : "get",
+			onload : jindo.$Fn(function(absoluteUrl, htResult) {
+				if (htResult && htResult.bSuccess && htResult.htReturnValue) {
+					this.createRepurchaseLayer(htResult.htReturnValue.message, htResult.htReturnValue.type, productOrderId, htResult.htReturnValue);
+				}
+			}, this).bind(absoluteUrl)
+		});
+	},
+	repurchaseOpenByOrderNo: function(htEvent, orderNo, absoluteUrl) {
+		if (absoluteUrl == null || absoluteUrl == undefined) {
+			absoluteUrl = "";
+		}
+
+		var url = absoluteUrl+  "/o/repurchaseAjax/validateOrderNo/" + orderNo + this._getInflowChannelParam();
+		pug.net.requestAjax(url, {}, {
+			type: "jsonp",
+			method : "get",
+			onload : jindo.$Fn(function(absoluteUrl, htResult) {
+				if (htResult && htResult.bSuccess && htResult.htReturnValue) {
+					this.createRepurchaseByOrderNoLayer(htResult.htReturnValue.message, htResult.htReturnValue.type, orderNo, htResult.htReturnValue);
+				}
+			}, this).bind(absoluteUrl)
+		});
+	},
+    hideOrderListEasyBooking: function (htEvent, sOrderId) {
+
+        var confirmCheck = confirm("삭제된 내역은 복구할 수 없습니다. 정말로 삭제하시겠습니까?");
+
+        if (confirmCheck) {
+            var sUrl = "/o/orderStatus/" + sOrderId + "/delOrderList";
+            var htParameters = {};
+            htParameters["orderExposure"] = false;
+            var htOption = {
+                method: "post",
+                onload: $Fn(this._callbackHideOrderListEasyBooking, this).bind()
+            };
+            pug.net.requestAjax(sUrl, htParameters, htOption);
+        } else {
+            return;
+        }
+    },
+
+    _callbackHideOrderListEasyBooking: function (htResult) {
+        if (htResult.htReturnValue.bSuccess) {
+            alert("해당 내역이 고객님의 주문현황에서 삭제되었습니다.");
+			if (this._getOption("isMobile")) {
+				document.location.href = this._getOption("mobileFrontUrl");
+				return;
+			}
+			document.location.href = this._getOption("pcFrontUrl")+"/home?tabMenu=BOOKING";
+        } else if (htResult.htReturnValue.message) {
+            alert(htResult.htReturnValue.message);
+        }
+    },
+    hideOrderList: function (htEvent, sOrderId, sIsAvailableReview) {
+        var message = "함께 주문한 전체 상품의 결제내역이 삭제되어 복구할 수 없습니다.\n정말 삭제하시겠습니까?";
+		if (sIsAvailableReview && sIsAvailableReview == "true") {
+            message = "함께 주문한 전체 상품의 결제내역이 삭제되어 복구할 수 없으며,\n삭제 이후 상품에 대한 리뷰작성이 불가능합니다.\n정말 삭제하시겠습니까?";
+		}
+
+        var confirmCheck = confirm(message);
+
+        if (confirmCheck) {
+            var sUrl = "/o/orderStatus/" + sOrderId + "/delOrderList";
+            var htParameters = {};
+            htParameters["orderExposure"] = false;
+            var htOption = {
+                method: "post",
+                onload: $Fn(this._callbackHideOrderList, this).bind()
+            };
+            pug.net.requestAjax(sUrl, htParameters, htOption);
+        } else {
+            return;
+        }
+    },
+    _callbackHideOrderList: function (htResult) {
+        if (htResult.htReturnValue.bSuccess) {
+            alert("해당 내역이 고객님의 주문현황에서 삭제되었습니다.");
+            if (this._getOption("isMobile")) {
+				document.location.href = "/o/home";
+				return;
+			}
+            document.location.href = "/home";
+        } else if (htResult.htReturnValue.message) {
+            alert(htResult.htReturnValue.message);
+        }
+    },
+	openDeliveryDelayLayer : function (htEvent, productOrderId) {
+		$Element($$.getSingle("._deliveryDelayLayer" + productOrderId)).show();
+	},
+	hideDeliveryDelayLayer : function (htEvent, productOrderId) {
+		$Element($$.getSingle("._deliveryDelayLayer" + productOrderId)).hide();
+	},
+	createRepurchaseLayer: function(message, type, productOrderId, obj) {
+		// 딤드 처리
+		var dimObj = $Element($$.getSingle("._repurchase"));
+		dimObj.addClass("dimmed");
+
+		// 레이어 노출
+		var rebuyObj =  $Element($$.getSingle("._repurchaseDtl"));
+		rebuyObj.addClass("ly_bx");
+        rebuyObj.addClass("ly_buy");
+        rebuyObj._element.style.postion = 'absolute';
+        rebuyObj._element.style.top = (this._getScrollTop() + (window.innerHeight - rebuyObj.height()) / 3) + 'px';
+		var html ="";
+		rebuyObj.removeClass("v2"); // v2 클래스 제거
+		if (type =="purchasable") {
+			html += '<strong class="ly_title">기존상품 구매가능</strong>';
+			if (message == "VPP_ADULT_ONLY") {
+				html += '<p class="ly_text">해당 상품은 상품페이지에서<br>성인인증 진행 후<br>구매하실 수 있습니다.</p>';
+                html += '<div class="btn_area">';
+                html += '<a href="' + obj.productUrl + '" class="npay_common_button type_green size_small" target="_blank">구매하기</a>';
+                html += '</div>';
+			} else if (message == "VPP_CULTURE_BENEFIT") {
+				html += '<p class="ly_text">해당 상품은 상품페이지에서<br>구매하실 수 있습니다.</p>';
+                html += '<div class="btn_area">';
+				html += '<a href="' + obj.productUrl + '" class="npay_common_button type_green size_small" target="_blank">구매하기</a>';
+                html += '</div>';
+			} else if (message == "VPP_HOPE_DELIVERY_DATE") {
+				html += '<div class="btn_area">';
+				html += '<p class="ly_text">옵션/가격/배송희망일 확인 후<br>구매가능 합니다.</p>';
+				html += '<a href="#" class="N=a:odd.cart npay_common_button type_green size_small _click(checkout.mobile.order.order_detail.purchaseFromLayer(' + productOrderId + ',ADDCART)) _stopDefault">장바구니</a> ';
+				html += '<a href="' + obj.productUrl + '" class="npay_common_button type_green size_small" target="_blank">상품상세</a>';
+				html += '</div>';
+			} else {
+				if (message == "VPP_PURCHASABLE") {
+					html += '<p class="ly_text">상품수량을 변경하시려면<br>장바구니 버튼을 눌러주세요.</p>';
+					html += '<div class="btn_area">';
+					if (obj.isBranch) {
+						html += '<a href="#" class="N=a:odd.cart npay_common_button type_green size_small _click(checkout.mobile.order.order_detail.purchaseFromLayer(' + productOrderId + ',ADDCART)) type_large _stopDefault">장바구니</a> ';
+					} else {
+						html += '<a href="#" class="N=a:odd.cart npay_common_button type_green size_small _click(checkout.mobile.order.order_detail.purchaseFromLayer(' + productOrderId + ',ADDCART)) _stopDefault">장바구니</a> ';
+						html += '<a href="#" class="N=a:odd.order npay_common_button type_green size_small _click(checkout.mobile.order.order_detail.purchaseFromLayer(' + productOrderId + ',PURCHASE)) _stopDefault">구매하기</a>';
+					}
+					html += '</div>';
+
+				} else if (message == "VPP_OPTION") {
+					html += '<p class="ly_text">옵션 및 가격 선택 후<br>구매가능 합니다.</p>';
+					html += '<div class="btn_area">';
+					if (obj.isBranch) {
+						html += '<a href="' + obj.productUrl + '" class="a:odd.cart npay_common_button type_green size_small type_large" target="_blank">상품상세</a><!--N=a:odd.rebuycart--> ';
+					}else {
+						html += '<a href="#" class="N=a:odd.cart npay_common_button type_green size_small _click(checkout.mobile.order.order_detail.purchaseFromLayer(' + productOrderId + ',ADDCART)) _stopDefault">장바구니</a> ';
+						html += '<a href="#" class="N=a:odd.order npay_common_button type_green size_small _click(checkout.mobile.order.order_detail.purchaseFromLayer(' + productOrderId + ',PURCHASE)) _stopDefault">구매하기</a>';
+					}
+					html += '</div>';
+				}
+
+			}
+		} else if (type == "unavailable") {
+			// 구매불가
+			if (message == "VPU_C1") {
+				html += '<strong class="ly_title icon_wrong">해당 가맹점 상품은<br>구매하실 수 없습니다.</strong>';
+			} else if (message == "VPU_UNAVAILABLE") {
+				html += '<strong class="ly_title icon_wrong">구매불가</strong><p class="ly_text">현재 해당 상품은 재구매가 불가능합니다.</p>';
+			} else if (message == "PROD_BRANCH_CHANGED") {
+				html += '<strong class="ly_title">배송지점 확인 후 구매가능</strong><p class="ly_text">주문 시 배송받은 지점과<br> 현재 설정된 지점이 다릅니다.<br> 상품상세에서 재확인해주세요.</p>';
+				html += '<div class="btn_area"><a href="' + obj.productUrl + '" class="a:odd.cart npay_common_button type_green size_small type_large" target="_blank">상품상세</a></div>';
+			} else if (message == "PROD_NOT_ON_SALE") {
+				html += '<strong class="ly_title icon_wrong">구매불가</strong><p class="ly_text">현재 해당 상품은 재구매가 불가능합니다.</p>';
+			} else if (message == "PARTIAL_OUT_OF_STOCK") {
+				html += '<strong class="ly_title">구매불가</strong><p class="ly_text">옵션 상품이 판매중지/품절되어 재구매가<br>불가능합니다. 상품 상세에서<br>다른 옵션 상품을 확인할 수 있어요.</p>';
+				html += '<div class="btn_area"><a href="' + obj.productUrl + '" class="a:odd.cart npay_common_button type_green size_small type_large" target="_blank">상품상세</a></div>';
+			} else if (message == "MAINTENANCE") {
+				html += '<strong class="ly_title icon_wrong">구매불가</strong><p class="ly_text">네이버페이 시스템 점검으로 서비스 이용이 불가합니다.<br>점검 시간 이후 다시 이용해 주세요.</p>';
+			}
+		} else {
+			// c1
+			html += '<strong class="ly_title">기존상품 구매가능</strong>';
+			html += '<p class="ly_text">네이버페이 가맹점 상품은<br>상품페이지로 바로 이동합니다.</p>';
+            html += '<div class="btn_area">';
+			html += '<a href="' + obj.productUrl +'" class="npay_common_button type_green size_small" target="_blank">구매하기</a>';
+			html += '</div>';
+		}
+		html += '<button type="button" class="btn_ly_close _click(checkout.mobile.order.order_detail.closeRepurchaseLayer()) _stopDefault"><span class="blind">팝업닫기</span></button>';
+		rebuyObj.html(html);
+	},
+	createRepurchaseByOrderNoLayer: function(message, type, orderNo) {
+		// 딤드 처리
+		var dimObj = $Element($$.getSingle("._repurchase"));
+		dimObj.addClass("dimmed");
+
+		// 레이어 노출
+		var rebuyObj =  $Element($$.getSingle("._repurchaseDtl"));
+        rebuyObj.addClass("ly_bx");
+        rebuyObj.addClass("ly_buy");
+        rebuyObj._element.style.postion = 'absolute';
+        rebuyObj._element.style.top = (this._getScrollTop() + (window.innerHeight - rebuyObj.height()) / 3) + 'px';
+		var html ="";
+		rebuyObj.removeClass("v2"); // v2 클래스 제거
+		if (type =="purchasable") {
+			html += '<strong class="ly_title">기존상품 구매가능</strong>';
+			if (message == "VOP_CHECK") {
+				html += '<p class="ly_text">전체상품의 옵션 및 가격<br>	확인 후 구매가능 합니다.</p>';
+			} else if (message == "VOP_PURCHASABLE") {
+				html += '<p class="ly_text">전체상품이 구매가능 합니다.</p>';
+			}
+            html += '<div class="btn_area">';
+			html += '<a href="#" class="N=a:odd.rebuycart npay_common_button type_green size_small _click(checkout.mobile.order.order_detail.addCartFromLayerByOrderNo('+orderNo+'))  _stopDefault">장바구니</a> ';
+            html += '</div>';
+		} else {
+			// 구매불가
+			if (message == "VOU_CULTURE_BENEFIT") {
+				html += '<strong class="ly_title icon_wrong">전체상품 일괄 재구매 불가</strong><p>상품별로 재구매를 진행해 주세요.</p>';
+			} else if (message == "BRANCH_CHANGED") {
+				html += '<strong class="ly_title icon_wrong">구매 불가</strong>';
+				html += '<p>주문 시 배송받은 지점과<br>현재 설정된 지점이 달라<br>전체 재구매가 불가합니다.</p>';
+			} else if (message == "NOT_ON_SALE") {
+				html += '<strong class="ly_title icon_wrong">구매불가</strong>';
+				html += '<p class="ly_text">현재 해당 상품은 재구매가 불가능합니다.</p>';
+			} else if (message == "ORDER_PARTIAL_OUT_OF_STOCK") {
+				html += '<strong class="ly_title icon_wrong">구매불가</strong>'
+				html += '<p class="ly_text">옵션 상품이 판매중지/품절되어 재구매가<br>불가능합니다. 상품 상세에서<br>다른 옵션 상품을 확인할 수 있어요.</p>';
+			} else if (message == "MAINTENANCE") {
+				html += '<strong class="ly_title icon_wrong">구매불가</strong>'
+				html += '<p class="ly_text">네이버페이 시스템 점검으로 서비스 이용이 불가합니다.<br>점검 시간 이후 다시 이용해 주세요.</p>';
+			} else {
+				html += '<strong class="ly_title icon_wrong">구매불가</strong>';
+				html += '<p class="ly_text">현재 해당 상품은 재구매가 불가능합니다.</p>';
+			}
+		}
+        html += '<button type="button" class="btn_ly_close _click(checkout.mobile.order.order_detail.closeRepurchaseLayer()) _stopDefault"><span class="blind">팝업닫기</span></button>';
+		rebuyObj.html(html);
+	},
+	closeRepurchaseLayer : function(htEvent) {
+		// 딤드 해제
+		var dimObj = $Element($$.getSingle("._repurchase"));
+		dimObj.removeClass("dimmed");
+
+		// 레이어 삭제
+		var rebuyObj =  $Element($$.getSingle("._repurchaseDtl"));
+		rebuyObj.removeClass("ly_buy");
+		rebuyObj.html("");
+	},
+	addCartFromLayerByOrderNo: function(htEvent, orderNo, absoluteUrl) {
+		if (absoluteUrl == null || absoluteUrl == undefined) {
+			absoluteUrl = "";
+		}
+		var url = "";
+		url = absoluteUrl+  "/o/repurchaseAjax/addCartOrderNo/" + orderNo + this._getInflowChannelParam();
+		pug.net.requestAjax(url, {}, {
+			type: "jsonp",
+			method : "get",
+			onload : jindo.$Fn(function(absoluteUrl, htResult) {
+				if (htResult && htResult.bSuccess && htResult.htReturnValue) {
+					this.addCartMethodSelection(htResult);
+				} else if (htResult && htResult.bSuccess == false) {
+					this.closeRepurchaseLayer();
+				}
+			}, this).bind(absoluteUrl)
+		});
+	},
+	purchaseFromLayer : function(htEvent, productOrderId, selectLayer, absoluteUrl) {
+		if (absoluteUrl == null || absoluteUrl == undefined) {
+			absoluteUrl = "";
+		}
+		var url = "";
+		if (selectLayer == "PURCHASE") {
+			url = absoluteUrl+  "/o/repurchaseAjax/purchaseProductOrderNo/" + productOrderId + this._getInflowChannelParam();
+		} else {
+			url = absoluteUrl+  "/o/repurchaseAjax/addCartProductOrderNo/" + productOrderId + this._getInflowChannelParam();
+		}
+		pug.net.requestAjax(url, {}, {
+			type: "jsonp",
+			method : "get",
+			onload : jindo.$Fn(function(absoluteUrl, htResult) {
+				if (htResult && htResult.bSuccess && htResult.htReturnValue) {
+					if (selectLayer == "PURCHASE") {
+						this.purchaseMethodSelection(htResult);
+					} else {
+						this.addCartMethodSelection(htResult);
+					}
+				}
+			}, this).bind(absoluteUrl)
+		});
+	},
+	purchaseMethodSelection : function(info) {
+		var htUrls = this._getOption("urls");
+		var url = htUrls["mobile.user.front.host"];
+
+		var infoData = info.htReturnValue;
+		var orderSheetUrl = "";
+		var inflowChannel = this._getOption("inflowChannel");
+		var repurchaseInflowPath = (inflowChannel != undefined && inflowChannel == "naveri") ? "retei" : "rete";
+		if (infoData.orderSnapshotKey == null || infoData.orderSnapshotKey == undefined) {
+			orderSheetUrl += "http://" + window.location.host + "/o/products/" + infoData.merchantNo + "/" + infoData.productNo + "/purchase?from=" + window.location + "&tr=" + repurchaseInflowPath;
+			if (infoData.type == "popup") {
+				window.location.href = orderSheetUrl;
+				return;
+			} else {
+				return;
+			}
+		}
+
+        this._generateAlert(infoData.alertInfoMap);
+
+		orderSheetUrl = "https://" + window.location.host;
+		if (window.location.host.indexOf("m.pay.naver.com") >= 0) {
+			orderSheetUrl += "/o";
+		}
+		orderSheetUrl += "/orderSheet/" + infoData.orderSnapshotKey + "/integrationCart?backUrl=" + encodeURIComponent(location.href);
+		location.href = orderSheetUrl;
+	},
+	goPayLaterHome : function() {
+		var htUrls = this._getOption("urls");
+		if (!this._getOption("isMobile")) {
+			pug.pc.openPopup(htUrls["paylater.home.url"],["width=600", "height=750", "scrollbars=yes"]);
+			return;
+		}
+		location.href = htUrls["paylater.home.url"];
+		return;
+	},
+	addCartMethodSelection: function(info) {
+		var infoData = info.htReturnValue;
+		var orderSheetUrl = "http://" + window.location.host;
+		var inflowChannel = this._getOption("inflowChannel");
+		var repurchaseInflowPath = (inflowChannel != undefined && inflowChannel == "naveri") ? "retei" : "rete";
+		if (infoData.type == "popup") {
+			orderSheetUrl += "/o/products/"+ infoData.merchantNo+"/"+ infoData.productNo+"/addCart"+"?tr="+repurchaseInflowPath+"&from="+encodeURIComponent(location.href);
+			window.location.href = orderSheetUrl;
+			return;
+		}
+		if (infoData.numberOfOriginalOrderedProduct != infoData.numberOfRepurchasableProduct) {
+			alert("기존상품 구매조건과 다른 상품정보가 있어 " +infoData.numberOfOriginalOrderedProduct +"건 중에 " +  infoData.numberOfRepurchasableProduct+ "건이 장바구니에 담깁니다.");
+		}
+
+		var htUrls = this._getOption("urls");
+		if (infoData.branchCartType != undefined) {
+			location.href = htUrls["mobile.shopping.cart.url"] + "/mart?cartType=" + infoData.branchCartType;
+			return;
+		}
+		location.href = htUrls["mobile.shopping.cart.url"];
+	},
+	showLayerDeliveryFee : function(htEvent) {
+		this._getElement("deliveryFeeLayer").show();
+	},
+	hideLayerDeliveryFee : function(htEvent) {
+		this._getElement("deliveryFeeLayer").hide();
+	},
+	cancelEasyBooking : function(htEvent, sProductOrderNo){
+		var confirmCheck = confirm("예약 취소는 네이버 예약에서 하실 수 있습니다.\n네이버 예약 페이지로 이동 하시겠습니까?");
+		if(confirmCheck) {
+			location.href = this._htInstance["bookingCommandHeadUrl"] + sProductOrderNo + "/detail";
+		}
+	},
+	showLayerEasyPayMileage : function(htEvent) {
+		this._getElement("easyPayMileageLayer").show();
+		this._getElement("easyPayMileageLayer").css("top", (document.body.scrollTop + ((window.innerHeight - this._getElement("easyPayMileageLayer").height()) / 2)) + "px");
+
+		this._getElement("layerDimmed").show();
+	},
+	hideLayerEasyPayMileage : function(we) {
+		this._getElement("easyPayMileageLayer").hide();
+		this._getElement("layerDimmed").hide();
+	},
+	toggleBenefit : function(htEvent) {
+		var wel = $Element(this._getElement("root").query("._toggleBenefit"));
+		if (wel.hasClass("on")) {
+			wel.removeClass("on");
+		} else {
+			wel.addClass("on");
+		}
+	},
+
+	openTalkTalk : function(htEvent, sOrderId, sMerchantNo, sProductOrderId) {
+		var _wfTalkCallback
+		if (this._getOption("isMobile")) {
+			_wfTalkCallback = $Fn(this._talkCallback, this).bind();
+		} else {
+			_wfTalkCallback = $Fn(this._pcTalkCallback, this).bind();
+		}
+		pug.net.requestAjax("/o/orderStatus/" + sOrderId + "/talk/" + sMerchantNo + "/" +sProductOrderId,
+			{},
+			{
+				method : "get",
+				onload : _wfTalkCallback
+			});
+	},
+	openExtentionDetailView : function(htEvent, sProductOrderNo){
+		location.href = "/o/purchaseDecisionExtension/" + this._getOption("orderId") + "/" + sProductOrderNo + "/info";
+	},
+	_talkCallback : function(htResult) {
+		if (htResult != null && htResult.bSuccess == true && htResult.htReturnValue != undefined && htResult.htReturnValue.accountId != undefined) {
+			var htUrls = this._getOption("urls");
+			var sPageUrl = "http://" + htUrls["biztalk.front.host"] + "/ct/" + htResult.htReturnValue.accountId+"?frm=mpayoder#nafullscreen";
+			location.href= sPageUrl;
+		} else {
+			if (htResult != null && htResult.htReturnValue != undefined && htResult.htReturnValue.firstResultMessage != undefined) {
+				alert(htResult.htReturnValue.firstResultMessage.message);
+			} else {
+				alert("알 수 없는 오류가 발생하였습니다. 잠시 후 다시 시도해 주세요.");
+			}
+		}
+	},
+	_pcTalkCallback : function(htResult) {
+		if (htResult && htResult.bSuccess && htResult.htReturnValue && htResult.htReturnValue.accountId) {
+			var htUrls = this._getOption("urls");
+			var sPageUrl = "http://" + htUrls["biztalk.front.host"] + "/ct/" + htResult.htReturnValue.accountId + "?frm=ppayoder";
+
+			var oTalkPopup = window.open(sPageUrl, "talkPopup", "width=510, height=765, resizable=yes");
+			if (!oTalkPopup) {
+				alert("팝업이 차단되었습니다. 팝업 설정을 허용하여 주십시오.");
+			}
+		} else {
+			if (!htResult && !htResult.htReturnValue && !htResult.htReturnValue.firstResultMessage) {
+				alert(htResult.htReturnValue.firstResultMessage.message);
+			} else {
+				alert("알 수 없는 오류가 발생하였습니다. 잠시 후 다시 시도해 주세요.");
+			}
+		}
+	},
+	moveDeliveryAddressChange : function(htEvent) {
+		if (this._getOption("hasArrivalGuaranteeProductOrder")) {
+			this.showDimmedLayer(this._getElement('deliveryChangeProhibitGuideLayer'));
+		} else {
+			var locate = encodeURIComponent(location.href);
+			location.href = "/o/deliveryAddress/" +  this._getOption("orderId") + "?_entryPoint=orderStatus&_entryUrl="+locate;
+		}
+	},
+	showDimmedLayer : function (elLayer) {
+		elLayer.show();
+		elLayer.css("top", (this._getScrollTop() + (window.innerHeight - elLayer.height()) / 2) + "px");
+		this._getElement("layerDimmed").show();
+		this.lockBodyScroll();
+	},
+	hideDimmedLayer : function (we, layerClass) {
+		var elHideLayer = this._getElement(layerClass);
+		if (elHideLayer) {
+			elHideLayer.hide();
+			this._getElement("layerDimmed").hide();
+			this.releaseBodyScroll();
+		}
+	},
+	lockBodyScroll : function() {
+		var nScrollTop = this._getScrollTop();
+		document.body.style.position = "fixed";
+		document.body.style.width = "100%";
+		document.body.style.top = "-" + nScrollTop + "px";
+	},
+	releaseBodyScroll : function() {
+		var nScrollTop = document.body.style.top;
+		document.body.style.position = "";
+		document.body.style.width = "";
+		document.body.style.top = "";
+		window.scrollTo(0, parseInt(nScrollTop || '0') * -1);
+	},
+	_getScrollTop : function() {
+		return document.body.scrollTop || document.documentElement.scrollTop;
+	},
+	openDeliveryAddressChange : function(htEvent) {
+		var url = "/o/deliveryAddress/" +  this._getOption("orderId") + "?_entryPoint=close";
+		pug.pc.openPopup(url,["width=520", "height=950", "scrollbars=yes"]);
+	},
+	_getInflowChannelParam : function() {
+		var inflowChannel = this._getOption("inflowChannel");
+		return (inflowChannel != undefined && inflowChannel != "") ? ("?inflowChannel=" + inflowChannel) : "";
+	},
+	_initPurchaseDecisionGuideLayer: function () {
+		if (!this._isClosedPurchaseDecisionGuideLayer()) {
+			this._showPurchaseDecisionGuideLayer();
+		}
+	},
+	_isClosedPurchaseDecisionGuideLayer: function () {
+		var isChecked = jindo.$Cookie().get(this._htInstance["purchaseDecisionGuideLayerCookie"]);
+		return isChecked && isChecked == "true";
+	},
+	_showPurchaseDecisionGuideLayer: function () {
+		$ElementList(this._getElement("root").queryAll("._purchaseDecisionGuideLayer")).show();
+	},
+	hidePurchaseDecisionGuideLayer: function (htEvent) {
+		$ElementList(this._getElement("root").queryAll("._purchaseDecisionGuideLayer")).hide();
+		this._setPurchaseDecisionGuideLayerCookieForOneDay()
+	},
+	_setPurchaseDecisionGuideLayerCookieForOneDay: function () {
+		jindo.$Cookie().set(this._htInstance["purchaseDecisionGuideLayerCookie"], "true", 1, "pay.naver.com");
+	},
+	_initReviewWriteGuideLayer: function () {
+		if (!this._isClosedReviewWriteGuideLayer()) {
+			this._showReviewWriteGuideLayer();
+		}
+	},
+	_isClosedReviewWriteGuideLayer: function () {
+		var isChecked = jindo.$Cookie().get(this._htInstance["reviewWriteGuideLayerCookie"]);
+		return isChecked && isChecked == "true";
+	},
+	_showReviewWriteGuideLayer: function () {
+		$ElementList(this._getElement("root").queryAll("._reviewWriteGuideLayer")).show();
+	},
+	hideReviewWriteGuideLayer: function (htEvent) {
+		$ElementList(this._getElement("root").queryAll("._reviewWriteGuideLayer")).hide();
+		this._setReviewWriteGuideLayerCookieForOneDay()
+	},
+	_setReviewWriteGuideLayerCookieForOneDay: function () {
+		jindo.$Cookie().set(this._htInstance["reviewWriteGuideLayerCookie"], "true", 1, "pay.naver.com");
+	},
+    showLayerCardMileage : function(htEvent) {
+        var welCardMileageLayer = this._getElement("cardMileageLayer");
+        welCardMileageLayer.show();
+        welCardMileageLayer.css("top", (this._getScrollTop() + ((window.innerHeight - welCardMileageLayer.height()) / 2)) + "px");
+
+        this._getElement("layerDimmed").show();
+
+        pug.mobile.loadLazyImage(welCardMileageLayer);
+    },
+    hideLayerCardMileage : function(we) {
+        this._getElement("cardMileageLayer").hide();
+        this._getElement("layerDimmed").hide();
+    },
+	showLayerReviewMileage : function(htEvent) {
+		var welReviewMileageLayer = this._getElement("reviewMileageLayer");
+		welReviewMileageLayer.show();
+		welReviewMileageLayer.css("top", (this._getScrollTop() + ((window.innerHeight - welReviewMileageLayer.height()) / 2)) + "px");
+
+		this._getElement("layerDimmed").show();
+
+		pug.mobile.loadLazyImage(welReviewMileageLayer);
+	},
+	hideLayerReviewMileage : function(we) {
+		this._getElement("reviewMileageLayer").hide();
+		this._getElement("layerDimmed").hide();
+	},
+	showLayerCancelReason : function(htEvent) {
+		var welCancelReasonLayer = this._getElement("cancelReasonLayer");
+		welCancelReasonLayer.show();
+		welCancelReasonLayer.css("top", (this._getScrollTop() + ((window.innerHeight - welCancelReasonLayer.height()) / 2)) + "px");
+
+		this._getElement("layerDimmed").show();
+
+		pug.mobile.loadLazyImage(welCancelReasonLayer);
+	},
+	hideLayerCancelReason : function(we) {
+		this._getElement("cancelReasonLayer").hide();
+		this._getElement("layerDimmed").hide();
+	},
+	showLayerDepositHelp : function(htEvent, name) {
+		var layer = 'depositHelpCoolBagLayer';
+		if (name === 'SINGLE_USE_CUP') {
+			layer = 'depositHelpSingleUseCupLayer';
+		} else if (name === 'REUSABLE_CUP') {
+			layer = 'depositHelpReusableCupLayer';
+		}
+		var welDepositHelpLayer = this._getElement(layer);
+		welDepositHelpLayer.show();
+	},
+	showRefundLayerDepositHelp : function(htEvent, name) {
+		var layer = 'depositHelpCoolBagRefundLayer';
+
+		if (name === 'SINGLE_USE_CUP') {
+			layer = 'depositHelpSingleUseCupRefundLayer';
+		} else if (name === 'REUSABLE_CUP') {
+			layer = 'depositHelpReusableCupRefundLayer';
+		}
+		var welDepositHelpLayer = this._getElement(layer);
+		welDepositHelpLayer.show();
+	},
+	hideLayerDepositHelp : function(htEvent, name) {
+		var layer = 'depositHelpCoolBagLayer';
+		if (name === 'SINGLE_USE_CUP') {
+			layer = 'depositHelpSingleUseCupLayer';
+		} else if (name === 'REUSABLE_CUP') {
+			layer = 'depositHelpReusableCupLayer';
+		}
+		this._getElement(layer).hide();
+	},
+	hideRefundLayerDepositHelp : function(htEvent, name) {
+		var layer = 'depositHelpCoolBagRefundLayer';
+
+		if (name === 'SINGLE_USE_CUP') {
+			layer = 'depositHelpSingleUseCupRefundLayer';
+		} else if (name === 'REUSABLE_CUP') {
+			layer = 'depositHelpReusableCupRefundLayer';
+		}
+		this._getElement(layer).hide();
+	},
+	showLayerPurchaseMileage : function(htEvent) {
+		var welReviewMileageLayer = this._getElement("purchaseMileageLayer");
+		welReviewMileageLayer.show();
+		welReviewMileageLayer.css("top", (this._getScrollTop() + ((window.innerHeight - welReviewMileageLayer.height()) / 2)) + "px");
+
+		this._getElement("layerDimmed").show();
+
+		pug.mobile.loadLazyImage(welReviewMileageLayer);
+	},
+	hideLayerPurchaseMileage : function(we) {
+		this._getElement("purchaseMileageLayer").hide();
+		this._getElement("layerDimmed").hide();
+	},
+	showLayerMerchantTelNo : function (htEvent, merchantTelNo) {
+		var elMerchantTelNoLayer = this._getElement("merchantTelNoLayer");
+		// 기존에 layer가 보여지고있다면 가리고, 번호를 바꾼뒤 마우스 포인트 위치에 다시 노출
+		if (elMerchantTelNoLayer.visible()) {
+			elMerchantTelNoLayer.hide();
+		}
+		document.getElementById("merchant_tel_no_text").innerText = merchantTelNo.toString();
+
+		elMerchantTelNoLayer.show();
+		elMerchantTelNoLayer.css("top",(this._getScrollTop() + ((window.innerHeight - elMerchantTelNoLayer.height()) / 2)) + "px");
+
+		this._getElement("layerDimmed").show();
+	},
+	hideLayerMerchantTelNo : function (htEvent) {
+		this._getElement("merchantTelNoLayer").hide();
+		this._getElement("layerDimmed").hide();
+	},
+	showHopeDeliveryLayer : function (htEvent, productOrderId) {
+		var hopeDeliveryLayer = this._getElement("hopeDeliveryLayer");
+		hopeDeliveryLayer.queryAll('.item').forEach(function(el) {
+			el.hide();
+		});
+		hopeDeliveryLayer.query('.num_'+productOrderId).show();
+		hopeDeliveryLayer.show();
+		hopeDeliveryLayer.css("top", (this._getScrollTop() + ((window.innerHeight - hopeDeliveryLayer.height()) / 2)) + "px");
+
+		this._getElement("layerDimmed").show();
+
+		pug.mobile.loadLazyImage(hopeDeliveryLayer);
+	},
+	hideHopeDeliveryLayer : function () {
+		this._getElement("hopeDeliveryLayer").hide();
+		this._getElement("layerDimmed").hide();
+	},
+    customerCenterTelNoDeclarationAlert : function(we) {
+		alert("고객센터 전화번호가\n다른 사람의 번호로 신고되어 확인 중입니다.\n문의하기를 이용해 주세요!");
+        return;
+    },
+	_getScrollTop : function() {
+		return document.body.scrollTop || document.documentElement.scrollTop;
+	},
+    _generateAlert : function(alertInfoMap) {
+        if (alertInfoMap == null || alertInfoMap.length < 1) {
+            return null;
+        }
+
+        var alertReasonType = alertInfoMap.alertReasonType ? alertInfoMap.alertReasonType : "NONE";
+        if (alertReasonType === "NONE") {
+        	return true;
+		}
+
+        var alertMessage = alertInfoMap.alertMessage ? alertInfoMap.alertMessage : "";
+        if (alertMessage != null) {
+            alert(alertMessage);
+        }
+
+        return true;
+	},
+	_makeParameters : function (params) {
+		var paramList = [];
+		for (var key in params) {
+			paramList.push(key + '=' + encodeURIComponent(params[key]));
+		}
+		return paramList.join('&');
+	},
+	modifyHopeDelivery : function (e, productOrderId, productId, deliveryFeeText) {
+		var htUrls = this._getOption("urls");
+
+		var url = $Template(htUrls["hope.delivery.order.popup.mobile.url"]).process({
+			"productOrderId" : productOrderId,
+			"productId" : productId
+		});
+		var params = {
+			feePayMethod: deliveryFeeText == '착불' ? 'AFTER_PAY' : 'PRE_PAY',
+			region: pug.utility.trim($Element('hope_' + productOrderId).attr('data-hope-region')),
+			deliveryDate: $Element('hope_' + productOrderId).attr('data-hope-ymdt')
+		}
+		if (!this._getOption("isMobile")) {
+			pug.pc.openPopup(url + "?" + this._makeParameters(params),["width=600", "height=750", "scrollbars=yes"]);
+			return;
+		}
+		window.open(url + "?" + this._makeParameters(params), "hopeDeliveryModifyPopup");
+	},
+    moveVirtualBankEdit : function (){
+        var htUrls = this._getOption("urls");
+        var orderId = this._getOption("orderId");
+        location.href = "/o/orderStatus/" + orderId + "/pay/edit";
+    },
+    showPredictionStatusLayer : function(htEvent, productOrderNo, payYmdt){
+        var htPredictionMap = this._getOption("deliveryPredictions");
+        var htViewPredictionList = htPredictionMap[productOrderNo];
+
+        var welPredictionBest = this._getElement("predictionBest");
+        var welPredictionList = this._getElement("predictionList");
+        welPredictionBest.empty();
+        welPredictionList.empty();
+
+        $A(htViewPredictionList).forEach($Fn(function (viewPrediction) {
+            var sPredictElement = "";
+            if (!viewPrediction.visible) {
+                $A.Continue();
+            }
+            var dPredictionDate = $Date(viewPrediction.predictionDate);
+            var sViewDate = (dPredictionDate.month() + 1) + "/" + dPredictionDate.date() + "(" + this._htInstance["weekday"][dPredictionDate.day()] + ")";
+            var sViewValue = viewPrediction.prediction + "%";
+
+            if (viewPrediction.best) {
+                sPredictElement += "<li class=\"selected\">";
+                var sBestDate = sViewDate;
+                var sBestValue = sViewValue;
+                welPredictionBest.text(sBestDate + " 도착 확률 " + sBestValue);
+            } else {
+                sPredictElement += "<li>";
+            }
+            sPredictElement += "<span class=\"date\">" + sViewDate + "까지 도착 확률</span>";
+            sPredictElement += "<span class=\"probability\">" + sViewValue + "</span></li>";
+
+            welPredictionList.append($Element(sPredictElement));
+        }, this).bind());
+
+        var welPredictStatusLayer = this._getElement("predictionStatusLayer");
+        welPredictStatusLayer.show();
+        welPredictStatusLayer.css("top", (this._getScrollTop() + ((window.innerHeight - welPredictStatusLayer.height()) / 2)) + "px");
+        this._getElement("layerDimmed").show();
+    },
+    hidePredictionStatusLayer : function(){
+        this._getElement("predictionStatusLayer").hide();
+        this._getElement("layerDimmed").hide();
+    },
+	_getScrollTop : function() {
+		return document.body.scrollTop || document.documentElement.scrollTop;
+	},
+	_confirmSetChargedPointSubPayment : function (htEvent) {
+		var sUrl = "/o/purchaseDecision/chargedPoint";
+		var fSuccessCallback = jindo.$Fn(this._onSuccessChargedPointAsSubPayment, this).bind(htEvent);
+
+		checkout.mobile.order.requestAjax(sUrl, "post", {}, fSuccessCallback);
+	},
+	_showChargedPointDialog: function (htEvent) {
+		this._getElement("charged_point_popup").show();
+	},
+	_hideChargedPointDialog: function (htEvent) {
+		this._getElement("charged_point_popup").hide();
+	},
+	_onSuccessChargedPointAsSubPayment: function (htEvent, htParameters, htResult) {
+		this._getElement("charged_point_popup").hide();
+
+		var chargedPointLayer = this._getElement("charged_point_toast");
+		chargedPointLayer.show();
+
+		var chargedPointToast = document.getElementById("charged_point_toast");
+		chargedPointToast.className = "toast show";
+
+		if (htResult.bSuccess) {
+			setTimeout(function(){ chargedPointToast.className = chargedPointToast.className.replace("show", ""); }, 1000);
+			setTimeout(function(){ chargedPointToast.className = "toast hide"; }, 2000);
+			setTimeout(function(){ chargedPointLayer.hide(); }, 2500);
+		}
+	},
+	showSubscriptionDiscountLayer: function() {
+		this._getElement('subscriptionDiscountLayer').show();
+	},
+	hideSubscriptionDiscountLayer: function() {
+		this._getElement('subscriptionDiscountLayer').hide();
+	},
+	moveToSubscriptionSetting: function () {
+		var htUrls = this._getOption("urls");
+		if (this._getOption("isMobile")) {
+			var url = htUrls["shopping.my.subscription.detail.mobile.url"];
+			url = url.replace("{deliveryId}", this._getOption("deliveryId")).replace("{scheduleId}", this._getOption("scheduleId"));
+			location.href = url;
+		} else {
+			var url = htUrls["shopping.my.subscription.detail.pc.url"];
+			url = url.replace("{deliveryId}", this._getOption("deliveryId")).replace("{scheduleId}", this._getOption("scheduleId"));
+			pug.pc.openPopup(url,["width=600", "height=750", "scrollbars=yes"]);
+		}
+	},
+	moveCartPage : function(htEvent, branchCartType) {
+		var htUrls = this._getOption("urls");
+		if (branchCartType != undefined && branchCartType != "") {
+			location.href = htUrls["mobile.shopping.cart.url"] + "/mart?cartType=" + branchCartType;
+			return;
+		}
+		location.href = htUrls["mobile.shopping.cart.url"];
+	},
+	toggleTradeAccountDetailLayer: function (htEvent, orderId) {
+		if(orderId == undefined || orderId == "" || this._getElement("root").query("._tradeAccountDetailLayer") == undefined){
+			return;
+		}
+		var elTradeAccountDetailLayer= $Element(this._getElement("root").query("._tradeAccountDetailLayer"));
+		var elSystemTradeAccount = $Element(this._getElement("root").query("._systemTradeAccount"));
+		var elCustomerTradeAccount= $Element(this._getElement("root").query("._customerTradeAccount"));
+		if(this._htInstance["isAlreadyShowTradeAccountLayer"] == true) {
+			if (elTradeAccountDetailLayer.visible()) {
+				elTradeAccountDetailLayer.hide();
+				return;
+			} else {
+				elTradeAccountDetailLayer.show();
+				return;
+			}
+		}
+		var sUrl = "/o/detailGuide/orderIds/" + orderId + "/tradeAccount";
+
+		pug.net.requestAjax(sUrl, {}, {
+			method : "get",
+			onload : $Fn(function(res) {
+				if(res.bSuccess == true && res.htReturnValue != undefined && res.htReturnValue.tradeAccountInfo != undefined && res.htReturnValue.tradeAccountInfo.length == 2){
+					var sCustomerTradeAccount = res.htReturnValue.tradeAccountInfo[0].bankName + " "+ res.htReturnValue.tradeAccountInfo[0].maskedAccountNo;
+					var sSystemTradeAccount = res.htReturnValue.tradeAccountInfo[1].bankName + " "+ res.htReturnValue.tradeAccountInfo[1].maskedAccountNo;
+					elTradeAccountDetailLayer.show();
+					elCustomerTradeAccount.text(sCustomerTradeAccount);
+					elSystemTradeAccount.text(sSystemTradeAccount);
+					this._htInstance["isAlreadyShowTradeAccountLayer"] = true;
+				} else{
+					alert("계좌정보를 조회할 수 없습니다. 잠시 후 다시 시도해주세요.");
+				}
+			}, this).bind()
+		});
+	},
+	showLayerSafetyPayFeeGuide : function(htEvent) {
+		var welSafetyPayFeeGuideLayer = this._getElement("safetyPayFeeGuideLayer");
+		welSafetyPayFeeGuideLayer.css("display","block");
+	},
+	closeLayerSafetyPayFeeGuide : function(htEvent) {
+		var welSafetyPayFeeGuideLayer = this._getElement("safetyPayFeeGuideLayer");
+		welSafetyPayFeeGuideLayer.css("display","none");
+	},
+	copyToClipboard: function (htEvent) {
+		var sCopyText = document.querySelector('.payment_detail_info').innerText.match(/\d+/g)[0];
+		var elTextArea = document.createElement("textarea");
+		elTextArea.style.position = "fixed";
+		elTextArea.value = sCopyText;
+		document.body.appendChild(elTextArea);
+		elTextArea.select();
+		document.execCommand("Copy");
+		document.body.removeChild(elTextArea);
+		alert('계좌번호가 복사되었습니다.');
+	},
+	"":""
+});

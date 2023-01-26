@@ -1,0 +1,780 @@
+﻿/* 초기화 함수 */
+$(document).ready(function () {
+	ContractDetail.onInit();
+
+	$(window).resize(function () {
+		var winHeight = ($(window).height() * 0.85) - 96;
+		if (winHeight < 500) {
+			winHeight = 500;
+		}
+		if (winHeight > 850) {
+			winHeight = 850;
+		}
+        $(".detail_con").css("height", winHeight);
+
+        fnResizeDocument();
+	});
+
+	$('#lbPreRefundMinusMoney').mouseover(function (event) {
+		$("#divPreRefundMinusMoney").show();
+	}).mouseout(function () {
+		$('#divPreRefundMinusMoney').hide();
+	});
+
+	$('#lbFinalRefundMinusMoney').mouseover(function (event) {
+		$("#divFinalRefundMinusMoney").show();
+	}).mouseout(function () {
+		$('#divFinalRefundMinusMoney').hide();
+	});
+
+	fnResizeDocument();
+
+	$("#sttlName").change(function (obj) {
+		changeVirtualAccount(obj);
+	});
+
+	$("select[name='nation_code_select']").bind('change', function () {
+		//fnZipcodeChk();
+		var nationCode = $("select[name='nation_code_select']").val();
+
+		if (nationCode == "AU" || nationCode == "CN" || nationCode == "ES" || nationCode == "FR" || nationCode == "GB" || nationCode == "JP" || nationCode == "SG") {
+			$("#zipCodeChk").hide();
+			$("#chk").attr("checked", false);
+			ContractDetailEvents.ZipCodeCheck();
+		}
+		else {
+			$("#zipCodeChk").show();
+			ContractDetailEvents.ZipCodeCheck();
+		}
+	});
+});
+
+// 배송기한 연장 요청
+function fnDeliveryExpireExtension(contractNo, contractDate, itemNo, sellerNo) {
+	var target = GmarketUrl("") + "/challenge/neo_my_gd/deliv_ltp_extend.asp?contr_dt=" + contractDate + "&contr_no=" + contractNo + "&gd_no=" + itemNo + "&seller_no=" + sellerNo;
+	window.open(target, 'report', 'width=495,height=450, left=200, top=200, scrollbars=no');
+}
+
+// 과거 Javascript Function
+// 은행명 select 선택시 onchange
+function changeVirtualAccount(obj) {
+
+	var gbankNo = $("#sttlName option:selected").val();
+
+	if (gbankNo == "") {
+		window.alert("은행명을 선택해주세요.");
+		return false;
+	}
+
+	//alert("gbankNo : " + $("#gbankNo").val());
+	//alert("sttlNo : " + $("#sttlNo").val());
+	//$("#sttlNo").val("");
+
+	var param = { "gbankNo": gbankNo };
+	AjaxHelper.AsyncGetDataToPostService("/Ajax/CheckMyAccount", param, "CallBackCheckMyAccount", "ErrHandlerCheckMyAccount");
+
+}
+
+function CallBackCheckMyAccount(result) {
+
+	if (!result.success) {
+
+		var gbankNo = result.gbankNo;
+		var confirmStr = "선택한 은행에 대한 고객님의 전용계좌가 없습니다.\n\n전용계좌를 생성하시려면 확인을 눌러주세요.";
+
+		if (confirm(confirmStr)) {
+			//가상계좌추가
+			var param = { "gbankNo": gbankNo };
+			AjaxHelper.AsyncGetDataToPostService("/Ajax/CreateVAccountInfo", param, "CallBackAddAccount", "ErrHandlerAddAccount");
+
+		}
+	}
+	else {
+		var gbankNo = result.gbankNo;
+		var param = { "gbankNo": gbankNo };
+		AjaxHelper.AsyncGetDataToPostService("/Ajax/CreateVAccountInfo", param, "CallBackAddAccount", "ErrHandlerAddAccount");
+	}
+}
+
+function CallBackAddAccount(result) {
+	if (result != null) {
+		if (result.retCode == 0) {
+			$("#sttlNo").val(result.VAccount);
+			$("#depositAccount").html(result.VAccount);
+			ContractDetailEvents.UpdateSttlInfo();
+		}
+		else {
+			//alert("가상계좌 생성시 문제가 발생하였습니다.\n\n잠시후에 다시 시도해 주세요.1");
+		}
+	}
+	else {
+		alert("가상계좌가 존재 하지 않습니다.");
+	}
+
+}
+
+function ErrHandlerAddAccount(err) {
+	alert("가상계좌 생성시 문제가 발생하였습니다.\n\n잠시후에 다시 시도해 주세요.3");
+}
+
+function ErrHandlerCheckMyAccount(err) {
+	alert("계좌체크 ERROR");
+}
+
+function SellerDirectPay(pack_no) {
+	window.open(GmarketUrl("") + "challenge/neo_my_gd/direct_pay_info.asp?pack_no=" + pack_no, "SellerDirectPay", "top=100, left=100, toolbar=no, resizable=yes");
+}
+
+function PhotoPopupMyGd(sPackNo) {
+	window.open("http://photo.gmarket.co.kr/etc/OrderDetailPopup.aspx?PackNo=" + sPackNo, 'photoInfoPop', 'width=795, height=466,top=100,left=100, notoolbars, resizable=yes ');
+}
+
+// 해외배송비 증빙안내
+function OverseaReceiptPopup() {
+	var url = GmarketUrl("") + "challenge/neo_popup/receipt_popup02.asp";
+	window.open(url, 'document_popup', 'width=530, height=560, left=50, top=50, resize=no, scrollbars=yes');
+}
+
+function SfExpressIdPopup(nationCd) {
+
+	_IsHttps = document.location.protocol == "https:" ? true : false;
+
+	if (_IsHttps == true) {
+		var url = Member2SslLink("Popup/OverseaCustomIdInfo?nation_cd=" + nationCd);
+	} else {
+		var url = Member2Link("Popup/OverseaCustomIdInfo?nation_cd=" + nationCd);
+	}
+
+	GmktPopLayerAdd(url, 520, 545, "Y");
+}
+
+function receiptPopupMyGd(sPackNo, sAcntWay) {
+
+    //var url = GmarketUrl("") + "challenge/neo_my_gd/receiptprint.asp?pack_no=" + sPackNo + "&acnt_way=" + sAcntWay
+    //링크수정
+    var url = ReceiptUrl("Purchase/PurchaseReceipt?pack_no=" + sPackNo + "&acnt_way=" + sAcntWay);
+    window.open(url, "receipt", "left=100, top=100, width=550, height=630, resizable=yes, scrollbars=yes");
+}
+function Receipt(url) {
+	var strUrl = "http://receipt-dev.gmarket.co.kr/";
+    return strUrl;
+}
+
+function SaveInfoLayer() {
+	var w = standard_table.offsetLeft + 150;
+
+	document.getElementById("SuperSaveLayer").style.left = w;
+	document.getElementById("SuperSaveLayer").style.display = "";
+}
+
+function chk_val_sttl() {
+	var gbank_no = document.form2.sttl_name.value;
+
+	if (document.form2.sttl_no.value == "") {
+		alert("잠시만 기다려 주세요. 전용계좌 생성중에 있습니다.");
+		return false;
+	}
+
+	if (document.form2.deposit_nm.value == "") {
+		alert("입금자명을 입력해 주세요.");
+		return false;
+	}
+}
+
+// 티켓배송정보
+function viewJaehuDeliveryAddressPopup(strDeliveryType, strDeliveryAddressPopupUrl) {
+	if (strDeliveryType == "Y") {
+		var LeftPosition, TopPosition
+
+		LeftPosition = (screen.width) ? (screen.width - 400) / 2 : 0;
+		TopPosition = (screen.height) ? (screen.height - 400) / 2 : 0;
+
+		window.open(strDeliveryAddressPopupUrl, "", "top=" + TopPosition + ",left=" + LeftPosition + ", titlebar=no, nostatus, notoolbar");
+	}
+}
+
+// 티켓배송정보
+function viewJaehuDeliveryTrackingPopup(strDeliveryType, strDeliveryTrackingPopupUrl) {
+	if (strDeliveryType == "Y") {
+		window.open(strDeliveryTrackingPopupUrl, "", "width=605, height=620, top=0, left=0, titlebar=no, nostatus, notoolbar");
+	}
+}
+
+function FindoutThereIsBadChar(strSuspicious, strAllAllowedChar) {
+	var bThereIsBadChar = false;
+	for (var j = 0; j < strSuspicious.length; j++) {
+		var bCharFound = false;
+		for (var i = 0; i < strAllAllowedChar.length; i++) {
+			if (strSuspicious.charCodeAt(j) == strAllAllowedChar.charCodeAt(i)) {
+				bCharFound = true;
+			}
+		}
+
+		if (bCharFound) continue;
+		else {
+			bThereIsBadChar = true;
+			break;
+		}
+	}
+
+	return bThereIsBadChar;
+}
+
+function ValidateTextAllowNum(obj) {
+	var strAllAllowedChar = "0123456789";
+
+	var bThereIsBadChar = FindoutThereIsBadChar(obj.value, strAllAllowedChar);
+	if (bThereIsBadChar) {
+		//alert( strAllAllowedChar + "만 허용됩니다.");
+		//alert( "숫자만 허용됩니다.");
+		alert("숫자만 입력 가능 합니다. \n(일본어 자판의 경우 반각 숫자만 가능) \nNumbers only; no symbols or letters \n(For Japanese users, half-width characters only)");
+
+		obj.select();
+		return false;
+	}
+	else return true;
+}
+function ValidateTextAllowNumDash(obj) {
+	var strAllAllowedChar = "0123456789-";
+
+	var bThereIsBadChar = FindoutThereIsBadChar(obj.value, strAllAllowedChar);
+	if (bThereIsBadChar) {
+		alert("숫자와 - 만 입력 가능 합니다. \nnumbers and - only)");
+		obj.select();
+		return false;
+	}
+	else return true;
+}
+function ValidateTextAllowEngNum(obj) {
+	var strAllAllowedChar = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+	var bThereIsBadChar = FindoutThereIsBadChar(obj.value, strAllAllowedChar);
+	if (bThereIsBadChar) {
+		alert("영어와 숫자만 입력 가능 합니다. \n(일본어 자판의 경우 반각 영문/숫자만 가능)\nLetters and numbers only; no symbols. \n(For Japanese users, half-width characters only)");
+		obj.select();
+		return false;
+	}
+	else return true;
+}
+function ValidateTextAllowEngNumDashOnce(obj) {
+	var strAllAllowedChar = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_ ";
+
+	var bThereIsBadChar = FindoutThereIsBadChar(obj.value, strAllAllowedChar);
+	if (bThereIsBadChar) {
+		alert("영어와 숫자 그리고 - 만 입력 가능 합니다. \n(일본어 자판의 경우 반각 영문/숫자만 가능)\nLetters and numbers and - only; no symbols. \n(For Japanese users, half-width characters only)");
+		obj.select();
+		return false;
+	}
+	else return true;
+}
+function ValidateTextAllowEngNumSpaceCommaHyphen(obj) {
+	var strAllAllowedChar = ",-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ ";
+
+	var bThereIsBadChar = FindoutThereIsBadChar(obj.value, strAllAllowedChar);
+	if (bThereIsBadChar) {
+		alert("영어와 숫자 그리고 특수문자 중에서는 , - 만 허용됩니다. \n(일본어 자판의 경우 반각 영문/숫자만 가능)\nLetters and numbers only; no symbols except  , - \n(For Japanese users, half-width characters only)");
+		obj.select();
+		return false;
+	}
+	else return true;
+}
+function ValidateTextAllowEngNumSpaceMark(obj) {
+	//var strAllowedMarks = "~!@#$%^&*()-_=+;:'\",./<>?\|" ;
+	var strAllowedMarks = "~@#-,.()<>/";
+	var strAllAllowedChar = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " + strAllowedMarks;
+
+	var bThereIsBadChar = FindoutThereIsBadChar(obj.value, strAllAllowedChar);
+	if (bThereIsBadChar) {
+		//	alert( "영어, 숫자, 공백 그리고 특수문자 " + strAllowedMarks + " 만 허용됩니다.");
+		alert("영어와 숫자 그리고 특수문자 중에서는 \n ~ @# - ,.  ( ) <> / 만 허용됩니다.  \nLetters and numbers only; no symbols except  \n ~ @# - ,.  ( ) <> / \n(For Japanese users, half-width characters only )");
+
+		obj.select();
+		return false;
+	}
+	else return true;
+}
+
+function isempty(obj, isNumber, sMsg, obj_type) {
+	//obj 의 유형에 따라 다르다. 만약 라디오 버튼이면 컬렉션이 넘어와야 한다.
+	if (typeof (obj_type) == "undefined") {
+		obj_type = "TEXT"
+	}
+
+	if (obj_type.toUpperCase() == "RADIO") {
+		var isChecked = false;
+
+		for (i = 0; i < obj.length; i++) {
+			if (obj[i].checked) {
+				isChecked = true;
+				return false;
+			}
+		}
+
+		if (!isChecked) {
+			window.alert(sMsg + " 선택하셔야 합니다.")
+			obj[0].focus();
+			return true;
+		}
+	}
+	else {
+		//값이 비어있는지 체크
+		if (obj.value == "") {
+			window.alert(sMsg + " 입력하세요.")
+			obj.focus()
+			obj.select()
+			return true
+		}
+		//숫자인지 체크
+		if (isNumber) {
+			if (isNaN(Number(obj.value))) {
+				window.alert("숫자만 가능합니다.")
+				obj.focus()
+				obj.select()
+				return true
+			}
+		}
+		else {
+			return false
+		}
+	}
+}
+
+function chk_letter(cnt) {
+	var cnts_length = eval("document.form1.del_memo" + cnt + ".value.length;");
+
+	if (cnts_length >= 51) {
+		alert("배송시 요청사항은 50자까지만 입력할 수 있습니다.")
+		eval("document.form1.del_memo" + cnt + ".value = document.form1.del_memo" + cnt + ".value.substring(0, 50);");
+		return false;
+	}
+}
+
+//-----2008-07-25 이병화 수취인명 바이트 체크
+function CalculateMsgLen(message) {
+	var nbytes = 0;
+	for (i = 0; i < message.length; i++) {
+		var ch = message.charAt(i);
+
+		if (escape(ch).length > 4) {
+			nbytes += 2;
+		}
+		else if (ch == '\n') {
+			if (message.charAt(i - 1) != '\r') {
+				nbytes += 1;
+			}
+		}
+		else if (ch == '<' || ch == '>') {
+			nbytes += 4;
+		}
+		else {
+			nbytes += 1;
+		}
+	}
+
+	if (nbytes > 20) {
+		alert("수취인명은 한글 10자 / 영문 20자 내로 입력하십시오.");
+		document.getElementById("rcv_nm").value = "";
+	}
+}
+
+function autoNextFocus(sObj1, sLength, sObj2) {
+	if (sObj1.value.length == sLength) {
+		document.getElementsByName(sObj2)[0].focus();
+	}
+}
+
+function ReleaseCallSafe(contr_no) {
+
+	var bool = window.confirm("사용중인 안심번호를 해지하시겠습니까?");
+	if (!bool) { return; }
+
+	window.open(GmarketUrl("") + "challenge/neo_my_gd/ReleaseCallsafe_rslt.asp?contr_no=" + contr_no, "ReleaseCallSafe", "width=10, height=10, top=100,left=100, notoolbars, resizable=yes");
+
+}
+
+function openMultiTrans(sContrNo) {
+	window.open(GmarketUrl("") + 'challenge/neo_my_gd/multi_trans_request.asp?contr_no=' + sContrNo, 'multiTransPop', 'width=670, height=690, left=100, top=50, resize=no, scrollbars=yes');
+}
+
+function openPhotoDetail(sContrNo) {
+	window.open(GmarketUrl("") + 'challenge/neo_photo/photo_order_detail.asp?contr_no=' + sContrNo, 'photoDetailPop', 'width=670, height=350, left=100, top=50, resize=no, scrollbars=yes');
+}
+
+function send_authno(sContrNo, event) {
+	document.getElementById("ecoupon_auth").style.display = "block";
+	document.getElementById("ecoupon_auth").style.visibility = 'visible';
+	document.getElementById("ecoupon_auth").style.left = event.clientX + 10 + 'px';
+	document.getElementById("ecoupon_auth").style.top = event.clientY + 10 + 'px';
+	document.getElementById("ecoupon_auth_frame").src = GmarketUrl("") + "challenge/neo_my_gd/send_ecoupon.asp?type=AuthNo&contr_no=" + sContrNo;
+}
+
+function send_callback(sContrNo, event) {
+	document.getElementById("ecoupon_auth").style.display = "block";
+	document.getElementById("ecoupon_auth").style.visibility = 'visible';
+	document.getElementById("ecoupon_auth").style.left = event.clientX + 10 + 'px';
+	document.getElementById("ecoupon_auth").style.top = event.clientY + 10 + 'px';
+	document.getElementById("ecoupon_auth_frame").src = GmarketUrl("") + "challenge/neo_my_gd/send_ecoupon.asp?type=Mobile&contr_no=" + sContrNo;
+}
+
+function ecoupon_hide() {
+	document.getElementById("ecoupon_auth").style.display = "none";
+	document.getElementById("ecoupon_auth").style.visibility = 'hidden';
+	document.getElementById("ecoupon_auth_frame").src = "";
+}
+
+function coupon_help() {
+	window.open(GmarketUrl("") + 'challenge/neo_my_gd/coupon_help_pop.asp', 'help', 'width=555, height=580, left=0, top=0, resize=no, status=no, toolbar=no, scrollbars=no');
+}
+
+function Foreign_faqPopup(gubun) {
+	if (gubun == 0) {
+		window.open(GmarketUrl("") + "challenge/neo_help/paypal_faq.asp", "paypal_faq", "width=812, height=600, left=50, top=50, scrollbars=yes");
+	}
+	else if (gubun == 1) {
+		window.open(GmarketUrl("") + "challenge/neo_help/citibank_faq.asp", "citibank_faq", "width=812, height=600, left=50, top=50, scrollbars=yes");
+	}
+	else if (gubun == 2) {
+		window.open(GmarketUrl("") + "challenge/neo_help/resonabank_faq.asp", "resonabank_faq", "width=725, height=600, left=50, top=50, scrollbars=yes");
+	}
+
+}
+
+// 선물메시지 팝업
+function openGiftMsgInfo(gift_kind, contr_no, pack_no) {
+	if (gift_kind == "C")
+		window.open(GmarketUrl("") + "challenge/neo_my_gd/ecoupon_gift_msg_info.asp?gift_kind=" + gift_kind + "&contr_no=" + contr_no + "&pack_no=" + pack_no, "giftMsgInfo", "width=810, height=370, top=10, left=10, scrollbars=no, status=no, toolbars=no, resizable=no");
+	else
+		window.open(GmarketUrl("") + "challenge/neo_my_gd/gift_msg_info.asp?gift_kind=" + gift_kind + "&ref_no=" + pack_no, "giftMsgInfo", "width=850, height=370, top=10, left=10, scrollbars=no, status=no, toolbars=no, resizable=no");
+}
+
+// e쿠폰 선물하기
+function send_coupon_gift(contr_no, pack_no, send_yn, sWholesaleGoodsYn, eTicketYN) {
+	if (sWholesaleGoodsYn == "Y")
+		alert("GSM 고객혜택/경품관리>>프로모션용 e쿠폰 구매에서 e쿠폰을 선물하세요");
+	else if (eTicketYN == "Y")
+		alert("티켓상품은 선물 하기가 불가 합니다.");
+	else if (send_yn == "Y")
+		window.open(GmarketUrl("") + "challenge/neo_my_gd/send_ecoupon_gift.asp?contr_no=" + contr_no + "&pack_no=" + pack_no + "&send_yn=" + send_yn, 'send_ecoupon_gift', 'left=200, top=200, width=400, height=160, toolbar=no, scrollbars=no');
+	else
+		window.open(GmarketUrl("") + "challenge/neo_goods/coupon_gift_pop.asp?contr_no=" + contr_no + "&pack_no=" + pack_no + "&gift_type=MY_GD", 'send_ecoupon_gift', 'left=200, top=200, width=400, height=160, toolbar=no, scrollbars=no, status=yes, resizable=yes');
+}
+
+function send_coupon_gift_cancel(contr_no, pack_no, send_yn, sWholesaleGoodsYn, eTicketYN) {
+	window.open(GmarketUrl("") + "challenge/neo_my_gd/send_ecoupon_gift_cancel.asp?contr_no=" + contr_no + "&pack_no=" + pack_no + "&send_yn=" + send_yn, 'send_ecoupon_gift', 'left=200, top=200, width=400, height=160, toolbar=no, scrollbars=no');
+}
+
+// 주문상세 - e쿠폰 확인
+function goDetailCouponPrint(cartNo, contractNo, order_no, gd_no) {
+	var target = GmarketUrl("") + "challenge/neo_my_gd/social/SocialContractList.asp";
+	window.open(target, "_blank");
+}
+
+function goECouponDelivery() {
+	var target = "http://ecoupon.gmarket.co.kr/ecoupon_delivery.asp";
+	window.open(target, "_blank");
+}
+
+function goGBank() {
+	var target = GbankLink("");
+	window.open(target, "_blank");
+}
+
+// 주문내역 노출 중지
+function set_xdisplay(cartNo) {
+	document.getElementById("xdisplay_run").src = GmarketUrl("") + "/challenge/neo_my_gd/ContractInfoSetXDisplayGateway.asp?pack_no=" + cartNo;
+}
+
+function TodayReport(viewType) {
+	window.open(ShopUrl("") + "TheDayDelivery/Report.asp", "Report", "width=470, height=280, left=50, top=50, scrollbars=no");
+}
+
+
+function copyit1() {
+	var therange;
+	therange = document.all("copy_sellerEmail").createTextRange();
+	therange.execCommand("Copy");
+}
+
+function copyit() {
+	var therange;
+	therange = document.all("copy_loginID").createTextRange();
+	therange.execCommand("Copy");
+}
+
+function copyit2() {
+	var therange;
+	document.all("copy_packNo").focus();
+	document.all("copy_packNo").select();
+	therange = document.all("copy_packNo").createTextRange();
+	therange.execCommand("Copy");
+}
+
+function DepositConfirm(pack_no) {
+	//window.open(GmarketUrl("") + "challenge/neo_my_gd/g_bank/deposit_confirm_pop.asp?pack_no=" + pack_no +"&gubun=DotNet" + "DepositConfirmPop", "top=100, left=100, width=620, height=500,toolbar=no,resizable=yes,scrollbars=yes");
+	window.open(GmarketUrl("") + "challenge/neo_my_gd/g_bank/deposit_confirm_pop.asp?pack_no=" + pack_no + "&gubun=DotNet", "DepositConfirmPop", "top=100, left=100, width=620, height=500,toolbar=no,resizable=yes,scrollbars=yes");
+}
+
+function add_info_open(contr_no, sgd_no, sorder_no, pack_no, inventory_no, contr_amt) {
+	window.open(GmarketUrl("") + "challenge/neo_my_gd/change_add_info.asp?contr_no=" + contr_no + "&gd_no=" + sgd_no + "&order_no=" + sorder_no + "&pack_no=" + pack_no + "&inventory_no=" + inventory_no + "&contr_amt=" + contr_amt, "add_info_popup', 'left=100, top=100, width=400, height=165, nostatus, notoolbar, scrollbars=no");
+}
+
+function paypalNotice() {
+	window.open(GmarketUrl("") + "challenge/neo_order/notice_pu_paypal.htm", "paypalnoti", "width=480, height=480, notoolbars, resizable=no, scrollbars=no");
+}
+
+function send_gift_msg(contr_no, pack_no, update_type) {
+	window.open(GmarketUrl("") + "challenge/neo_my_gd/send_gift_msg.asp?pack_no=" + pack_no + "&update_type=" + update_type, "send_gift_msg", "scrollbars='no', notoolbar");
+}
+
+function popQuickTransFee() {
+	window.open(GmarketUrl("") + "challenge/neo_popup/pop_quick_fee_simple.asp", "quick_notice", "width=630, height=510, left=0, top=0, scrollbars=yes, nostatus, notoolbar");
+}
+
+// 2008.12.23. Kim kiyoung add. 판매자 이벤트 링크
+function OpenEventDetailPop(str) {
+	window.open(ShopUrl("") + "challenge/neo_seller_collection/seller_minishop_event_pop.asp?eventstr=" + str, "EventDetailPap", "width=850, height=370, top=10, left=10, scrollbars=yes, status=no, toolbars=no, resizable=no");
+	return;
+}
+
+function tcashSMSRetry(oid) {
+    alert("일시적으로 모바일티머니 SMS 재발송 기능을 이용할 수 없습니다.\nSMS 재발송이 필요한 경우 티머니 고객센터로 문의 부탁 드립니다\n(티머니 고객센터 : 1644-0088)");
+	//window.open(GmarketSslUrl("") + "challenge/neo_order/tcash/SMSRetry.asp?oid=" + oid, "tcashSMS", "width=480, height=250, notoolbars, resizable=no, scrollbars=no");
+	//	chd.focus();
+}
+
+
+function SeatInfoDisplay(pmode) {
+	document.getElementById("SeatInfoLayer").style.display = (pmode == 1) ? "inline" : "none";
+}
+
+function toggle_xdisplay() {
+	var layer_id = document.getElementById("xdisplay_help");
+	if (layer_id.style.display == "none")
+		layer_id.style.display = "inline";
+	else
+		layer_id.style.display = "none";
+}
+var confirm_check = 0;
+
+function goback() {
+	if (document.getElementById("SeatChosen") != null) {
+		history.go(-2);
+	}
+	else {
+		history.go(-1);
+	}
+}
+
+
+/* 초기화 함수 */
+$(function () {
+	// 여행자정보 수정
+	$("#btnTravellerUpdate").click(function (e) {
+		if ($("#hName").val() == "") {
+			alert("한글 이름을 입력해주세요.");
+			$("#hName").focus();
+			return;
+		}
+
+		if ($("#age").val() == "") {
+			alert("연령대를 선택해주세요.");
+			$("#age").focus();
+			return;
+		}
+
+
+
+		//ContractDetailEvents.UpdateReservationMemo();
+	});
+
+	// 예약메모수정
+	$("#btnMemoUpdate").click(function (e) {
+		if ($("#reservationMemo").val() == "") {
+			alert("하실 말씀을 입력해주세요.");
+			$("#reservationMemo").focus();
+			return;
+		}
+
+		ContractDetailEvents.UpdateReservationMemo();
+	});
+
+	// 티켓좌석정보
+	$("#btnViewSeatLocation").click(function (e) {
+		$("#mySeatChosenInfo").toggle();
+	});
+
+	$("#chgSttlInfo").click(function (e) {
+		if ($("#CartNo").val() == "") {
+			alert("해당 주문내역을 찾을 수 없습니다. ");
+			return;
+		}
+
+		if ($("#depositNm").val() == "") {
+			alert("입금자명을 입력하셔야 합니다.");
+			return;
+		}
+
+		ContractDetailEvents.UpdateSttlInfo();
+	});
+
+
+
+});
+
+
+// --------------------------------------------------
+// Page 초기화
+// --------------------------------------------------
+function ContractDetail() { }
+
+ContractDetail.onInit = function () {
+	//ContractDetailEvents.IsTicketYN();
+	//ContractDetailEvents.IsHotelYN();
+	ContractDetailEvents.ZipCodeInit();
+}
+
+// --------------------------------------------------
+// Events 
+// --------------------------------------------------
+function ContractDetailEvents() { }
+
+ContractDetailEvents.UpdateReservationMemo = function () {
+	param = [{ name: 'rsvNo', value: $("#rsvNo").val() },
+				{ name: 'memo', value: $("#reservationMemo").val() }
+			];
+
+	AjaxHelper.AsyncGetDataToPostService("/PartialDetail/UpdateReservationMemoAjax",
+										param,
+										"ContractDetailBind.UpdateReservationMemo",
+										"ContractDetailException.UpdateCommon");
+}
+
+ContractDetailEvents.UpdateSttlInfo = function () {
+	$("#gbankNo").val(($("#sttlName option:selected").val()));
+
+	var param = { "cartNo": $("#cartNo").val(), "gbankNo": $("#gbankNo").val(), "sttlNo": $("#sttlNo").val(), "depositName": $("#depositNm").val() };
+
+	AjaxHelper.AsyncGetDataToPostService("/PartialDetail/UpdateSttlInfoAjax", param, "CallBackGetMsgAjaxHelper", "ErrHandlerGetMsgAjaxHelper");
+}
+
+
+// 해외배송정보 우편번호
+ContractDetailEvents.ZipCodeCheck = function () {
+	if ($("#chk").is(":checked")) {
+		$("#zipcode").attr("disabled", true);
+		$("#zipcode").val("");
+
+	} else {
+		$("#zipcode").removeAttr("disabled");
+		//$("#zipcode").value("");
+	}
+}
+
+ContractDetailEvents.ZipCodeInit = function () {
+    var nationCode = $("select[name='nation_code_select']").val();
+
+    if (nationCode == "AU" || nationCode == "CN" || nationCode == "ES" || nationCode == "FR" || nationCode == "GB" || nationCode == "JP" || nationCode == "SG") {
+        $("#zipCodeChk").hide();
+    }
+    else if (nationCode == "AE" || nationCode == "FJ" || nationCode == "HK" || nationCode == "IE" || nationCode == "MO" || nationCode == "QA" || nationCode == "BW" || nationCode == "DJ" || nationCode == "TZ") {
+        $("#zipCodeChk").hide();
+        $("#chk").attr("checked", true);
+        ContractDetailEvents.ZipCodeCheck();
+    }
+    else {
+        $("#zipCodeChk").hide();
+        $("#chk").attr("checked", false);
+        ContractDetailEvents.ZipCodeCheck();
+    }
+    if (nationCode == "HK" || nationCode == "TW") {
+        $("#txtState").attr("disabled", true);
+    }
+}
+
+// --------------------------------------------------
+// Data
+// --------------------------------------------------
+function ContractDetailData() { }
+
+// --------------------------------------------------
+// Exception
+// --------------------------------------------------
+function ContractDetailException() { }
+ContractDetailException.UpdateCommon = function (err) {
+	//if (typeof (err.responseText) == 'undefined') {
+	alert("error");
+	//}
+	//else {
+	//    alert(err.responseText);
+	//}
+}
+
+// --------------------------------------------------
+// Bind
+// --------------------------------------------------
+function ContractDetailBind() { }
+
+ContractDetailBind.UpdateReservationMemo = function (result) {
+	if (result != null && result.length != 0) {
+		alert(result.message);
+	}
+	else {
+		ContractDetailException.UpdateCommon("업데이트 실패했습니다.");
+	}
+}
+
+//Ajax 성공시 
+function CallBackGetMsgAjaxHelper(result) {
+	if (result != null && result.length != 0) {
+		alert("결제정보를 수정하였습니다.");
+	}
+	else {
+		alert(result.message);
+	}
+}
+
+//Ajax 실패시
+function ErrHandlerGetMsgAjaxHelper(err) {
+	//alert('처리실패' + err.ReturnValue);
+	alert(err.message);
+}
+// --------------------------------------------------
+// Util
+// --------------------------------------------------
+function ContractDetailUtil() { }
+
+// 팝업 가운데로 띄우기
+ContractDetailUtil.CenterPopup = function (url, width, height) {
+
+	var windowW = width;   // 팝업 가로길이
+	var windowH = height;   // 팝업 세로길이
+	var left = Math.ceil((window.screen.width - windowW) / 2);
+	var top = Math.ceil((window.screen.height - windowH) / 2);
+	var win = window.open(url, '', 'left=' + left + ',top=' + top + ',width=' + windowW + ',height=' + windowH + ',scrollbars=yes');
+
+	win.focus();
+};
+
+function chkOverseaZipCode(pInputControl) {
+
+	var zipcode = pInputControl.value;
+
+	var re = /[^a-zA-Z0-9 ]/gi;
+	if (re.test(zipcode)) {
+	    alert("우편번호가 잘못되었습니다. \n\nWrong character - zipcode");
+	    pInputControl.value = "";
+	    pInputControl.focus();
+	}
+
+	return true;
+}
+
+
+
+
+
+function maxLengthCheck(object) {
+	if (object.value.length > object.maxLength) {
+		object.value = object.value.slice(0, object.maxLength);
+	}
+}

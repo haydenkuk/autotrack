@@ -1,0 +1,240 @@
+pug.createModule("checkout.mobile.order.cancel_req.endpoint_control", {
+	_htInstance : {
+		"callbackOnChange" : function(){}
+	},
+	_htElementSelector : {
+		"root" : "body",
+		"reqChecks" : "._reqChecks",
+		"productOrderIds" : "._productOrderIds",
+		"emptyRefundExpectedAmtArea" : "._emptyRefundExpectedAmtArea",
+		"containerRefundExpectedAmtArea" : "._containerRefundExpectedAmtArea",
+		"selectedCount" : "em._selectedCount",
+		"isSingleRequest":"._isSingleRequest",
+		"" : ""
+	},
+	initialize : function(htOptions){
+		pug.layer.initialize();
+		pug.event.delegator.attach(this._getElement("root"), "click", this);
+		this.initFunction(htOptions);//클레임UI개선프로젝트(20140203)
+		this._findBasedOnSelected();
+		this._initializeProcessingClaimInfoField();
+	},
+	initFunction : function(htOptions) {
+		this._htInstance["callbackOnChange"] = htOptions && htOptions.callbackOnChange ? htOptions.callbackOnChange : function(){};
+	},
+	
+	_initializeProcessingClaimInfoField : function(){
+		var processingProductOrderInfo = this._getElement("root").query("._processingProductOrderInfo")
+		if(processingProductOrderInfo != null){
+			processingProductOrderInfo.hide();
+		}
+	}, 
+	/**
+	 * 선택된 항목을 기준으로 추가로 선택될 건들이 없는지 찾는다.
+	 */
+	_findBasedOnSelected : function() {
+		
+		var parentIds = this._getOption("parentIds");
+		var subIdsByParentId = this._getOption("subIdsByParentId");
+
+		var checkboxes = $A(this._getElementList("reqChecks", this));
+		var productOrderIds = $A(this._getElementList("productOrderIds", this));
+		
+		var ids = [];
+		checkboxes.forEach(function(el, x) {
+			var currentId =  productOrderIds.get(x).value;
+			if(el.checked) {
+				ids.push(currentId);
+				if($A(parentIds).has(currentId)){
+					var subIds = subIdsByParentId[currentId];
+					if(subIds != null && subIds != undefined && subIds.length > 0) {
+						for(var y=0; y<subIds.length; y++) {
+							ids.push(subIds[y]);
+						}
+					}
+				}
+			}
+		});
+		
+		this._drawCheckedStyle(ids, true, true);
+	},
+
+	/**
+	 * 체크박스 해제된것을 기준으로 체크박스를 재세팅한다.
+	 */
+	_findBasedOnReleased : function() {
+		var subIds = this._getOption("subIds");
+		var parentIdBySubId = this._getOption("parentIdBySubId");
+		
+		var checkboxes = $A(this._getElementList("reqChecks", this));
+		var productOrderIds = $A(this._getElementList("productOrderIds", this));
+		
+		var ids = [];
+		checkboxes.forEach(function(el, x) {
+			var id =  productOrderIds.get(x).value;
+			if(el.checked == false) {
+				ids.push(id);
+				
+				if($A(subIds).has(id)){
+					var parentId = parentIdBySubId[id];
+					if(parentId != null && parentId != undefined) {
+						ids.push(parentId);
+					}
+				};
+			}
+		});
+		this._drawCheckedStyle(ids, false, true);
+	},
+	/**
+	 * 상품주문번호 기준으로 checked 설정을 재세팅한다.
+	 * @param ids
+	 * @param checked
+	 */
+	_drawCheckedStyle : function(ids, checked, isSetOther) {
+		var checkboxes = $A(this._getElementList("reqChecks", this));
+		var productOrderIds = $A(this._getElementList("productOrderIds", this));
+		var claimType = this._getOption("claimType");
+		
+		checkboxes.forEach(function(el, index) {
+			var currentId =  productOrderIds.get(index).value;
+			
+			if($A(ids).has(currentId)){
+				el.checked = checked;
+			}
+            if (claimType == "RETURN" || claimType == "EXCHANGE") {
+				if($A(ids).has(currentId)) {
+					if(checked) {
+                        $Element(el).attr("checked", true);
+					} else {
+                        $Element(el).attr("checked", false);
+					}
+				} else if (isSetOther) {
+					if(checked) {
+						$Element(el).attr("checked", false);
+					} else {
+						$Element(el).attr("checked", true);
+					}
+				}
+			} else {
+				if($A(ids).has(currentId)) {
+					if(checked) {
+						$Element(el).addClass("ckbox_on");
+					} else {
+						$Element(el).removeClass("ckbox_on");
+					}
+				} else if (isSetOther) {
+					if(checked) {
+						$Element(el).removeClass("ckbox_on");
+					} else {
+						$Element(el).addClass("ckbox_on");
+					}
+				}
+			}
+		});
+		if (claimType == "RETURN" || claimType == "EXCHANGE" || claimType == "CANCEL") {
+			this._updateSelectedCount();
+		}
+	},
+	_updateSelectedCount : function() {
+		var nCheckedCount = 0;
+		var checkboxes = this._getElementList("reqChecks", true);
+		var claimType = this._getOption("claimType");
+
+		$A(checkboxes).forEach(function(v) {
+			nCheckedCount += (v.checked ? 1 : 0);
+		});
+		var isSingleReqeust = this._getElement("isSingleRequest").$value().value=="true"?true:false;
+		if (!isSingleReqeust){
+			if (nCheckedCount == this._getElementList("reqChecks", true).length) {
+				$Element("all_check").attr("checked", true);
+			}else {
+				$Element("all_check").attr("checked", false);
+			}
+			if (nCheckedCount == 0) {
+				if (claimType == "RETURN") {
+					alert("반품요청하시려는 상품을 1개 이상 선택해 주세요.");	
+				} else if (claimType == "EXCHANGE"){
+					alert("교환요청하시려는 상품을 1개 이상 선택해 주세요.");
+				} else {
+					alert("취소요청하시려는 상품을 1개 이상 선택해 주세요.");
+				}
+			}
+			this._getElement("selectedCount").html(nCheckedCount);
+		}
+	},
+	clickAllCheckbox : function (htEvent) {
+		$A(this._getElementList("reqChecks", true)).forEach(function(v, i, o) {
+			v.checked = htEvent.element.checked;
+		});
+		this._updateSelectedCount();
+	},
+	/**
+	 * 체크박스를 선택, 또는 해제한다.
+	 * @param weClick
+	 * @param id
+	 */
+	clickCheckboxEach : function(weClick, id) {
+		
+		var parentIds = this._getOption("parentIds");
+		var subIds = this._getOption("subIds");
+		
+		var isParent = $A(parentIds).has(id);
+		var isSub =  $A(subIds).has(id);
+		
+		var checked = weClick.element.checked;
+		if(checked && isParent) {
+			this._findBasedOnSelected();
+		} else if (checked == false && isSub) {
+			this._findBasedOnReleased();
+		} else {
+			var ids = [id];
+			this._drawCheckedStyle(ids, checked, false);
+		}
+		
+		this._htInstance["callbackOnChange"]();
+	},
+	click : function(we) {
+		alert("click");
+	},
+	touch : function(we) {
+		alert("touch");
+	},
+	
+	getUrlByClaimType : function(we, sClaimType, sNextStep, sOrderId, sProductOrderId){
+		if(sClaimType == "CANCEL"){
+			sUrl = "/o/claim/cancel/request/";
+		}else if(sClaimType == "RETURN"){
+			sUrl = "/o/claim/return/request/";
+		}else if(sClaimType == "EXCHANGE"){
+			sUrl = "/o/claim/exchange/request/";
+		}
+		if(sProductOrderId != null){
+			sUrl = sUrl+sOrderId+"/"+sProductOrderId+"/"+sNextStep;
+		}else{
+			sUrl = sUrl+sOrderId+"/"+sNextStep;
+		}
+		
+		return sUrl; 
+	}, 
+	
+	getBackUrl : function(sBackUrl, sFromUrl, sOrderId){
+		if (sBackUrl == null || sBackUrl == undefined || sBackUrl == "") {
+			if (sOrderId) {
+                sBackUrl = "/o/orderStatus/" + sOrderId;
+			} else {
+				return null;
+			}
+		}
+		if(sFromUrl != null && sFromUrl != undefined && sFromUrl != "") {
+			sBackUrl += "?fromUrl=" + sFromUrl;
+		}
+		return sBackUrl;
+	},
+	
+	showProcessingClaimInfo : function(weClick){
+		var processingProductOrderInfo = this._getElement("root").query("._processingProductOrderInfo");
+		$Element(processingProductOrderInfo).toggle();
+	}, 
+	
+	"":""
+});

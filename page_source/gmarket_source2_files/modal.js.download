@@ -1,0 +1,182 @@
+﻿$(document).ready(function () {
+
+	//if mask is clicked
+	$('#mask').click(function () {
+		var isClick = $(this).attr("disableClick");
+		if (typeof isClick == "undefined" || isClick != 1) {
+			$(this).hide();
+			$('.window').hide();
+		}
+
+	});
+
+	var loopExceptionCnt = 0;
+	$(window).resize(function () {
+
+	    if (loopExceptionCnt > 0) return;
+
+		//Boolean to detect IE6.
+		var isIE6 = (navigator.appVersion.toLowerCase().indexOf('msie 6') > 0);
+
+		var box = $('#boxes .window'); // Order Detail
+
+		//Get the screen height and width
+		var maskHeight = $(document).height();
+		var maskWidth = $(document).width();
+
+		//Set height and width to mask to fill up the whole screen
+		$('#mask').css({ 'width': maskWidth, 'height': maskHeight });
+
+		//Get the window height and width
+		var winH = $(window).height();
+		var winW = $(window).width();
+
+		//Set the popup window height
+		box.css('height', $(window).innerHeight() * 0.8);
+
+		//Set the popup window to center
+		//box1
+		box.css('top', winH / 2 - box.height() / 2);
+		box.css('left', (winW / 2 - box.width() / 2) + 88);
+		$("#dialog").css('height', $(window).innerHeight() * 0.8);
+		$("#ifrmWindow").css("height", $(window).innerHeight() * 0.8);
+
+		loopExceptionCnt++;
+	});
+
+});
+
+//select all the a tag with name equal to modal
+function GmketNetModalWindowAdd(pUrl, pWidth, pHeight, leftMargin, fadeValue) {
+	//Boolean to detect IE6.
+	var isIE6 = (navigator.appVersion.toLowerCase().indexOf('msie 6') > 0);
+	var margin = (leftMargin == null || !$.isNumeric(leftMargin)) ? 88 : leftMargin
+	//Get the screen height and width
+	var maskHeight = $(document).height();
+	if ($(document).width() > $(window).width()) {
+		var maskWidth = $(document).width();
+	} else {
+		var maskWidth = $(window).width();
+	}
+
+	//Set heigth and width to mask to fill up the whole screen
+	$('#mask').css({ 'width': maskWidth, 'height': maskHeight });
+
+	//transition effect		
+	//$('#mask').fadeIn(500);
+	$('#mask').fadeTo("fast", 0.55);
+
+	//Get the window height and width
+	var winH = $(window).height();
+	var winW = $(window).width();
+
+	//Set the popup window width / height
+	$("#dialog").css('width', pWidth);
+	$("#dialog").css('height', $(window).innerHeight() * 0.8);
+
+	//Set the popup window to center
+	if (isIE6) {
+		$("#dialog").css({
+			'top': winH / 2 - $("#dialog").height() / 2 + $(document).scrollTop(),
+			'left': (winW / 2 - $("#dialog").width() / 2) + margin,
+			'position': 'absolute'
+		});
+	}
+	else {
+		$("#dialog").css({
+			'top': winH / 2 - $("#dialog").height() / 2,
+			'left': (winW / 2 - $("#dialog").width() / 2) + margin,
+			'position': 'fixed'
+		});
+	}
+
+	$("#ifrmWindow").css("width", pWidth);
+	$("#ifrmWindow").css("height", $(window).innerHeight() * 0.8);
+	$("#ifrmWindow").attr("src", pUrl);
+
+	if (fadeValue == null || !$.isNumeric(fadeValue))
+		$("#dialog").customFadeIn(500);
+	else
+		$("#dialog").customFadeIn(fadeValue); 
+
+};
+
+function GmketNetModalWindowAdd2(pUrl, pWidth, pHeight, leftMargin, fadeValue) {
+	//Boolean to detect IE6.
+	var isIE6 = (navigator.appVersion.toLowerCase().indexOf('msie 6') > 0);
+	var margin = (leftMargin == null || !$.isNumeric(leftMargin)) ? 88 : leftMargin
+	//Get the screen height and width
+	var maskHeight = $(document).height();
+	if ($(document).width() > $(window).width()) {
+		var maskWidth = $(document).width();
+	} else {
+		var maskWidth = $(window).width();
+	}
+
+	//Set heigth and width to mask to fill up the whole screen
+	$('#mask').css({ 'width': maskWidth, 'height': maskHeight });
+
+	//transition effect		
+	$('#mask').fadeTo("fast", 0.55);
+
+	//Get the window height and width
+	var winH = $(window).height();
+	var winW = $(window).width();
+
+	//Set the popup window width / height
+	$("#dialog").css('width', pWidth);
+	$("#dialog").css('height', pHeight);
+
+	//Set the popup window to center
+	if (isIE6) {
+		$("#dialog").css({
+			'top': winH / 2 - $("#dialog").height() / 2 + $(document).scrollTop(),
+			'left': (winW / 2 - $("#dialog").width() / 2) + margin,
+			'position': 'absolute'
+		});
+	}
+	else {
+		$("#dialog").css({
+			'top': winH / 2 - $("#dialog").height() / 2,
+			'left': (winW / 2 - $("#dialog").width() / 2) + margin,
+			'position': 'fixed'
+		});
+	}
+
+	$("#ifrmWindow").css("width", pWidth);
+	$("#ifrmWindow").css("height", pHeight);
+	$("#ifrmWindow").attr("src", pUrl);
+
+	if (fadeValue == null || !$.isNumeric(fadeValue))
+		$("#dialog").customFadeIn(500);
+	else
+		$("#dialog").customFadeIn(fadeValue);
+};
+
+//if close button is clicked
+function GmketNetModalWindowClose() {
+	//Cancel the link behavior
+	//e.preventDefault();
+	$('#mask').removeAttr("disableClick")
+	$('#mask').hide();
+	$('.window').hide();
+};
+
+(function ($) {
+	$.fn.customFadeIn = function (speed, callback) {
+		$(this).fadeIn(speed, function () {
+			if (jQuery.browser.msie)
+				$(this).get(0).style.removeAttribute('filter');
+			if (callback != undefined)
+				callback();
+		});
+	};
+	$.fn.customFadeOut = function (speed, callback) {
+		$(this).fadeOut(speed, function () {
+			if (jQuery.browser.msie)
+				$(this).get(0).style.removeAttribute('filter');
+			if (callback != undefined)
+				callback();
+		});
+	};
+})(jQuery);

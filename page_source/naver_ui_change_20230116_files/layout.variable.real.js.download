@@ -1,0 +1,11 @@
+if(typeof layout == 'undefined'){
+    layout = {};
+}
+
+layout.variable = {
+    checkoutMobileUrl : "http://m.pay.naver.com/mobile",
+    checkoutPcUrl : "http://new-m.pay.naver.com/pcpay",
+    shoppingMobileUrl : "http://m.shopping.naver.com",
+    eventBannerMobileUrl : "http://event2.pay.naver.com/v/m/benefithome/view",
+    staticServerUrl : "http://img.pay.naver.net"
+};

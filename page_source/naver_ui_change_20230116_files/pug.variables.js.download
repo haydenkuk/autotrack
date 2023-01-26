@@ -1,0 +1,248 @@
+/**
+ * 데이터 저장을 위한 모듈
+ *
+ * @name pug.variables
+ * @namespace
+ * @author EC서비스개발랩 윤흥기
+ */
+pug.createModule("pug.variables", /** @lends pug.variables */{
+	_htData : {
+		"bMobile" : true
+	},
+	_htMessage : {
+        "PUG_MESSAGE_0001" : "[{0}] 모듈의 root 엘리먼트 셀렉터가 정의되어 있지 않습니다.\n\n서비스 모듈의 root 엘리먼트 셀렉터를 정의해 주세요.",
+        "PUG_MESSAGE_0002" : "[{0}] 모듈의 root 엘리먼트 셀렉터에 해당하는 엘리먼트가 존재하지 않습니다.\n\nCSS Selector : \"{1}\"",
+        "PUG_MESSAGE_0003" : "[{0}] 모듈의 root 엘리먼트를 찾을 수 없어, 엘리먼트 탐색 기능을 사용할 수 없습니다.\n\n서비스 모듈의 root 엘리먼트 셀렉터를 확인해 주세요.",
+        "PUG_MESSAGE_0004" : "일시적인 오류가 발생했습니다. 새로고침을 진행해주세요.",
+        "PUG_MESSAGE_0005" : "클래스가 정의된 자바스크립트 파일이 로딩되지 않았거나, 클래스 이름이 잘못되었습니다.\n\n{0}",
+        "PUG_MESSAGE_0006" : "요청을 보낼 URL을 입력해 주시기 바랍니다.",
+        "PUG_MESSAGE_0007" : "알 수 없는 오류가 발생하였습니다.",
+        "PUG_MESSAGE_0008" : "[{0}] 다시 시도하여 주시기 바랍니다.",
+        "PUG_MESSAGE_0009" : "실행할 모듈이 존재하지 않습니다.\n\n서비스 모듈 : {0}",
+        "PUG_MESSAGE_0010" : "파라미터가 ",
+        "PUG_MESSAGE_0011" : "팝업창이 차단되어 있습니다.\n팝업창 설정을 변경해 주세요.",
+        "PUG_MESSAGE_0012" : "한글이나 특수문자는 이름으로 사용할 수 없습니다.",
+        "PUG_MESSAGE_0013" : "팝업 창으로 보여줄 URL을 입력해 주시기 바랍니다.",
+        "PUG_MESSAGE_0014" : "Iframe을 이용하여 요청할 URL이 올바르지 않습니다.",
+
+        "PUG_MESSAGE_1001" : "폼에 엘리먼트가 존재하지 않습니다.\n\n엘리먼트 이름 : {0}",
+		"PUG_MESSAGE_1002" : "폼을 전송할 action 속성이 지정되지 않았습니다.\n\n폼의 action 속성을 확인해 주세요."
+	},
+	_htUrl : {},
+
+    applyConfig : function(htConfig){
+        if(htConfig){
+            for(var x in htConfig){
+                if(x == "htMessage" || x == "htAPI" || x == "htPage"){
+                    for(var y in htConfig[x]){
+                        this["_"+x][y] = htConfig[x][y];
+                    }
+                }else{
+                    this._htData[x] = htConfig[x];
+                }
+            }
+            htConfig = null;
+        }
+    },
+
+    /**
+	 * sPath에 따라 환경 설정 데이터를 리턴한다.
+	 * - sPath는 환경 설정 데이터 구조에 따라 .으로 구분지어 넣을 수 있다.
+	 * - 사용자 데이터는 pug.variables._htData에 저장되지만, 실제 접근 시에는 htData를 생략하여 사용 가능하다.
+	 *
+	 * @param {String} [sPath] 값을 얻어오기 위한 데이터 경로 또는 변수명
+	 * @return {Variant} sPath에 해당하는 환경 설정 데이터
+	 * @example
+	 * // 로그인한 사용자의 아이디를 얻을 때
+	 * var vResult = pug.variables.get("sUserId");
+	 *
+	 * // 잘못된 이름을 넣을 경우, null이 리턴됨
+	 * // vResult2 is null
+	 * var vResult2 = pug.variables.get("WrongName");
+	 *
+	 * // API 데이터 전체
+	 * var vResult3= pug.variables.get("htAPI");
+	 *
+	 * // .을 이용하여 하위의 데이터를 찾아서 리턴
+	 * var vResult4 = pug.variables.get("htAPI.API0001");
+	 * var vResult5 = pug.variables.get("htMessage.MSG0002");
+	 * var vResult6 = pug.variables.get("htData.aList.0");
+	 */
+	get : function(sPath){
+		if(!sPath){
+			this.alertMessage("0010");
+			return null;
+		}else{
+			return this._controlVariable(sPath);
+		}
+	},
+
+	/**
+	 * sPath에 해당하는 데이터를 vValue로 변경한다.
+	 * - sPath에 대한 규칙은 get()과 동일하다.
+	 *
+	 * @param {Variant} vPath 변경할 데이터의 경로
+	 * @param {Variant} vValue 변경할 값
+	 * @return {Boolean} 변경 처리 결과
+	 * @example
+	 * // 환경 설정 객체에, bCondition이라는 이름으로 true값을 저장
+	 * pug.variables.set("bCondition", true);
+	 *
+	 * // 환경 설정 객체에 저장된 sTmp라는 이름의 값을 ""로 초기화 함
+	 * pug.variables.set("sTmp", "");
+	 *
+	 * // .을 이용하여 하위의 이미지 경로 값을 변경 함
+	 * pug.variables.set("htData.sImageUrl", "http://www.naver.com/images");
+	 *
+	 * // HashTable 형태의 객체를 전달하여 한번에 설정할 수 있음
+	 * pug.variables.set({
+	 *		 "userId" : "naver",
+	 *		 "age" : 20
+	 * });
+	 */
+	set:function(vPath, vValue){
+		if(!vPath || (typeof(vPath) == "string" && typeof(vValue) == "undefined")){
+			this.alertMessage("PUG_MESSAGE_0010");
+			return false;
+		} else if(typeof(vPath) == "string"){
+			return this._controlVariable(vPath, vValue);
+		} else if(typeof(vPath) == "object"){
+			for (var x in vPath){
+				this._controlVariable(x, vPath[x]);
+			}
+		}
+	},
+
+	/**
+	 * getVariable, setVariable 실제 처리 함수
+	 *
+	 * @param {String} sPath 변경할 데이터의 경로
+	 * @param {Variant} vValue 변경할 값
+	 * @return {Variant} getVariable 처리 시에는 sPath에 해당하는 데이터, setVariable 처리 시에는 처리 결과
+	 */
+	_controlVariable : function(sPath, vValue){
+		if(!/\./.test(sPath)){
+			sPath = "_htData." + sPath;
+		}
+
+		var aPathList = sPath.split(".");
+		var htParent = this;
+
+		for (var i = 0; i < aPathList.length; i++){
+			if(typeof(vValue) != "undefined"){
+				if(i == aPathList.length - 1){
+					htParent[aPathList[i]] = vValue;
+					return true;
+				}else{
+					if(htParent[aPathList[i]]){
+						htParent = htParent[aPathList[i]];
+					}else{
+						htParent = htParent[aPathList[i]] = {};
+					}
+				}
+			}else{
+				if(typeof(htParent[aPathList[i]]) != "undefined"){
+					htParent = htParent[aPathList[i]];
+				}else{
+					return null;
+				}
+			}
+		}
+		return htParent;
+	},
+
+    /**
+	 * sMessageCode 파라미터에 해당하는 메시지 문자열을 리턴한다.
+	 *
+	 * @param {String} sMessageCode 메시지 코드 (pug.variables.htMessage에 저장된 값)
+	 * @return {String} 메시지 문자열 및 빈 문자열
+	 * @param {Array} [aParameter] 메시지에 파라미터를 치환할 경우, 치환할 값의 배열
+	 * @example
+	 * // 메시지 코드를 파라미터로 전달
+	 * var sResult = pug.getMessage("MSG0001");
+	 *
+	 * // 메시지 코드의 문자열 중 일부를 치환하여 결과를 리턴
+	 * var sResult = pug.variables.getMessage("MSG0001", ["first", "second"]);
+	 */
+	getMessage : function(sMessageCode, aParameter){
+		var sMessage = this.get("_htMessage." + sMessageCode) || "";
+		return aParameter ? pug.utility.replaceString(sMessage, aParameter) : sMessage;
+	},
+
+	/**
+	 * sPageCode 파라미터에 해당하는 url을 리턴한다.
+	 *
+	 * @param {String} sUrlCode 페이지 코드 (pug.variables._htUrl에 저장된 값)
+	 * @param {Array} [aParameter] 페이지 주소에 파라미터를 치환할 경우, 치환할 값의 배열
+	 * @return {String} 페이지 주소 및 빈 문자열
+	 * @example
+	 * // 페이지 코드를 파라미터로 전달
+	 * var sPageUrl = pug.variables.getUrl("URL0001");
+	 *
+	 * // /music.nhn?action=test&param1=first&param2=2&param3=getList와 같은 페이지를 호출할 경우
+	 * // 환경 설정의 htPage에 다음과 같은 값을 추가한다.
+	 * // /music.nhn?action=test&param1={0}&param2={1}&param3={2}
+	 * // 그런 후, 아래와 같이 호출할 경우 원하는 값을 얻을 수 있다.
+	 * var sPageUrl = pug.variables.getUrl("URL0001", ["first", 2, "getList"]);
+	 */
+	getUrl : function(sUrlCode, aParameter){
+		var sUrl = this.get("_htUrl." + sUrlCode);
+		if(sUrl){
+			return aParameter ? pug.utility.replaceString(sUrl, aParameter) : sUrl;
+		}else{
+			return "";
+		}
+	},
+
+	/**
+	 * sMessageCode에 해당하는 메시지를 얼럿을 보여준다.
+	 *
+	 * @param {String} sMessageCode 메시지 코드 (pug.variables.htMessage에 저장된 값)
+	 * @param {Array} [aParameter] 치환할 문자열이 있을 경우 배열로 전달 함 (배열 순서대로 치환 됨)
+	 * @return {boolean} 얼럿 실행 여부
+	 * @example
+	 * // 일반적인 얼럿 메시지를 띄움
+	 * pug.variables.alertMessage("M0010");
+	 *
+	 * // 메시지 코드의 문자열 중 일부를 치환하여 얼럿 메시지를 띄움
+	 * pug.variables.alertMessage("M0010", ["수정"]);
+	 */
+	alertMessage : function(sMessageCode, aParameter){
+		var sMessage = this.getMessage(sMessageCode, aParameter);
+		if(sMessage){
+			alert(sMessage);
+			return true;
+		}else{
+			return false;
+		}
+	},
+
+
+	/**
+	 * sMessageCode에 해당하는 메시지를 얼럿으로 보여준다.
+	 *
+	 * @param {String} sMessageCode 메시지 코드 (pug.variables.htMessage에 저장된 값)
+	 * @param {Array} [aParameter] 치환할 문자열이 있을 경우 배열로 전달 함 (배열 순서대로 치환 됨)
+	 * @return {Boolean} 컨펌창에서 사용자의 선택 값
+	 * @example
+	 * // 일반적인 컨펌 메세지를 띄움
+	 * if(pug.variables.confirmMessage("M0010")){
+	 *	 alert("사용자가 확인 버튼 클릭");
+	 * }
+	 *
+	 * // 메시지 코드의 문자열 중 일부를 치환하여 컨펌 메세지를 띄움
+	 * if(pug.variables.confirmMessage("M0010", ["수정"])){
+	 *	 alert("사용자가 확인 버튼 클릭");
+	 * }
+	 */
+	confirmMessage : function(sMessageCode, aParameter){
+		var sMessage = this.getMessage(sMessageCode, aParameter);
+		if(sMessage){
+			return confirm(sMessage);
+		}else{
+			return false;
+		}
+	}
+}, {
+    "bNotUseElementSelector" : true
+});

@@ -1,0 +1,187 @@
+@charset "utf-8";
+.js-scroll-lock,
+.js-scroll-lock body{overflow:hidden !important;height:100%}
+.js-scroll-lock #wrap{height:100%}
+
+/* 얼굴 로띠 */
+.text__empty .image__face{display:block;width:112px; height:112px;margin:0 auto;margin-bottom:24px;}
+
+/* 배송추적 창 */
+.sprite__tracking,
+.sprite__tracking--before:before,
+.sprite__tracking--after:after{display:block;background-image:url(//pics.gmarket.co.kr/pc/sprite/kr/mypage/sprite__tracking.png);background-position:0 0;background-repeat:no-repeat;background-size:100px auto}
+.sprite__tracking--before:before,
+.sprite__tracking--after:after{content:''}
+
+.box__tracking--head{position:relative;height:48px}
+.box__tracking--head .box__inner{position:fixed;top:0;left:0;right:0;z-index:300;width:100%;height:48px;background:#fff}
+.box__tracking--head .box__inner:after{content:'';display:block;position:absolute;bottom:-1px;left:0;right:0;width:100%;height:3px;border-bottom:1px solid #f5f5f5}
+.box__tracking--head .box__tracking--title{width:58%;height:48px;margin:0 auto;font-family:'Gmarket Sans', serif;font-size:18px;font-weight:normal;color:#2c2c2c;text-align:center;line-height:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.box__tracking--head .button__closed{position:absolute;top:0;right:0;width:48px;height:48px;border:0;margin:0;padding:0;background-color:transparent}
+.box__tracking--head .icon-closed{width:30px;height:30px;margin:0 auto;background-position:0 -50px}
+
+.box__tracking{height:634px;overflow-y:scroll}
+@media (max-height:520px) {
+    .box__tracking{height:444px !important;padding-bottom:30px}
+}
+.box__tracking * {line-height:1.5;margin:0;padding:0;-moz-box-sizing:border-box;-webkit-box-sizing:border-box;box-sizing:border-box}
+.box__tracking .section__header{min-height:114px;padding:22px 0 40px;text-align:center;background-color:#067dfd;-webkit-box-sizing:border-box;box-sizing:border-box}
+.box__tracking .section__header .text__title{font-size:0;color:#fff}
+.box__tracking .section__header .text__title .text__object{color:#ffd200;font-weight:normal;font-family: Gmarket Sans, serif;font-size:22px}
+.box__tracking .section__header .text__title .text__condition{color:#fff;font-weight:normal;font-family: Gmarket Sans, serif;font-size:22px}
+.box__tracking .section__header .text__manager{margin:6px 0 20px;line-height:26px;color:#fff}
+.box__tracking .section__header .text__manager .text__person{display:inline-block;vertical-align:middle;font-size:14px;font-weight:400;box-sizing:border-box}
+.box__tracking .section__header .text__manager .text__tel{display:inline-block;vertical-align:middle;padding:0 10px;margin-left:2px;font-size:13px;color:#fff;font-weight:normal;border:1px solid #6eb0ed;height:26px;line-height:24px;border-radius:13px;box-sizing:border-box}
+.box__tracking .section__header .text__manager .text__tel .icon-tel{display:inline-block;vertical-align:middle;width:12px;height:13px;margin:1px 2px 0 0;background-position:-20px -35px}
+.box__tracking .section__header .text__manager .text__tel .link__tel{color:#fff;text-decoration:none;cursor:pointer}
+
+.box__tracking .section__content{max-width:768px;margin:0 auto;padding:0 32px;-webkit-box-sizing:border-box;box-sizing:border-box}
+.box__tracking .section__content .box__delivery-item{position:relative;min-height:80px;max-width:768px;margin:0 auto;margin-top:-40px;background-color:#FFF;border:solid 1px #e0e0e0;border-radius:8px}
+.box__tracking .section__content .box__delivery-item .link__item{display:flex;flex-direction:column;justify-content:center;height:78px;padding:0 30px 0 88px}
+.box__tracking .section__content .box__delivery-item .link__item:hover,
+.box__tracking .section__content .box__delivery-item .link__item:focus,
+.box__tracking .section__content .box__delivery-item .link__item:active{text-decoration:none}
+.box__tracking .section__content .box__delivery-item .box__thumbnail{display:inline-block;position:absolute;top:7px;left:8px;width:64px;height:64px;box-sizing:border-box;border-radius: 8px;overflow: hidden;}
+.box__tracking .section__content .box__delivery-item .image__thumbnail{width:100%;}
+.box__tracking .section__content .box__delivery-item .text__item-name,
+.box__tracking .section__content .box__delivery-item .text__item-option{display:block;font-weight:normal}
+.box__tracking .section__content .box__delivery-item .text__item-name{padding-top:5px;font-size:18px;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family: Gmarket Sans, serif;}
+.box__tracking .section__content .box__delivery-item .text__item-option{font-size:14px;color:#616161}
+
+.box__tracking .section__content .box__tracking-process{position:relative;margin:30px auto 0}
+.box__tracking .section__content .box__tracking-process .box__tracking-position{position:absolute;top:6px;left:20px;width:14px;height:50%;background-color:#eee;overflow:hidden;zoom:1;border-radius:7px;-webkit-box-sizing:content-box;box-sizing:content-box;padding-bottom:3px}
+.box__tracking .section__content .box__tracking-process .box__tracking-position .image__tracking--active{content:'';position:absolute;left:0;top:0;width:14px;height:0;background-color:#067dfd;border-top-left-radius:7px;border-top-right-radius:7px}
+.box__tracking .section__content .box__tracking-process .list-item:before{content:'';position:absolute;left:23px;margin-top:10px;display:block;width:8px;height:8px;background-color:#FFF;border-radius:50%;z-index:20}
+.box__tracking .section__content .box__tracking-process .list-item .icon-spot.icon-spot--normal:after{background-position:-39px 0;}
+.box__tracking .section__content .box__tracking-process .list-item .icon-spot.icon-spot--active{position:absolute;left:14px;width:14px;height:0;z-index:20}
+.box__tracking .section__content .box__tracking-process .list-item .icon-spot.icon-spot--active:after{position:absolute;display:block;margin:0 0 0 -7px;width:40px;height:32px;z-index:100}
+.box__tracking .section__content .box__tracking-process .list-item .list__step{min-height:50px;margin:0 0 40px 60px}
+.box__tracking .section__content .box__tracking-process .list-item .list-item--title{font-size:18px;color:#000;font-weight:bold}
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data{}
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__location,
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__date,
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__delivery-address,
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__delivery-cooper{display:block}
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__location{font-size:14px;color:#424242;font-weight:normal}
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__date{font-size:13px;color:#9e9e9e;font-weight:normal}
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__delivery-address,
+.box__tracking .section__content .box__tracking-process .list-item .list-item--data .text__delivery-cooper{margin-top:3px;font-size:14px;color:#424242;line-height:1.5;font-weight:normal;word-break:keep-all}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--disabled .list-item--title{color:#bdbdbd}
+.box__tracking .section__content .box__tracking-process .list-item .text__delivery-smileclub{position:relative;top:1px;display:inline-block;width:39px;height:16px;background-position:0 -158px}
+.box__tracking .section__content .box__tracking-process .list-item .text__delivery-holiday{position:relative;top:1px;display:inline-block;width:37px;height:16px;background-position:0 -140px}
+.box__tracking .section__content .box__tracking-process .list-item .text__delivery-smilefresh{position:relative;top:1px;display:inline-block;width:87px;height:16px;background-position:0 -232px}
+
+/* 배송중 */
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery .list-item--data{height:0;overflow:hidden}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery .box__track-more{position:relative;top:-65px;height:0;padding-left:60px}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery .box__track-more .text__time{display:inline-block;vertical-align:middle;font-size:13px;color:#9e9e9e;font-weight:normal}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery .box__track-more .button__more{border:0}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery .box__track-more .button__more:before{content:'';display:inline-block;vertical-align:middle;height:12px;width:1px;margin-top:2px;background-color:#d8d8d8;margin:0 6px 0 4px}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery .box__track-more .button__more .text__more{display:inline-block;vertical-align:middle;font-size:13px;color:#757575;font-weight:normal}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery .box__track-more .button__more .text__more:after{display:inline-block;vertical-align:middle;width:9px;height:5px;margin:-2px 0 0 4px;background-position:-7px -35px}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery.js-more-active .box__track-more{top:-25px;height:19px}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery.js-more-active .box__track-more .button__more{border-left:0 none}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery.js-more-active .box__track-more .button__more:before{display:none}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery.js-more-active .box__track-more .button__more .text__more:after{background-position:-7px -42px}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery.js-more-active .box__track-more .text__time{display:none}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery.js-more-active .list-item--data{height:auto;overflow:visible;margin-top:12px}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivery.js-more-active .icon-spot.icon-spot--active:after{margin-top:0}
+/* 배송출발(배송완료 직전) */
+.box__tracking .section__content .box__tracking-process .list-item .list-item--delivery-starting .icon-spot.icon-spot--active:after{top:22px}
+.box__tracking .section__content .box__tracking-process .list-item.js-more-active .list-item--delivery-starting .icon-spot.icon-spot--active:before{height:100%}
+.box__tracking .section__content .box__tracking-process .list-item.js-more-active .list-item--delivery-starting .icon-spot.icon-spot--active:after{top:inherit}
+/* 배송완료 */
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivered{padding-bottom:0}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--start + .list-item--delivered{margin-top:50px}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivered .text__date{color:#424242}
+.box__tracking .section__content .box__tracking-process .list-item.list-item--delivered .icon-spot.icon-spot--active:after{margin-top:-30px}
+
+.box__tracking .section__foot{display:none;padding:6px 0;background-color:#E4E8EA}
+.box__tracking .section__foot .link__faq{display:block;text-indent:24px;line-height:52px;font-size:14px;color:#233549;font-weight:normal;background-color:#fff}
+.box__tracking .section__foot .link__faq:after{display:inline-block;vertical-align:middle;width:5px;height:9px;margin:-2px 0 0 8px;background-position:0 -35px}
+.box__tracking.box__tracking--gift .section__header .text__title .text__object,
+.box__tracking.box__tracking--gift .section__header .text__title .text__condition{font-size:18px}
+.box__tracking.box__tracking--gift .section__header .text__title .text__order-code{display:block;font-size:14px;line-height:20px;font-weight:400;margin-bottom:13px}
+.box__tracking.box__tracking--gift .section__content .box__tracking-process .list-item .icon-spot.icon-spot--active:after{height:40px;background-position:-48px -92px}
+.box__tracking.box__tracking--gift .box__gift-error{max-width:768px;margin:0 auto;padding:80px 0}
+.box__tracking.box__tracking--gift .box__gift-error .image__gift{display:block;margin:0 auto 12px;width:68px;height:68px}
+.box__tracking.box__tracking--gift .box__gift-error .text__message{font-size:16px;line-height:22px;letter-spacing:-0.5px;text-align:center;color:#616161;font-weight:400;}
+.box__tracking.box__tracking--gift .box__gift-error .link__delivery-tracking{width:160px;height:48px;font-size:16px;line-height:22px;font-family:'Gmarket sans';border-radius:8px;font-weight:normal;border-color:#00c400;background-color:#00c400;color:#fff;margin:24px auto 0;display:block;text-align:center;padding:15px 0}
+.box__delivery-mission{max-width:768px;margin:14px 0 0;padding:16px 4px;border-bottom:1px solid #eee}
+.box__delivery-mission .box__picture{overflow:hidden;position:relative;width:160px;height:160px;border-radius:8px;margin:0 auto;background-color:#fff}
+.box__delivery-mission .box__picture .image__picture{position:absolute;z-index:0;bottom:0;left:0;width:100%;width:160px}
+.box__delivery-mission .box__picture .button__zoom{position:absolute;z-index:1;top:0;left:0;width:100%;height:100%}
+.box__delivery-mission .box__picture .button__zoom::before{content:'';position:absolute;z-index:0;top:0;left:0;right:0;bottom:0;background-color:rgba(0, 0, 0, 0.04)}
+.box__delivery-mission .box__picture .button__zoom .sprite__tracking{position:absolute;z-index:1;top:12px;right:12px;width:20px;height:20px;background-position:0 -176px}
+.box__delivery-mission .text__status{max-width:320px;margin:0 auto;padding-top:12px;font-size:16px;font-weight:normal;line-height:22px;color:#2c2c2c;text-align:center;word-break:keep-all}
+.box__delivery-mission .text__status .text__place{font-weight:bold}
+.box__delivery-mission .text__fail{padding-top:40px;font-size:14px;font-weight:normal;line-height:22px;color:#757575;text-align:right}
+.box__delivery-mission .text__fail .link{color:#067dfd;text-decoration:underline}
+.box__layer-picture{display:none;position:fixed;z-index:1000;top:0;left:0;right:0;bottom:0;background-color:#fff}
+.box__layer-picture .box__image{display:block;width:100%;height:100%;background-size:100% auto;background-position:center center;background-repeat:no-repeat}
+.box__layer-picture .box__image .text__error{display:table-cell;width:100vw;height:100vh;text-align:center;vertical-align:middle;font-weight:normal;font-size:16px;line-height:22px;color:#616161}
+.box__layer-picture .button__close{position:absolute;top:12px;right:12px;z-index:1;width:32px;height:32px;background-position:0 -198px}
+.box__contact-cs{max-width:768px;margin:0 auto;padding:20px 0 38px;text-align:center}
+.box__contact-cs .text__help{margin-bottom:12px;font-family:'Gmarket Sans', serif;font-weight:normal;font-size:16px;line-height:22px;color:#222}
+.box__contact-cs .text__help--gift{margin-bottom:12px;font-family:'Gmarket Sans', serif;font-weight:normal;font-size:12px;line-height:16px;color:#757575}
+.box__contact-cs .link__cs{display:block;margin:0 auto 12px;height:44px;text-align:center;line-height:42px;border:1px solid #bdbdbd;border-radius:8px;-webkit-box-sizing:border-box;box-sizing:border-box}
+.box__contact-cs .link__cs span{display:inline-block;font-family:'Gmarket Sans', serif;font-weight:normal;font-size:16px;line-height:22px;color:#222;vertical-align:middle}
+.box__contact-cs .link__cs::before{position:relative;top:-2px;display:inline-block;width:16px;height:16px;margin-right:4px;background-position:-22px -176px;vertical-align:middle}
+.box__contact-cs .text__info{font-size:0;text-align:center}
+.box__contact-cs .text__info span{display:inline-block;font-weight:normal;font-size:13px;color:#767676}
+.box__contact-cs .text__info span + span{position:relative;padding-left:9px;margin-left:8px}
+.box__contact-cs .text__info span + span::before{content:'';position:absolute;top:50%;left:0;width:1px;height:12px;margin-top:-6px;background-color:#e0e0e0}
+
+/* 송장 리스트 */
+.box__tracking-count{position:relative}
+.box__tracking-count .button__count.js-expend{display:none}
+.box__tracking-count .text__tracking-count{display:block;height:52px;padding:20px 0 10px 0;font-size:14px;color:#222;font-weight:normal}
+.box__tracking-count .box__trackings{width:325px;margin-left:40px}
+.box__tracking-count .list__trackings{}
+.box__tracking-count .list-item{width:54px}
+.box__tracking-count .list-item .button__count{position:relative;display:block;width:54px;height:54px;padding:0;border:0 none;background-color:#fff;box-sizing:border-box;text-decoration:none;text-align:center}
+.box__tracking-count .list-item .button__count .text__count{position:relative;top:-4px;display:block;width:46px;height:46px;margin:0 auto 0;font-size:18px;line-height:46px;color:#222;font-family:Gmarket Sans, serif;font-weight:normal;border:1px solid #e0e0e0;border-radius:50%;}
+.box__tracking-count .list-item .button__count:hover .text__count,
+.box__tracking-count .list-item .button__count:focus .text__count{background-color:#f5f5f5;border-color:#e0e0e0}
+.box__tracking-count .list-item.list-item--active .button__count:after{content:'';position:absolute;top:0;left:4px;display:block;width:46px;height:54px;background-position:0 -85px;z-index:0}
+.box__tracking-count .list-item.list-item--active .button__count .text__count{border:0;color:#fff;z-index:10}
+.box__tracking-count .list-item.list-item--active .button__count:hover .text__count,
+.box__tracking-count .list-item.list-item--active .button__count:focus .text__count{background-color:transparent}
+.box__tracking-count .button__swiper-button{position:absolute;top:52px;left:0;display:block;width:40px;height:46px}
+.box__tracking-count .button__swiper-button--next{left:367px}
+.box__tracking-count .button__swiper-button--prev{left:-3px}
+.box__tracking-count .button__swiper-button .sprite__tracking{display:block;width:9px;height:15px;margin:0 auto}
+.box__tracking-count .button__swiper-button--next .sprite__tracking{background-position:-41px -35px}
+.box__tracking-count .button__swiper-button--prev .sprite__tracking{background-position:-32px -35px}
+.box__tracking-count .button__swiper-button--next:hover .sprite__tracking{background-position:-41px -55px}
+.box__tracking-count .button__swiper-button--prev:hover .sprite__tracking{background-position:-32px -55px}
+.box__tracking-count .button__swiper-button.swiper-button-disabled{opacity:.29}
+.box__tracking-count .swiper-button-disabled.button__swiper-button--next:hover .sprite__tracking{background-position:-41px -35px}
+.box__tracking-count .swiper-button-disabled.button__swiper-button--prev:hover .sprite__tracking{background-position:-32px -35px}
+.box__tracking-count.js-button-hide .box__trackings{margin-left:0}
+.box__tracking-count.js-button-hide .button__swiper-button{display:none}
+@media all and (max-width: 480px){
+    .box__tracking-count .box__trackings{margin:0 auto}
+    .box__tracking-count .button__swiper-button--next{left:50%;margin-left:164px}
+    .box__tracking-count .button__swiper-button--prev{left:50%;margin-left:-206px}
+}
+
+.box__tracking .text__empty{position:relative;margin:0 auto;font-size:15px;font-weight:normal;color:#757575;line-height:24px;letter-spacing:-0.5px;text-align:center;display: flex;align-items: center;justify-content: center}
+.box__tracking  .text__empty .box__center{font-size:15px;font-weight:normal;color:#757575;line-height:24px;letter-spacing:-0.5px;}
+.box__tracking .text__empty:before{position:absolute;top:0;left:50%;width:68px;height:68px;margin-left:-34px;background-position:0 -175px}
+/*당일배송관 예약시간*/
+.box__tracking .box__tracking-expressshop-time{max-width:768px;margin:0 auto;padding:0 0 30px}
+.box__tracking .box__tracking-expressshop-time .box__title{padding-top:28px}
+.box__tracking .box__tracking-expressshop-time .box__title .text__title{font-family: Gmarket Sans, serif;font-size:16px;font-weight:normal}
+.box__tracking .box__tracking-expressshop-time .box__title .box__time{margin-top:16px}
+.box__tracking .box__tracking-expressshop-time .list__time{overflow:hidden;width:100%;height:68px;padding:12px;border-radius:8px;border: solid 1px #e0e0e0;background-color:#fafafa}
+.box__tracking .box__tracking-expressshop-time .list__time + .list__time{margin-top:8px}
+.box__tracking .box__tracking-expressshop-time .list__time .box__date{float:left;width:52px;height:44px;padding-top:5px;border-radius:8px;background-color:#067dfd;text-align:center;font-size:12px;line-height:16px;color:#fff}
+.box__tracking .box__tracking-expressshop-time .list__time .box__date .text__number{font-weight:normal}
+.box__tracking .box__tracking-expressshop-time .list__time .box__date .text__day{display:block;font-weight:bold}
+.box__tracking .box__tracking-expressshop-time .list__time .text__information{overflow:hidden;display:table;table-layout:fixed;padding-left:8px;vertical-align:middle}
+.box__tracking .box__tracking-expressshop-time .list__time .text__information .text__time{display:table-cell;position:relative;padding-right:17px;font-size:14px;color:#424242;line-height:44px;white-space:nowrap}
+.box__tracking .box__tracking-expressshop-time .list__time .text__information .text__time:after{content:'';position:absolute;top:50%;right:8px;width:1px;height:10px;margin-top:-5px;background-color:#e0e0e0}
+.box__tracking .box__tracking-expressshop-time .list__time .text__information .text__store{display:table-cell;font-size:12px;color:#067dfd;vertical-align:middle}
+.box__tracking .box__tracking-expressshop-time .list__time .text__information .text__store .image__shop-logo{display:inline-block;height:11px;margin:3px 4px 0 0;line-height:18px;vertical-align:top}
+.box__tracking .box__tracking-expressshop-time .list__time .text__information .text__store .text__area{display:inline-block;line-height:16px;vertical-align:top}

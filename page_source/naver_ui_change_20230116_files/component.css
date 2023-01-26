@@ -1,0 +1,320 @@
+.npay_common_button .sp_icon_left.icon_check_white:before, .npay_common_button .sp_icon_left.icon_check_green:before, .npay_common_button .sp_icon_left.icon_plus_wbig:before, .npay_common_button .sp_icon_left.icon_plus_wsmall:before, .npay_common_button .sp_icon_left.icon_talk_white:before, .npay_common_button .sp_icon_left.icon_talk_green:before, .npay_common_button .sp_icon_left.icon_kakao:before, .npay_common_button .sp_icon_left.icon_kakao_green:before, .npay_common_button .sp_icon_left.icon_change:before, .npay_common_button .sp_icon_left.icon_hp:before, .npay_common_button .sp_icon_left.icon_blog:before, .npay_common_button .sp_icon_left.icon_cafe:before, .npay_common_button .sp_icon_left.icon_account:before, .npay_common_button .sp_icon_left.icon_share:before, .npay_common_button .sp_icon_left.icon_call:before, .npay_common_button .sp_icon_left.icon_ask:before, .npay_common_button .sp_icon_left.icon_talk_black:before, .npay_common_button .sp_icon_left.icon_home:before, .npay_common_button .sp_icon_left.icon_remit:before, .npay_common_button .sp_icon_left.icon_refresh:before, .npay_common_button .sp_icon_left.icon_store_white:before, .npay_common_button .sp_icon_left.icon_store_green:before, .npay_common_button .sp_icon_left.icon_charge:before, .npay_common_button .sp_icon_right.icon_dropdown:after, .npay_common_button .sp_icon_right.icon_plus_gsmall:after, .npay_common_button .sp_icon_right.icon_remit:after, .npay_common_button .sp_icon_right.icon_link:after {
+    background-image: url(../../../img/service/mobile/order/sprite/sp_component.png?20191121);
+	background-size: 113px 95px;
+}
+
+.npay_common_button {
+	display: block;
+	width: 100%;
+	text-align: center;
+	border: 0 none;
+	background-color: transparent;
+	-webkit-appearance: none;
+	-moz-appearance: none;
+	appearance: none;
+	cursor: pointer;
+	-webkit-box-sizing: border-box;
+	-moz-box-sizing: border-box;
+	box-sizing: border-box;
+}
+
+.npay_common_button.type_green {
+	color: #fff;
+	background-color: #00c73c;
+	border: 1px solid #00bc38;
+}
+
+.npay_common_button.type_green_sec {
+	color: #00c73c;
+	background-color: #fff;
+	border: 1px solid #00c73c;
+}
+
+.npay_common_button.type_gray {
+	color: #8f8f8f;
+	background-color: #fff;
+	border: 1px solid #c5cbd0;
+}
+
+.npay_common_button.type_basic {
+	color: #424242;
+	background-color: #fff;
+	border: 1px solid #c5cbd0;
+}
+
+.npay_common_button.type_emphasis {
+	color: #ff5252;
+	background-color: #fff;
+	border: 1px solid #c5cbd0;
+}
+
+.npay_common_button.type_disable {
+	color: #fff;
+	background-color: #dadde3;
+	border: 1px solid #d3d6da;
+}
+
+.npay_common_button.type_kakao {
+	color: #3b1e1e;
+	background-color: #fbe300;
+	border: 1px solid #efd90b;
+}
+
+.npay_common_button.size_large {
+	font-size: 17px;
+	line-height: 46px;
+}
+
+.npay_common_button.size_medium {
+	font-size: 14px;
+	line-height: 36px;
+}
+
+.npay_common_button.size_small {
+	font-size: 13px;
+	line-height: 33px;
+	border-radius: 2px;
+}
+
+.npay_common_button.size_popup {
+	font-size: 16px;
+	line-height: 38px;
+}
+
+.npay_common_button.size_payment {
+	border-radius: 3px;
+	font-size: 15px;
+	line-height: 44px;
+}
+
+.npay_common_button .sp_icon_left {
+	display: inline-block;
+}
+
+.npay_common_button .sp_icon_left:before {
+	display: inline-block;
+	margin: -1px 3px 1px 0;
+	content: '';
+	vertical-align: middle;
+}
+
+.npay_common_button .sp_icon_left.icon_check_white:before {
+	background-position: 0px -84px;
+	width: 13px;
+	height: 11px;
+}
+
+.npay_common_button .sp_icon_left.icon_check_green:before {
+	background-position: -88px -63px;
+	width: 13px;
+	height: 11px;
+}
+
+.npay_common_button .sp_icon_left.icon_plus_wbig:before {
+	background-position: -88px -48px;
+	width: 13px;
+	height: 13px;
+}
+
+.npay_common_button .sp_icon_left.icon_plus_wsmall:before {
+	background-position: -15px -84px;
+	width: 11px;
+	height: 11px;
+}
+
+.npay_common_button .sp_icon_left.icon_talk_white:before {
+	background-position: -69px 0px;
+	width: 17px;
+	height: 18px;
+}
+
+.npay_common_button .sp_icon_left.icon_talk_green:before {
+	background-position: -69px -20px;
+	width: 17px;
+	height: 18px;
+}
+
+.npay_common_button .sp_icon_left.icon_kakao:before {
+	background-position: -47px -22px;
+	width: 20px;
+	height: 19px;
+}
+
+.npay_common_button .sp_icon_left.icon_kakao_green:before {
+	background-position: 0px 0px;
+	width: 22px;
+	height: 20px;
+}
+
+.npay_common_button .sp_icon_left.icon_change:before {
+	background-position: -88px -33px;
+	width: 14px;
+	height: 13px;
+}
+
+.npay_common_button .sp_icon_left.icon_hp:before {
+	background-position: -24px -22px;
+	width: 20px;
+	height: 19px;
+}
+
+.npay_common_button .sp_icon_left.icon_blog:before {
+	background-position: 0px -22px;
+	width: 22px;
+	height: 19px;
+}
+
+.npay_common_button .sp_icon_left.icon_cafe:before {
+	background-position: -42px -43px;
+	width: 19px;
+	height: 17px;
+}
+
+.npay_common_button .sp_icon_left.icon_account:before {
+	background-position: -22px -43px;
+	width: 18px;
+	height: 18px;
+}
+
+.npay_common_button .sp_icon_left.icon_share:before {
+	background-position: -47px 0px;
+	width: 20px;
+	height: 20px;
+}
+
+.npay_common_button .sp_icon_left.icon_call:before {
+	margin-top: -2px;
+	background-position: -19px -65px;
+	width: 17px;
+	height: 17px;
+}
+
+.npay_common_button .sp_icon_left.icon_ask:before {
+	background-position: 0px -65px;
+	width: 17px;
+	height: 17px;
+}
+
+.npay_common_button .sp_icon_left.icon_talk_black:before {
+	background-position: -88px -17px;
+	width: 14px;
+	height: 14px;
+}
+
+.npay_common_button .sp_icon_left.icon_home:before {
+	background-position: -69px -40px;
+	width: 17px;
+	height: 17px;
+}
+
+.npay_common_button .sp_icon_left.icon_remit:before {
+	background-position: -24px 0px;
+	width: 21px;
+	height: 20px;
+}
+
+.npay_common_button .sp_icon_left.icon_refresh:before {
+	background-position: -88px 0px;
+	width: 15px;
+	height: 15px;
+}
+
+.npay_common_button .sp_icon_left.icon_store_white:before {
+	background-position: -38px -65px;
+	width: 16px;
+	height: 15px;
+}
+
+.npay_common_button .sp_icon_left.icon_store_green:before {
+	background-position: -56px -65px;
+	width: 16px;
+	height: 15px;
+}
+
+.npay_common_button .sp_icon_left.icon_charge:before {
+	background-position: 0px -43px;
+	width: 20px;
+	height: 20px;
+	margin: -2px 6px 1px 0;
+}
+
+.npay_common_button .sp_icon_right:after {
+	display: inline-block;
+	margin: -1px 0 1px 3px;
+	content: '';
+	vertical-align: middle;
+}
+
+.npay_common_button .sp_icon_right.icon_dropdown:after {
+	background-position: -105px -15px;
+	width: 8px;
+	height: 4px;
+}
+
+.npay_common_button .sp_icon_right.icon_plus_gsmall:after {
+	background-position: -28px -84px;
+	width: 11px;
+	height: 11px;
+}
+
+.npay_common_button .sp_icon_right.icon_remit:after {
+	background-position: -74px -65px;
+	width: 11px;
+	height: 13px;
+}
+
+.npay_common_button .sp_icon_right.icon_link:after {
+	margin-top: -2px;
+	background-position: -105px 0px;
+	width: 8px;
+	height: 13px;
+}
+
+.npay_common_button .loading {
+	width: 32px;
+	height: 8px;
+	vertical-align: middle;
+}
+
+.button_area {
+	display: table;
+	width: 100%;
+	table-layout: fixed;
+}
+
+.button_area .button_cell {
+	display: table-cell;
+	padding: 0 2px 0 0;
+	vertical-align: top;
+}
+
+.button_area .button_cell + .button_cell {
+	padding: 0 0 0 2px;
+}
+
+.button_floating {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	padding: 6px;
+	background-color: #fff;
+}
+
+.button_floating:before {
+	position: absolute;
+	left: 0;
+	top: -1px;
+	right: 0;
+	height: 1px;
+	background-color: rgba(0, 0, 0, 0.1);
+	content: '';
+}
+
+@media screen and (min-width: 600px) {
+	.npay_common_button {
+		border-radius: 2px;
+	}
+}
+
+/*# sourceMappingURL=component.css.map */

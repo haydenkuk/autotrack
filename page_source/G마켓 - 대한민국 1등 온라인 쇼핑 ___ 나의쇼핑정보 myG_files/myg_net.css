@@ -1,0 +1,106 @@
+@charset "utf-8";
+
+/* === layer.css === */
+.mb_bdt{margin-top:20px !important;padding-top:20px;border-top:1px solid #dedede}
+.w190{width:190px !important}
+
+div.layer_top h1.title_typeB{background:url(//pics.gmkt.kr/pc/ko/myg/common/txt_title.png) no-repeat -9999em}
+div.layer_top h1.title_typeB.tit_bg_73{width:320px;background-position:0 -1560px} /* 현금영수증 자동신청 정보를 입력해주세요! */
+div.layer_top h1.title_typeB.tit_bg_74{width:278px;background-position:0 -1580px} /* 현금영수증 / 신용카드 매출전표 조회 */
+div.layer_top h1.title_typeB.tit_bg_75{width:84px;background-position:0 -1600px} /* 세금계산서 */
+div.layer_top h1.title_typeB.tit_bg_76{width:144px;background-position:0 -1620px} /* 해외배송 증빙 서류 */
+
+.layer_btn{display:inline-block;padding-right:1px;background:url(//pics.gmkt.kr/pc/ko/net/myg/bg_btns.png) 100% 0 no-repeat} /* //pics.gmkt.kr/pc/ko/myg/detail_btn.png */
+.layer_btn.bt_white{line-height:29px;height:29px;width:150px;text-decoration:none;cursor:pointer;background-position:100% -250px;text-align:center}
+.layer_btn.bt_white span{height:29px;color:#444;text-decoration:none;font-size:12px;background:url(//pics.gmkt.kr/pc/ko/net/myg/bg_btns.png) 0 -250px no-repeat;_background-position:-1px -250px}
+.gl_delivery_print{display:block;float:left;width:75px;height:20px;margin:13px 0 0 6px;background: url(//pics.gmkt.kr/pc/ko/net/myg/detail_btn.png) 0 -530px no-repeat}
+.gl_delivery_print span{display:inline-block;position:relative;color:#fff;z-index:-1}
+
+.cash_receipts .process{position:static;width:auto;top:inherit;right:inherit;text-align:left;padding-top:10px}
+.cash_receipts table td{font-size:12px}
+.cash_receipts ul.default_list2 li{line-height:1.5}
+.cash_receipts .receipt_area iframe{height:620px}
+.cash_rec_automatic{width: 490px}
+.cash_rec_automatic .text_cont{font-size:12px;color:#444;line-height:1.5}
+.cash_rec_automatic .text_cont p{padding-top: 15px}
+.cash_rec_automatic .today_check{padding-top: 10px;text-align: left}
+.cash_rec_automatic .today_check label{color: #777;font-weight: bold}
+
+/* 현금영수증&신용카드매출전표 */
+.receipt_area .buying_cancel_layer{position:absolute;width:100%}
+.receipt_area .buying_cancel_layer span{display:block;width:178px;height:136px;margin:260px 0 0 115px;overflow:hidden;zoom:1;text-indent:-999px;background:url(//pics.gmkt.kr/pc/ko/myg/common/txt_bill_paper_cancel.png) 0 0 no-repeat}
+
+/* 현금영수증/신용카드전표 안내 */
+.receipts_info .gray_table td{padding:10px 15px 6px}
+
+/* 구매영수증 */
+table.sales_slip{border:2px solid #444}
+table.sales_slip thead th.wrapCell{padding:15px 0;border:1px solid #444}
+table.sales_slip thead th.wrapCell h2{width:auto;margin:0;font-size:14px}
+table.sales_slip thead th.wrapCell h2 span{display:inline;padding:0;font-weight:normal}
+table.sales_slip tbody th.wrapCell, table.sales_slip tbody td.wrapCell{padding:10px 5px 10px 10px;vertical-align:middle;border:1px solid #DEDEDE}
+table.sales_slip tbody td.wrapCell>em, table.sales_slip tbody th.wrapCell{color:#777}
+table.sales_slip tbody .bg{background-color:#F7F7F7}
+table.sales_slip td.price_wrap table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center}
+table.sales_slip td.price_wrap th, table.sales_slip td.price_wrap td{width:10%;font-size:14px;padding:11px 0 10px}
+table.sales_slip td.price_wrap th{font-weight:normal}
+table.sales_slip td.price_wrap td{background:none;font-weight:bold;border-left:1px solid #DEDEDE}
+table.sales_slip tbody a{color:#444}
+
+.gl_shipping_doc{width:885px}
+.gl_shipping_doc .big_fz{font-size:14px;font-weight:bold;color:#444}
+.gl_shipping_doc .tb_set, .tax_bill .tb_set{margin-top:20px;border-top:1px solid #444;overflow:hidden;zoom:1}
+.gl_shipping_doc .tb_set>table, .tax_bill .tb_set>table{margin-top:-1px}
+.gl_shipping_doc .tb_set>table th, .gl_shipping_doc .tb_set>table td,
+.tax_bill .tb_set>table th, .tax_bill .tb_set>table td{text-align:left;padding:10px 0 8px 10px;height:auto;line-height:1.5}
+.gl_shipping_doc .tb_set>table td,
+.tax_bill .tb_set>table td{font-size:12px}
+.gl_shipping_doc .scroll_box .scroll_wrap{height:710px}
+.tax_bill{width:657px}
+.tax_bill .tax_icon{display:block;float:left;width:63px;height:26px;margin:10px 0 0 6px;background: url(//pics.gmkt.kr/pc/ko/net/myg/detail_btn.png) 0 0 no-repeat}
+.tax_bill .tax_icon.tax_complete{background-position:0 -500px}
+.tax_bill .tax_icon.tax_delete{background-position:-70px -500px}
+.tax_bill .tax_icon span{display:inline-block;color:#fff;position:relative;z-index:-1}
+.tax_bill .scroll_box .scroll_wrap{height:760px}
+.tax_bill .md_box{border:1px solid #DEDEDE;background-color:#F7F7F7;padding:15px;overflow:hidden;zoom:1}
+.tax_bill .md_box label{display:block;float:left;font-size:12px;margin-top:3px}
+.tax_bill .md_box input{float:right;width:440px;font-size:12px}
+.tax_bill .receipt_area{width:600px}
+
+
+/* === pop_mys.css === */
+.pop_header h1{height:19px;background:url(//pics.gmkt.kr/pc/ko/myg/pop/bg_tit_GCRenewal.gif) no-repeat 0 0}
+.pop_header .h1_tit49{width:104px;background-position:0 -670px} /* 입금 확인하기 WPR-1251 */
+.sComm_list_table table tbody td{font-size:12px}
+/* 현금 잔고로 상품 구매하기 */
+.cash_goods_buy p.txtnl{font-weight:normal}
+.cash_goods_buy ul li .bg_bul{background:url(//pics.gmkt.kr/pc/ko/net/myg/pop/bg_bul.gif) no-repeat left top} /* 경로 */
+.cash_goods_buy h2 .bg_bul{background:url(//pics.gmkt.kr/pc/ko/net/myg/pop/bg_bul.gif) no-repeat -8px top} /* 경로 */
+/* 현금 잔고입금,전환 */
+.cash_balance_transfer h2.title_fz14{font-size:14px;padding-bottom:15px}
+.cash_balance_transfer h2.title_fz14:first-child{padding-top:0}
+.pop_cnts .btn_gc{background:url(//pics.gmkt.kr/pc/ko/net/myg/pop/sprite_gc.png) no-repeat 9999px 9999px} /* 경로 */
+.pop_cnts .btn_gc.btn_small span{background:url(//pics.gmkt.kr/pc/ko/net/myg/pop/sprite_gc.png) no-repeat right 0} /* 경로 */
+.gcs_xls_con .giftcard_list li{background:url(//pics.gmkt.kr/pc/ko/net/myg/pop/sprite_gc.png) no-repeat -598px -86px} /* 경로 */
+.transfer_scheduled .summary_mileage2 dl dd{float:left;width:80px;height:18px;_height:16px;padding-top:4px;_padding-top:6px;padding-right:20px;font-size:11px;text-align:right;line-height:14px}
+div.pop_cnts_mille_detaillist .tab_blue.nomember{border-bottom:0 none}
+
+
+/* === myg.css === */
+.myg_nomember #myg_header div.myg_header h1 a{overflow:hidden;display:block;height:51px;background:url(//pics.gmarket.co.kr/pc/sprite/kr/mypage/sprite__mypage-header.png) no-repeat;text-indent:-999em}
+.myg_nomember #myg_header div.myg_header .header_sch .grade{margin-bottom:14px;height:16px;color:rgb(34, 34, 34);font-size:12px}
+.myg_nomember #myg_header div.myg_header .btn_detail{background:url(//pics.gmarket.co.kr/pc/sprite/kr/mypage/sprite__mypage-header.png) no-repeat -116px top;width:41px;height:16px;margin-top:-1px;display:inline-block}
+.myg_nomember #myg_header div.myg_header .myg_sch .btn_myg_sch{background:url(//pics.gmarket.co.kr/pc/sprite/kr/mypage/sprite__mypage-header.png) no-repeat -168px top;border:0;width:112px;height:32px;float:left}
+.myg_nomember #myg_header div.myg_header .myg_sch ul li{float:left;padding-right:10px;padding-left:9px;line-height:16px;background:url(//pics.gmarket.co.kr/pc/sprite/kr/mypage/sprite__mypage-header.png) no-repeat 0 -51px}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul li{height:77px;font-size:0px;line-height:0;float:left}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul li a{background:url(//pics.gmarket.co.kr/pc/sprite/kr/mypage/sprite__mypage-header.png) no-repeat left -64px;font:11px/16px dotum,"돋움",-apple-system,BlinkMacSystemFont,sans-serif;height:15px;text-align:center;color:rgb(136, 136, 136);letter-spacing:-1px;padding-top:62px;display:block;font-size-adjust:none;font-stretch:normal}
+/* 비회원MyG */
+.myg_nomember #myg_header div.myg_header .header_sch{width:350px;padding-top:32px}
+.myg_nomember #myg_header div.myg_header .myg_mymenu{width:458px;height:88px;padding-top:12px}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul.nonmember{float:right}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul.nonmember li{height:88px;padding-right:20px}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul.nonmember li:first-child{padding-right:10px}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul.nonmember li a{overflow:hidden;height:88px;padding-top:0;font-size:0;line-height:0;text-indent:-9999em}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul.nonmember li.join a{width:146px;background-position:0 -150px}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul.nonmember li.benefit a{width:171px;background-position:-146px -150px}
+.myg_nomember #myg_header div.myg_header .myg_mymenu ul.nonmember li.smilepay a{width:135px;background-position:-317px -150px}

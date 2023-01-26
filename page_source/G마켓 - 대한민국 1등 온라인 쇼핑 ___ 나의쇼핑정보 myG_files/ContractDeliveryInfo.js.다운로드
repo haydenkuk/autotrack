@@ -1,0 +1,584 @@
+﻿// NEW통합주소변경 팝업
+function fnAddressPopup() {
+
+    var returnUrl = location.protocol + '//' + location.host + "/PartialDetail/GetAddress";
+    var url = document.form1.addressSearchUrl.value + "?returnUrl=" + encodeURIComponent(returnUrl) + "&pagetype=popup";
+
+    addrPop = window.open(url, "address", "width=1104, height=650, top=0, left=0, titlebar=no, nostatus, notoolbar");
+    addrPop.focus();
+}
+
+
+// 우편번호 ckeck event
+function fnchk() {
+    if (document.form1.chk.checked == true) {
+        document.form1.zipcode.disabled = true;
+        document.form1.zipcode.value = '';
+    } else {
+        document.form1.zipcode.disabled = false;
+        document.form1.zipcode.value = '';
+        document.form1.zipcode.focus();
+    }
+}
+
+function Validate() {
+
+    if (!ValidateTextAllowEngNumSpaceCommaHyphen(document.form1.rcv_nm)) return false;
+    //	if ( !ValidateTextAllowEngNumSpaceCommaHyphen(document.form1.snd_nm) ) return false;
+    //if (!ValidateTextAllowNumDash(document.form1.tel_no)) return false;
+    if (!ValidateTextAllowNumDash(document.form1.hp_no)) return false;
+    if (!ValidateTextAllowEngNumSpaceMark(document.form1.zipcode)) return false;
+    if (!ValidateTextAllowEngNumSpaceMark(document.form1.oaddress1)) return false;
+    if (!ValidateTextAllowEngNumSpaceMark(document.form1.txtCity)) return false;
+    if (!ValidateTextAllowEngNumSpaceMark(document.form1.txtState)) return false;
+
+    return true;
+}
+
+function chk_phNo_length(hpNo) {
+    var tempNo = hpNo
+    if (tempNo.length > 4)
+        return false;
+    else
+        return true;
+
+}
+
+function make_mask_tax_id(taxId) {
+    var maskedTaxId = '';
+    if (!taxId) {
+        return maskedTaxId;
+    }
+
+    if (taxId.length < 5) {
+        maskedTaxId = taxId.replace(/[0-9a-zA-Z]/g, '*')
+    } else {
+        maskedTaxId = taxId.substring(0, 4).replace(/[0-9a-zA-Z]/g, '*') + taxId.substring(4)
+    }
+    document.formTaxId.taxId.value = taxId;
+    document.formTaxId.maskedTaxId.value = maskedTaxId;
+}
+
+
+function chk_tax_id_validate(form) {
+
+    var taxId = $.trim(form.taxId.value);
+
+    if (taxId.length == 0) {
+        // 미국, 러시아, EU국가이면 통관코드는 선택사항이다.
+        if (form.nation_code.value == 'US' || form.nation_code.value == 'RU' || form.isEUNationISOCode.value == 'True') {
+            return true;
+        }
+    }
+
+    if (form.isEUNationISOCode.value == 'True') {
+        if (/^[a-z|A-Z]{2}\d{2,18}$/.test(taxId)) {
+            return true;
+        }
+    }
+
+    var chk = false;
+
+    switch (form.nation_code.value) {
+        case 'US':
+            if (/^\d{9}$/.test(taxId)) {
+                chk = true;
+            }
+            break;
+        case 'RU':
+            if (/^\d{12}$/.test(taxId)) {
+                chk = true;
+            }
+            break;
+        case 'CN':
+            if (/^\w{2,18}$/.test(taxId)) {
+                chk = true;
+            }
+            break;
+        case 'TW':
+            if (/^[a-z|A-Z]{1}\d{9}$/.test(taxId)) {
+                chk = true;
+            }
+            break;
+        case 'BR':
+            if (/^\d{11}$/.test(taxId)) {
+                chk = true;
+            }
+            break;
+        default:
+            chk = false;
+    }
+
+    if (chk != true) {
+        alert(form.taxIdTitle.value + ' 형식이 잘못되었습니다.');
+        //alert(form.taxIdTitle.value + ' 형식이 잘못되었습니다.' + form.nation_code.value + "," + taxId);
+    }
+
+    return chk;
+}
+
+function chk_val_oversea_deliv_for_IsDeliveryInfoUpdate(sDeliveryState, cartNo) {
+    var param = { "cartNo": cartNo, "check": sDeliveryState };
+    AjaxHelper.AsyncGetDataToPostService("/Ajax/IsDeliveryInfoUpdate", param, "CallBack_chk_val_oversea_deliv", "ErrHandler_chk_val_deliv");
+}
+
+function CallBack_chk_val_oversea_deliv(result) {
+    var success = result.success;
+    var check = result.message;
+    if (success) {
+        chk_val_oversea_deliv(check);
+    }
+    else {
+        alert('판매자가 상품을 준비중인 단계이므로, 배송정보를 변경할 수 없습니다.');
+    }
+}
+
+// 해외배송정보 변경
+function chk_val_oversea_deliv(sDeliveryState) {
+    if (sDeliveryState == null) return false;
+    //alert("죄송합니다. 현재는 배송정보 변경 저장이 불가합니다!\n\n고객센터로 배송정보 수정을 요청하여 주시기 바랍니다. \n\n(단,장바구니 전체상품의 상태값이 국내배송완료인 경우 배송정보 변경 불가합니다.) ");
+    //return;
+
+    if (sDeliveryState > 30) // 추가: youk6212 (2006-07-10)
+    {
+        alert("이미 우체국에 물품이 이미 도착하여 합포장중이므로 배송지 정보 변경이 불가능합니다. 만약 반드시 배송지를 변경해야 한다면 shipping@gmarket.co.kr 로 문의 메일 주시기 바랍니다.");
+        return false;
+    }
+
+    if (document.form1.e_hp_no3.value == "") {
+        alert("정확한 연락처를 입력하여 주세요");
+        return;
+    }
+    if (!chk_phNo_length(document.form1.e_hp_no1.value) || !chk_phNo_length(document.form1.e_hp_no2.value) || !chk_phNo_length(document.form1.e_hp_no3.value)) {
+        alert("정확한 연락처를 입력하여 주세요");
+        return;
+    }
+
+    var nationCode = $("select[name='nation_code_select']").val();
+    if (nationCode == "AU" || nationCode == "CN" || nationCode == "ES" || nationCode == "FR" || nationCode == "GB" || nationCode == "JP" || nationCode == "SG" || nationCode == "US") {
+        if ($("#zipcode").val() == "") {
+            alert("우편번호를 입력해주세요");
+            return;
+        }
+    }
+
+    if (document.form1.rcv_nm.value == "") {
+        alert("수취인명을 기입해 주세요");
+        return false;
+    }
+
+    if (document.form1.oaddress1.value == "") {
+        alert("주소를 정확히 기입해주세요");
+        return false;
+    }
+
+    //20080102 장재영
+    if (document.form1.nation_code_select.value == "") {
+        alert("배송국가를 지정하세요.");
+        return false;
+    }
+    else {
+        document.form1.nation_code.value = document.form1.nation_code_select.value;
+        document.form1.nation_nm.value = document.form1.nation_code_select.options[document.form1.nation_code_select.selectedIndex].text;
+    }
+
+    if (document.form1.txtCity.value == "") {
+        alert("시(City)를 기입해주세요.");
+        return false;
+    }
+    if (nationCode != "HK" && nationCode != "TW") {
+        if (document.form1.txtState.value == "") {
+            alert("주(State)를 기입해주세요.");
+            return false;
+        }
+    }
+
+    if (document.form1.isEnableInputGoodsEntryNumber.value == 'True') {
+        if (document.form1.goodsEntryCustomType.value == "I") {
+            if (document.form1.goodsEntryNumber.value.length != 13 || document.form1.goodsEntryNumber.value.charAt(0).toUpperCase() != 'P') {
+                alert("P로 시작하는 13자리를 입력하세요");
+                return false;
+            }
+        }
+    }
+
+    document.form1.tel_no.value = document.form1.e_hp_no1.value + "-" + document.form1.e_hp_no2.value + "-" + document.form1.e_hp_no3.value;
+    document.form1.hp_no.value = document.form1.e_hp_no1.value + "-" + document.form1.e_hp_no2.value + "-" + document.form1.e_hp_no3.value;
+
+    if (!Validate()) { return false; }
+
+    var deliveryCount = $("#order_memo_cnt").val();
+
+    for (var i = 0; i < deliveryCount; i++) {
+        $("#del_memo" + i).val(escape($("#del_memo_temp" + i).val()));
+    }
+
+    if (document.form1.isOverseaAggregator.value == 'True' && chk_tax_id_validate(document.form1) == false) {
+        return false;
+    }
+
+    //document.form1.target = "deliveryUpdateFrame";
+    //document.form1.charset = "euc-kr";
+    document.form1.submit();
+}
+
+function ErrHandler_chk_val_deliv(e) {
+    alert('발주서 접수여부 체크 error!!');
+}
+
+
+function ErrHandler_chk_sz_match(e) {
+    alert("배송정보 업데이트 중 문제가 발생하였습니다. 잠시 후 다시 해주세요.");
+}
+
+
+function CallBack_chk_sz_match(result) {
+    var success = result.ResultCode;
+    var data = result.Data;
+
+    if (success == "0") {
+        if (data[0].SzNo != document.form1.sz_no.value) {
+            alert("배송비가 다른 지역으로 배송지를 변경하실 수 없습니다.");
+            return;
+        } else {
+            chk_val_result();
+        }
+    } else {
+        alert("배송정보 업데이트 중 문제가 발생하였습니다. 잠시 후 다시 해주세요.");
+        return;
+    }
+}
+
+function chk_val_result() {
+    document.form1.target = "deliveryUpdateFrame";
+    document.form1.charset = "utf-8";
+    document.form1.submit();
+}
+
+// 국내배송정보 변경    
+function chk_val_deliv(check) {
+    if (isempty(document.form1.srcv_nm, false, "수취인 이름을 "))
+        return false;
+    if (isempty(document.form1.ozip_code, false, "우편번호를 ")) return false;
+    // if (isempty(document.form1.ozip_code1, false, "우편번호를 ")) return false;
+    // if (isempty(document.form1.ozip_code2, false, "우편번호를 ")) return false;
+    if (isempty(document.form1.soaddress1, false, "주소를 "))
+        return false;
+    if (isempty(document.form1.soaddress2, false, "주소를 "))
+        return false;
+
+    if (document.form1.hp_no1.value == "" || document.form1.hp_no2.value == "" || document.form1.hp_no3.value == "") {
+        alert("전화번호를 정확히 기입해 주세요");
+        return false;
+    }
+
+    if (document.form1.isEnableInputGoodsEntryNumber.value == 'True')
+    {
+        if (document.form1.goodsEntryCustomType.value == "I") {
+            if (document.form1.goodsEntryNumber.value.length != 13 || document.form1.goodsEntryNumber.value.charAt(0).toUpperCase() != 'P') {
+                alert("P로 시작하는 13자리를 입력하세요");
+                return false;
+            }
+        }
+        else if (document.form1.goodsEntryCustomType.value == "B") {
+            if (document.form1.goodsEntryNumber.value.length != 0 && (document.form1.goodsEntryNumber.value.length != 8)) {
+                alert("생년월일 8자리를 입력하세요");
+                return false;
+            }
+        }
+    }
+
+    document.form1.zip_code.value = document.form1.ozip_code1.value;
+    if (document.form1.ozip_code2.value != "") document.form1.zip_code.value += "-" + document.form1.ozip_code2.value;
+
+    document.form1.hp_no.value = document.form1.hp_no1.value + "-" + document.form1.hp_no2.value + "-" + document.form1.hp_no3.value;
+    document.form1.tel_no.value = document.form1.tel_no1.value + "-" + document.form1.tel_no2.value + "-" + document.form1.tel_no3.value;
+    document.form1.oaddress1.value = encodeURIComponent(document.form1.soaddress1.value);
+    document.form1.oaddress2.value = encodeURIComponent(document.form1.soaddress2.value);
+    document.form1.rcv_nm.value = escape(document.form1.srcv_nm.value);
+
+    var deliveryCount = $("#order_memo_cnt").val();
+    var deliveryInfoOnlyFirst = $("#delivery_Info_Only_First").val();
+    if (deliveryInfoOnlyFirst == "True") {
+        for (var i = 0; i < deliveryCount; i++) {
+            $("#del_memo" + i).val(escape($("#del_memo_temp0").val()));
+        }
+    }
+    else {
+        for (var i = 0; i < deliveryCount; i++) {
+            $("#del_memo" + i).val(escape($("#del_memo_temp" + i).val()));
+        }
+    }
+
+    if (document.form1.sz_no.value != "0" && (document.form1.zip_code.value != document.form1.sz_zip_code.value || document.form1.soaddress1.value != document.form1.sz_address1.value)) {
+        var param = [
+            { name: "zipCode", value: document.form1.zip_code.value },
+            { name: "addr", value: document.form1.soaddress1.value }
+        ];
+
+        AjaxHelper.AsyncGetDataToPostService("/Ajax/GetSzZipcodeMatchSearch", param, "CallBack_chk_sz_match", "ErrHandler_chk_sz_match");
+    } else {
+        chk_val_result();
+    }
+}
+
+function CallBack_chk_val_deliv(result) {
+    var success = result.success;
+    var check = result.message;
+    if (success) {
+        chk_val_deliv(check);
+    }
+    else {
+        alert('판매자가 상품을 준비중인 단계이므로, 배송정보를 변경할 수 없습니다.');
+    }
+}
+
+function chk_val_deliv_for_IsDeliveryInfoUpdate(check, cartNo) {
+    var pattern = /^[ㄱ-ㅎ|가-힣|a-z|A-Z|0-9|_\-~@#&(),.\/\s]+$/;
+    var soaddress2 = document.form1.soaddress2.value;
+
+    if (!soaddress2) {
+        alert("상세주소를 입력해 주세요.");
+        return;
+    }
+
+    if (!pattern.test(soaddress2)) {
+        alert("주소 입력란에 _ - ~ @ # & ( ) , . / 이외의 특수 문자는 사용 하실 수 없습니다.");
+        return;
+    }
+
+    var param = {"cartNo": cartNo, "check": check};
+    AjaxHelper.AsyncGetDataToPostService("/Ajax/IsDeliveryInfoUpdate", param, "CallBack_chk_val_deliv", "ErrHandler_chk_val_deliv");
+}
+
+function showDeliveryAddressList(encReturnUrl, type, choice, ncode){
+    
+    alert('이미 판매자가 배송을 시작했다면, 정보를 변경해도 적용되지 않을 수 있습니다.');
+    $.ajax({
+        url: "/Ajax/IsSmileClubMember",
+        type: "GET",
+        success: function (r) {
+            console.log(r);
+            const isSmileClubMember =  r.IsSmileClubMember ? 'Y' : 'N';
+            let url = _mmygUrl + "/ShippingAddress/GetAddress?type=" + type;
+
+            url += "&choice=" + choice;
+            if(choice === "F") url += "&ncode=" + ncode;
+            url += "&returnUrl=" + encReturnUrl;
+            url += "&closeUrl=" + MyGUrl("Contract/CloseWindow");
+            url += "&isSmileClub=" + isSmileClubMember;
+            //alert(url); return ;
+            window.open(url, "DeliveryAddressInfoPopup", "toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=no,width=500,height=800");
+        },
+        error: function (error) {
+            alert("스마일클럽여부 확인중 일시적인 오류가 발생하였습니다. 잠시 후 다시 시도해주세요.\n");
+            return false;
+        }
+    });
+    
+    
+}
+
+function goodsEntryNumberChangeSave(check, cartNo){
+    const form1 = document.formGoodsEntryNumber;
+    //console.log(form1.maskedGoodsEntryNumber.value);
+    if(form1.goodsEntryCustomType.value === 'B'){
+        alert("개인통관고유번호로만 수정 가능합니다.");
+        return false;
+    }
+    if(form1.maskedGoodsEntryNumber.value.length !== 13){
+        alert("P로 시작하는 13자리를 입력하세요");
+        return false;
+    }
+    if (form1.enableInputGoodsEntryNumberCheck.value === 'True')
+    {
+        if ((form1.goodsEntryCustomType.value === 'I') && (form1.inputGoodsEntryNumber.value.length != 13 || form1.inputGoodsEntryNumber.value.charAt(0).toUpperCase() != 'P')) {
+            alert("P로 시작하는 13자리를 입력하세요");
+            return false;
+        }
+    }
+    var param = { "cartNo": cartNo, "check": check };
+    AjaxHelper.AsyncGetDataToPostService("/Ajax/IsDeliveryInfoUpdate", param
+        , "CallBack_chk_val_GoodsEntryNumber", "ErrHandler_chk_val_deliv");
+    //this.goodsEntryNumberUnchangable();
+}
+
+/**
+ * @return {boolean}
+ */
+function CallBack_chk_val_GoodsEntryNumber(result) {
+    const success = result.success;
+    const check = result.message;
+    const form1 = document.formGoodsEntryNumber;
+
+    if (success) {
+
+        $("#goodsEntryNumber").val(form1.inputGoodsEntryNumber.value);
+        form1.target = "deliveryUpdateFrame";
+        form1.charset = "euc-kr";
+        form1.submit();
+        //this.goodsEntryNumberUnchangable();
+        return true;
+    }
+    else {
+        alert('판매자가 상품을 준비중인 단계이므로, 배송정보를 변경할 수 없습니다.');
+    }
+    $("#maskedGoodsEntryNumber").val(form1.inputMaskedGoodsEntryNumber.value);
+    return false
+}
+
+function setEntryNumType(rdoEntryNumType) {
+    $('#goodsEntryCustomType').val(rdoEntryNumType.value);
+    $('#goodsEntryNumber').val('');
+
+    if (rdoEntryNumType.value === $('#inputGoodsEntryCustomType').val()) {
+        $('#goodsEntryNumber').val($('#inputGoodsEntryNumber').val());
+        $('input[name="maskedGoodsEntryNumber"]').val($('#inputMaskedGoodsEntryNumber').val());
+    } else {
+        $('#goodsEntryNumber').val('');
+        $('input[name="maskedGoodsEntryNumber"]').val('');
+    }
+
+    if(rdoEntryNumType.value === 'B') {
+        $('input[name="maskedGoodsEntryNumber"]').attr("disabled", true);
+    } else {
+        $('input[name="maskedGoodsEntryNumber"]').attr("disabled", false);
+    }
+
+    setInputEntryNumberPlaceHolder(rdoEntryNumType.value);
+}
+
+function setCommonClose() {
+    GmktPopLayerDelete();
+}
+
+function setCommonAddress(zipCode, roadAddr, lotAddr, addr2, sboxno, sboxname) {
+    //실제 조회된 결과를 반영하는 우편번호항목 추가
+
+    $('input[name="ozip_code1"]').val(zipCode);
+    //기존 6자리 우편번호인경우에는 뒤자리를 지운다.
+    $('input[name="ozip_code2"]').val("");
+
+    $('input[name="ozip_code"]').val(zipCode);
+    $('input[name="soaddress1"]').val(decodeURIComponent(roadAddr));	//기본주소
+
+    //변경된 배송지가 스마일박스인경우
+    if (sboxno != "" && sboxno != null && sboxname != "" && sboxname != null) {
+        $('.placeholder').hide();
+        document.form1.isSmileBoxOrder.value = true;
+        $('input[name="soaddress2"]').val(decodeURIComponent(addr2));
+        $('#del_memo_temp0').val("(G마켓 스마일박스) 무인택배함에 넣어주세요.");
+        $('#del_memo_temp0').attr('disabled', 'disabled');
+        $('input[name="soaddress2"]').attr('disabled', 'disabled');
+        if (!($('.ico_smilebx').length > 0)) {
+            $('#shipInfoNameTd').append('<span class="ico_smilebx">스마일박스</span>');
+        }
+
+        $('#sboxno').val(sboxno);
+        $('#sboxname').val(sboxname);
+    }
+    //변경된 배송지가 스마일박스가 아닌 경우
+    else {
+        document.form1.isSmileBoxOrder.value = false;
+        $('input[name="soaddress2"]').val("");
+        $('input[name="soaddress2"]').focus();
+        $('.placeholder').show();
+        $('#del_memo_temp0').val("");
+        $('#del_memo_temp0').removeAttr('disabled');
+        $('input[name="soaddress2"]').removeAttr('disabled');
+        if ($('.ico_smilebx').length > 0) {
+            $('.ico_smilebx').remove();
+        }
+    }
+}
+
+function isSmileBoxTag() {
+    if (document.form1.isSmileBoxOrder.value == "True") {
+        if (!($('.ico_smilebx').length > 0)) {
+            $('#shipInfoNameTd').append('<span class="ico_smilebx">스마일박스</span>');
+        }
+    }
+    else {
+        if ($('.ico_smilebx').length > 0) {
+            $('.ico_smilebx').remove();
+        }
+    }
+}
+
+
+$('.js_input').click(function () {
+    $('.placeholder').hide();
+    $('input[name="soaddress2"]').focus();
+});
+
+if ($('input[name="soaddress2"]').val() != "") {
+    $('.placeholder').hide();
+}
+
+function setFocusGoodsEntryNumber() {
+    $('input[name="maskedGoodsEntryNumber"]').val($('input[name="goodsEntryNumber"]').val());
+}
+
+function setChangedGoodsEntryNumber() {
+    var maskedGoodsEntryNumber = $('input[name="maskedGoodsEntryNumber"]').val().replace(/(\s*)/g, "");
+    if (maskedGoodsEntryNumber != '') {
+        $('input[name="goodsEntryNumber"]').val(maskedGoodsEntryNumber);
+    }
+
+    var goodsEntryNumber = $('input[name="goodsEntryNumber"]').val();
+    var textLength = goodsEntryNumber.length;
+    var maskText = "";
+
+    var i;
+    if (textLength < 4) {
+        for (i = 0; i < textLength; i++) {
+            maskText += '*';
+        }
+    } else {
+        maskText = "****";
+    }
+
+    $('input[name="inputGoodsEntryNumber"]').val(goodsEntryNumber.toUpperCase());
+    $('input[name="maskedGoodsEntryNumber"]').val(maskText + goodsEntryNumber.substr(4, textLength - 4));
+    
+}
+
+
+
+/// TaxId를 변경한다. 
+function taxIdChangeSave(sDeliveryState, cartNo){
+
+    var param = { "cartNo": cartNo, "check": sDeliveryState };
+    AjaxHelper.AsyncGetDataToPostService("/Ajax/IsDeliveryInfoUpdate", param
+        , "CallBack_chk_val_oversea_taxId", "ErrHandler_chk_val_deliv");
+}
+
+/**
+ * @return {boolean}
+ */
+function CallBack_chk_val_oversea_taxId(result) {
+    const success = result.success;
+    const sDeliveryState = result.message;
+    const form1 = document.formTaxId;
+    if (success) {
+        if (sDeliveryState == null) return false;
+
+        if (sDeliveryState > 30)
+        {
+            alert("이미 우체국에 물품이 이미 도착하여 합포장중이므로 배송지 정보 변경이 불가능합니다. 만약 반드시 배송지를 변경해야 한다면 shipping@gmarket.co.kr 로 문의 메일 주시기 바랍니다.");
+            return false;
+        }
+        
+        if (chk_tax_id_validate(form1)) {
+            form1.target = "deliveryUpdateFrame";
+            form1.charset = "euc-kr";
+            form1.submit();
+            return true;
+        }
+    }
+    else {
+        alert('판매자가 상품을 준비중인 단계이므로, 배송정보를 변경할 수 없습니다.');
+    }
+    $("#maskedTaxId").val(form1.maskedTaxIdTmp.value);
+    return false
+}

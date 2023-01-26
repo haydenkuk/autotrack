@@ -1,0 +1,99 @@
+pug.createModule("checkout.mobile.order.commonHeader", {
+	_htElementSelector : {
+		"root" : "body",
+		"" : ""
+	},
+	_htInstance : {
+	},
+	initialize : function(){
+		pug.layer.initialize();
+		pug.event.delegator.attach(this._getElement("root"), "click", this);
+		$A(this._getElement("root").queryAll("select")).forEach(function(el){
+			pug.event.delegator.attach(el, "change", this);
+		}, this);
+		this._initNClick();
+
+	},
+	goPrevPage : function(alertMsg) {
+		if (!this._getOption("claimType")) {
+			window.history.back();
+			return;
+		}
+		var claimTypeText = '';
+		if (this._getOption("claimType") == 'EXCHANGE') {
+			claimTypeText = '교환';
+		}
+		else if (this._getOption("claimType") == 'RETURN') {
+			claimTypeText = '반품';
+		}
+		else if (this._getOption("claimType") == 'CANCEL') {
+			claimTypeText = '취소';
+		}
+
+		var message = "※ "+claimTypeText+"접수가 완료되지 않았습니다. "+claimTypeText+" 요청을 중단하시려면 [확인]을 클릭하시고, 계속해서 "+claimTypeText+" 요청을 진행하시려면 [취소]를 클릭해주세요.";
+		if (confirm(message)){
+			if (this._getOption("returnUrl") != null && this._getOption("returnUrl") != "") {
+				window.location.href = this._getOption("returnUrl");
+			} else {
+				var backUrl = checkout.mobile.order.cancel_req.endpoint_control.getBackUrl();
+				if (backUrl) {
+					window.location.href = backUrl;
+				} else {
+					window.history.back();
+					return;
+				}
+			}
+		}else{
+			return;
+		}
+	},
+	closePage : function() {
+		if (!window.close()) {
+			window.history.back();
+		}
+	},
+	goHome : function () {
+		location.href = "/o/home";
+	},
+	_initNClick : function () {
+		var newClassList = '';
+		if (!$$.getSingle("#header > div > a")) {
+			return;
+		}
+		var originClassList = $$.getSingle("#header > div > a").classList.value;
+		newClassList = this._getOption("headerBackButtonType") + ' ' + originClassList;
+		$$.getSingle("#header > div > a").classList = newClassList;
+	},
+	_getNClickByBackButtonType : function (headerBackButtonType) {
+		if (headerBackButtonType == "CANCEL_BACK") {
+			return "N=a:cla.back";
+		}
+		if (headerBackButtonType == "RETURN_BACK") {
+			return "N=a:mrestep1.backbutton";
+		}
+		if (headerBackButtonType == "EXCHANGE_BACK") {
+			return "N=a:mexstep1.backbutton";
+		}
+		if (headerBackButtonType == "CANCEL_DETAILS") {
+			return "N=a:clc.back";
+		}
+		if (headerBackButtonType == "RETURN_DETAILS") {
+			return "N=a:mrestep5.backbutton";
+		}
+		if (headerBackButtonType == "EXCHANGE_DETAILS") {
+			return "N=a:mexstep5.backbutton";
+		}
+
+		return "";
+	},
+	nPayLogoMove : function (we, url){
+		// 현재창 팝업일 경우 새창으로.
+		if (window.opener && window.opener !== window) {
+			window.open(url);
+			return;
+		}
+		location.href = url;
+	},
+
+	"":""
+});

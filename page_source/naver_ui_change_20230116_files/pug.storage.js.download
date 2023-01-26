@@ -1,0 +1,105 @@
+pug.createModule("pug.storage", {
+    _bSupportChecked : false,
+    _bLocalStorageSupport : false,
+    _elStorage : document.body,
+    _sMarkKey : "__pug_storage_key_list",
+    initialize : function(){
+
+    },
+
+    _checkLocalStorageSupprot : function(){
+        if(!this._bSupportChecked){
+            this._bLocalStorageSupport = !!localStorage;
+
+            if(!this._bLocalStorageSupport){
+                this._elStorage.addBehavior("#default#userData");
+            }
+            this._bSupportChecked = true;
+        }
+
+        return this._bLocalStorageSupport;
+    },
+
+    set : function(sKey, vValue){
+        vValue = $Json(vValue).toString();
+        if(this._checkLocalStorageSupprot()){
+            try{
+                localStorage.setItem(sKey, vValue);
+            }catch(e){
+                return false;
+            }
+        }else{
+            this._elStorage.setAttribute(sKey, vValue);
+            this._elStorage.save(sKey);
+            this._markKey(sKey, "set");
+        }
+        return true;
+    },
+
+    get : function(sKey){
+        var vResult;
+        if(this._checkLocalStorageSupprot()){
+            vResult = localStorage.getItem(sKey);
+        }else{
+            this._elStorage.load(sKey);
+            vResult = this._elStorage.getAttribute(sKey);
+        }
+
+        return new Function("return "+vResult)();//eval("var a = "+(vResult || "")+";return a");
+    },
+
+    remove : function(sKey){
+        if(this._checkLocalStorageSupprot()){
+            localStorage.removeItem(sKey);
+        }else{
+            this._elStorage.removeAttribute(sKey);
+            this._elStorage.save(sKey);
+            this._markKey(sKey, "remove");
+        }
+    },
+
+    clear : function(){
+        if(this._checkLocalStorageSupprot()){
+            localStorage.clear();
+        }else{
+            this._elStorage.load(this._sMarkKey);
+            var aKeyList = (this._elStorage.getAttribute(this._sMarkKey) || "").split(",");
+
+            for(var i=0; i<aKeyList.length; i++){
+                this._elStorage.removeAttribute(aKeyList[i]);
+                this._elStorage.save(aKeyList[i]);
+            }
+
+            this._elStorage.setAttribute(this._sMarkKey, "");
+            this._elStorage.save(this._sMarkKey);
+        }
+    },
+
+    key : function(nIndex){
+        if(this._checkLocalStorageSupprot()){
+            return localStorage.key(nIndex);
+        }else{
+            this._elStorage.load(this._sMarkKey);
+            var aKeyList = (this._elStorage.getAttribute(this._sMarkKey) || "").split(",");
+            return nIndex < aKeyList.length ? aKeyList[nIndex] : "";
+        }
+    },
+
+    getSize : function(){
+
+    },
+
+    _markKey : function(sKey, sType){
+        this._elStorage.load(this._sMarkKey);
+        var sKeyList = this._elStorage.getAttribute(this._sMarkKey) || "";
+        var rxKeyCheck = new RegExp("\\b" + sKey + "\\b,?", "i");
+
+        sKeyList = sType == "remove" ? sKeyList.replace(rxKeyCheck, "") : (rxKeyCheck.test(sKeyList) ? sKeyList : (sKeyList === "" ? sKey : sKeyList.split(",").concat(sKey).join(",")));
+
+        this._elStorage.setAttribute(this._sMarkKey, sKeyList);
+        this._elStorage.save(this._sMarkKey);
+    }
+}, {
+    "bNotUseElementSelector" : true,
+    "bAutoInitialize" : true
+});

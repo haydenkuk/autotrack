@@ -1,0 +1,9 @@
+﻿function closeTourOverseaPackageCancelRequestResult() {
+	GmktPopLayerDelete();
+}
+
+function requestTourOverseaPackageCancel(cartNo, contractNo, orderIdx) {
+	var url = "/Tour/TourOverseaPackageCancelRequest?cartNo=" + cartNo + "&contractNo=" + contractNo + "&orderIdx=" + orderIdx;
+
+	GmktPopLayerAdd(url, 820, 500, "N");
+}

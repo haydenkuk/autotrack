@@ -1,0 +1,28 @@
+// document.domain 설정
+if(/^(.*)nhncorp.com/.test(location.host)){
+    document.domain = "nhncorp.com";
+} else if(/^(.*)naver.net/.test(location.host)){
+    document.domain = "naver.net";
+} else {
+    document.domain = "naver.com";
+}
+
+var ghtPugConfig = {
+    "sInitializeEvent" : "domready",            // pug의 초기화 시작 이벤트, domready인 경우 document를 대상으로, 그 외의 이벤트는 window를 대상으로 설정
+    "bUseScriptLazyLoading" : false,             // 스크립트 지연 로딩 사용 여부
+    "bUseAutoDestroy" : false,                  // 웹페이지를 벗어날 때, 모듈의 자동 소멸 처리 여부 (모바일에서는 페이지 캐쉬로 인해 사용하지 않는다.
+    "bUseAccessModifier" : true,                // 모듈에서 메서드 이름을 기반으로 한 접근 지시자 기능의 사용 여부
+    "bUseParameterTypeCheck" : false,           // 파라미터 이름을 기반으로 한 파라미터 타입 체크 기능의 사용 여부
+    "htMessage" : {                             // 서비스에서 사용할 메시지들을 미리 정의, 여기서 정의된 값들은 pug.variables로 복사되어 사용 가능하다.
+        "MSG0001" : "",
+        "MSG0038" : "선택한 조건을 삭제하시겠습니까?",
+        "MSG0039" : "선택한 상품을 삭제하시겠습니까?",
+        "MSG0040" : "삭제할 상품을 선택해 주세요",
+        "MSG0041" : "현재 구매가 불가능한 상품이 있습니다. 해당 상품을 삭제하신 후 주문을 진행해 주십시오.",
+        "MSG0042" : "주문할 상품을 선택해 주세요",
+        "MSG0043" : "일시적인 오류가 발생했습니다. 이용에 불편을 드린 점 진심으로 사과드립니다."
+    },
+    "htUrl" : {
+        "URL0001" : ""
+    }
+};

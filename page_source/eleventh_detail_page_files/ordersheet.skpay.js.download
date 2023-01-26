@@ -1,0 +1,2457 @@
+/**
+ * 11Pay
+ *
+ */
+if (typeof tmall !== 'object') {
+    var tmall = {};
+}
+
+var pcSkpay = {
+    isRepay : false,
+
+    iframeContainerId : "skpayFrameWrap",
+    doPayLoading : false,
+    orderForm : null,
+    signInStatusCode : null,
+    skPayRestrict : false,
+
+    /** 결제수단(Payment Method) */
+    paymentMethods : null,
+    selectedPaymentMethod : {},
+
+    // name : 상품명
+    // price : 결제금액
+    // prdNo : 대표상품번호
+    // name : 상품명
+    // category : 소카 value
+    // exchangeableToCash : 상품권, 포인트 상품권인지 확인 필요함
+    offerTokenParam: {
+        productName: " ",
+        finalOrderPrice: 0,
+        fdsPrdInfo: null,
+        exchangeableToCash: false, // 상품권, 포인트 같은 환금성 상품요청의 경우 true로 보냄
+        reservedIdentifier: null,
+        isSubscriptionSales: false,     // 예약구매 or 공동구매
+        isGroupBuying: false,            // 공동구매
+        subscriptionSalesStlDt: ""
+    },
+
+    paymentTokenParam : {
+        totalAmount : null,
+        paymentMethodId : null,
+        deliveryAddress : {
+            name : null,
+            telephone : null,
+            addressCountry : null,
+            postalCode : null,
+            mainAddress : null,
+            detailAddress : null,
+        },
+        miscPaymentMethods : null,
+        miscConditions : null
+    },
+
+    installment : {
+        months : null,
+        interest : null
+    },
+
+    cardInfo : null,
+    needToShowAutoMoneyChargeUI : false,
+    isCallbacked : false,
+    isPayPopClose : false,
+    showType : null,
+
+    init: function() {
+        if(!pcSkpay.isSkpayInterceptNStopCheck()){
+            pcSkpay.setBodyView("FAIL");
+            return;
+        }
+
+        pcSkpay.hasVariableInit();
+        pcSkpay.setBodyView("LOAD");
+        pcSkpay.mainForm = document.mainform;
+
+        try {
+            orderSkpay.getAuthGrantAjax(pcSkpay.callbackGetAuthGrantAjax, true);
+        } catch (e) {console.log(e);
+            pcSkpay.errorHandler(e);
+        }
+    },
+
+    // callback이후 정상적인 경우만 performSignIn
+    callbackGetAuthGrantAjax: function(error){
+        if( error ){
+            if( error.code && error.code === orderSkpay._MAINTENENCE_) {
+                pcSkpay.setBodyView(orderSkpay._MAINTENENCE_)
+            } else if(error.code && error.code === "FAIL_GET_AUTH_GRANT") {
+                pcSkpay.setBodyView("FAIL_GET_AUTH_GRANT");
+            }else{
+                pcSkpay.setBodyView("FAILDIFF");
+            }
+            return;
+        }
+
+        if(!pcSkpay.isSkpayInterceptNStopCheck()){
+            pcSkpay.setBodyView("FAIL");
+            return;
+        }
+
+        if( orderSkpay.authGrant.authorizationGrantId && orderSkpay.authGrant.authorizationGrant && orderSkpay.authGrant.expiredDateTime ){
+            pcSkpay.log( "[Success]authGrant");
+            orderSkpay.performSignIn(pcSkpay.callbackSignIn);  // Sk pay Sign In
+        }else{
+            pcSkpay.setBodyView("FAILDIFF");
+        }
+    },
+
+    callbackGetOfferToken: function(error){
+        if( error ){
+            pcSkpay.errorHandler(error.code, error.message);
+            return;
+        }
+    },
+
+    callbackSignIn: function(err, res){
+        $("#elevenpayload").hide();
+        if(!pcSkpay.skPayRestrict){
+            $("#elevenpayload_area").hide();
+        }
+        // pcSkpay.showPaymentBtn();
+
+        pcSkpay.isCallbacked = true;
+
+        // signIn 실패
+        if( err ){
+            pcSkpay.signInStatusCode = err.data.code;
+            try{
+                if( pcSkpay.signInStatusCode ){
+                    if (pcSkpay.signInStatusCode === "NEED_TO_SIGNUP") {
+                        pcSkpay.paymentMethods = null;
+                        if(pcSkpay.isRepay){
+                            pcSkpay.setPaymentMethodListForRepay();
+                        }else{
+                            pcSkpay.setPaymentMethodList();
+                        }
+                        step3.resetSkpayPoint();
+                    } else if (pcSkpay.signInStatusCode === "BLOCK") {
+                        pcSkpay.setBodyView("BLOCK");
+                    } else {
+                        pcSkpay.setBodyView("ADD_AUTH", pcSkpay.signInStatusCode);
+                    }
+                }
+            }catch(e){
+                pcSkpay.errorHandler(e);
+            }
+            return;
+        }
+
+        pcSkpay.signInStatusCode = "SUCCESS";
+        pcSkpay.isLogin = true;
+
+        if( res.ok ){       // signIn 성공 (결제수단 가져와서 화면에 뿌림)
+            pcSkpay.paymentMethods =  res.data.paymentMethods;
+            pcSkpay.log( pcSkpay.paymentMethods );
+            if(pcSkpay.isRepay){
+                pcSkpay.setPaymentMethodListForRepay();
+            }else{
+                pcSkpay.setPaymentMethodList();
+            }
+        }
+    },
+
+    callbackSignUp: function(status){
+        if (status) {
+            if (status === "FORCED_CLOSE" && !pcSkpay.isLogin) {
+            }
+            // 회원가입 성공 후, 화면이 닫히면 다시 로그인하여 결제수단 가져오기
+            if (status === "SUCCESS_NEED_SIGN_IN") {
+                orderSkpay.performSignIn(pcSkpay.callbackSignIn);
+            }
+        }
+    },
+    callbackReset: function(status){
+        if (status) {
+            if (status === "SUCCESS_NEED_SIGN_IN") {
+                orderSkpay.performSignIn(pcSkpay.callbackSignIn);
+            }
+        }
+    },
+
+    callbackPaymentMethod: function(status){
+        pcSkpay.isCallbacked = true;
+
+        if (status) {
+            if (status === "SUCCESS_NEED_SIGN_IN") {
+                orderSkpay.performSignIn(pcSkpay.callbackSignIn);
+            }
+        }
+    },
+
+    callbackSetting: function(status){
+        if (status) {
+            if (status === "SUCCESS_NEED_SIGN_IN") {
+                orderSkpay.performSignIn(pcSkpay.callbackSignIn);
+            }
+        }
+    },
+
+    callbackAdditionalAuthorization : function(status){
+        if (status) {
+            if (status.indexOf("FORCE_CLOSED") > -1) {
+                // TODO : 그냥 추가인증 버튼 계속 노출하면 되나?
+            } else if (status === "NEED_RESET") {
+                orderSkpay.performReset(pcSkpay.callbackReset, pcSkpay.iframeContainerId, pcSkpay);
+            } else if (status === "SUCCESS_NEED_SIGN_IN") {
+                orderSkpay.performSignIn(pcSkpay.callbackSignIn);
+            }
+        }
+    },
+
+    callbackPayment: function(status) {
+        if (status){
+            if (status === "SUCCESS") {
+                if(pcSkpay.isRepay){
+                    pcSkpay.doRePayAction();
+                }else{
+                    pcSkpay.doPayAction();
+                }
+            } else if (status === "FAIL") {
+                alert("일시적 접속 장애로 SK pay 결제가 불가합니다. 다른 결제수단을 이용해주시기 바랍니다.");
+            } else if (status === "SUCCESS_NEED_SIGN_IN") {
+                orderSkpay.performSignIn(pcSkpay.callbackSignIn);
+            }
+        }
+        pcSkpay.endPayLoading();
+    },
+
+    // 오류 발생시 어떻게 문구를 노출할 지에 대해서 생각해보자.
+    errorHandler: function(errorCode, message){
+        pcSkpay.log( errorCode + ' ' + message );
+        if( errorCode === "DUPLICATED_REQUEST" ){
+            // return;
+        }else if( message != null && message.length > 0 ){
+            // alert( message );
+        }else if( errorCode === "FAIL_GET_AUTH_GRANT" ){
+            // alert( "SK pay 로딩중 오류가 발생하였습니다.(FAIL_GET_AUTH_GRANT)");
+        }else if( errorCode === "FAIL_SIGNIN_UNKNOWN" ){
+            // alert( "SK pay 오류 알 수 없는 오류 발생");
+        }else if( errorCode === "FAIL_GET_OFFERTOKEN" ){
+            // alert( "SK pay 로딩중 오류가 발생하였습니다.(OfferToken Error)\n다시 결제페이지로 진입해주세요.");
+        }
+    },
+
+    addPaymethod: function(payType){
+        orderSkpay.performPaymentMethod(pcSkpay.callbackPaymentMethod, payType, pcSkpay.iframeContainerId, pcSkpay);
+    },
+
+    openSetting: function(){
+        orderSkpay.performSetting(pcSkpay.callbackSetting, pcSkpay.iframeContainerId, pcSkpay);
+    },
+    openPaymentRefund: function(){
+        orderSkpay.performPayMoneySetting(pcSkpay.callbackSetting, 'REFUND', 0, pcSkpay.iframeContainerId, pcSkpay);
+    },
+    openPointSwap: function(){
+        orderSkpay.performPayPointSwap(pcSkpay.callbackSetting, pcSkpay.iframeContainerId, pcSkpay);
+    },
+
+    signUp: function(payType){
+        orderSkpay.performSignUp(pcSkpay.callbackSignUp, pcSkpay.iframeContainerId, pcSkpay, payType);
+    },
+
+    setPaymentMethodList: function(){ //redraw
+
+        pcSkpay.hasVariableInit();    //11번가 신한제휴카드 전역변수 초기화
+        orderSkpay._MONEY_INFO_.init();     // 머니정보 초기화
+        pcSkpay.drawMoneyRange();
+
+        $("#pay_way_section_syrup").show(); //해당부분이 노출되어야 카드를 그린다.
+        $("#elevenpayRegList").children().remove();
+        $("input[name=elevenpayMethod]").remove();
+        $("#swiper_navi_li").children().remove();
+
+        if (pcSkpay.paymentMethods && pcSkpay.paymentMethods.length > 0) {
+            pcSkpay.setBodyView("REG");
+
+            var slideCnt = 0;
+            pcSkpay.paymentMethods.forEach(function (data) {
+                pcSkpay.changeCardCategory(data);
+
+                // 머니정보가 있으며 머니정보 셋팅
+                if(pcSkpay.isMoney(data.category)) {
+                    orderSkpay._MONEY_INFO_.setMoneyInfo(data);
+                }
+                pcSkpay.drawPayment(data, slideCnt);
+                if(!pcSkpay.isMoney(data.category)) {
+                    slideCnt++;
+                }
+                pcSkpay.setSh11stCommonValue(data);
+            });
+
+            if(slideCnt === 0) {
+                pcSkpay.setBodyView("NOREG");
+            }
+
+            if(!_hasSh11stCreditCard && !_hasSh11stCheckCard && $('#selectFirstShCredit').length > 0) {
+                this.makeShIssuePlate(pcSkpay.paymentMethods.length);
+            }
+            //navigation
+            if(pcSkpay.paymentMethods.length > 0){
+                this.drawNavigation(pcSkpay.paymentMethods.length);
+            }
+            //swiper
+            pcSkpay.onLoadSwiper();
+
+            elevenPayLoad = true;
+            _isElevenPayReg = true;
+            pcSkpay.setPayRestrict();
+            pcSkpay.setDefultMethod();
+            step5.setShowPayWayDiv();
+
+            pcSkpay.checkSkPayMoney();
+            var index = pcSkpay.getActiveIndex();
+
+            if(!orderSkpay._IS_MONEY_SELECTED_) {
+                rake11PayImpression(index); //화면로딩시 payment impression
+            }
+        } else {
+            pcSkpay.setBodyView("NOREG");
+            pcSkpay.makeShIssuePlate(0);
+            elevenPayLoad = true;
+            _isElevenPayReg = false;
+        }
+        if(!pcSkpay.isPayPopClose){
+            this.sh11stFirstDscShow();
+        }
+    },
+
+    drawPayment: function(data, index){
+        var paymentInfo  = "";
+        var payMethodCss = "";
+        var payMethodColorCss = "";
+        var isPayStop = false;
+        var isPayAvailability = true;
+        var isUse = true;
+
+        var payMethodNm = data.name;
+        var payTxtBlueNm = data.alternateName ? data.alternateName : payMethodNm;
+
+        var jsonIdx = 0;
+        if(!isNaN(data.providerIdentifier)){
+            jsonIdx = parseInt(data.providerIdentifier);
+        }
+
+        if (this.isCardPaymentMethod(data.category)) {
+            if (data.brandIdentifier != undefined && typeof (elevenPayBrandJsonArr[data.brandIdentifier]) != "undefined") {     // 11번가 신한카드 확인
+                payMethodNm = elevenPayBrandJsonArr[data.brandIdentifier].name;
+                payMethodCss = elevenPayBrandJsonArr[data.brandIdentifier].css;
+
+                if(payMethodCss !== undefined && payMethodCss != null){
+                    if(payMethodCss == "special_shinhan_red" || payMethodCss == "special_shinhan_purple"){
+                        payMethodColorCss = elevenPayBrandJsonArr[data.brandIdentifier].css;
+                    }
+                }
+            } else if (typeof (cardJsonArr[jsonIdx]) != "undefined") {      // 카드사 CSS
+                payMethodNm = cardJsonArr[jsonIdx].name + "카드";
+                if (cardJsonArr[jsonIdx].css != "") {
+                    payMethodCss = "card_" + cardJsonArr[jsonIdx].css;
+                    payMethodColorCss = "color_"+cardJsonArr[jsonIdx].css;
+                } else {
+                    payMethodCss = "card_etc";
+                    payMethodColorCss = "color_error";
+                }
+            } else {
+                isUse = false;
+            }
+            // 결제수단 차단 확인
+            if (!isSy33Iso || !this.getIsUsablePayment(data.category, data.providerIdentifier)) {
+                isPayStop = true;
+            }
+
+        }else if(this.isBank(data.category)){
+            if (data.brandIdentifier != undefined && typeof (bankBrandJsonArr[data.brandIdentifier]) != "undefined") {
+                payMethodNm = bankBrandJsonArr[data.brandIdentifier].name;
+                payMethodCss = bankBrandJsonArr[data.brandIdentifier].css;
+                if(payMethodCss !== undefined && payMethodCss != null){
+                    if(payMethodCss == "special_sh_invest"){
+                        payMethodCss = "bank_"+bankJsonArr[jsonIdx].css;
+                        payMethodColorCss = bankBrandJsonArr[data.brandIdentifier].css;
+                    }
+                }
+
+                payMethodColorCss = bankBrandJsonArr[data.brandIdentifier].css;
+            } else if(typeof(bankJsonArr[jsonIdx]) != "undefined"){
+                payMethodNm = bankJsonArr[jsonIdx].name+"은행";
+                if(bankJsonArr[jsonIdx].css != ""){
+                    if(stock._isStock(jsonIdx)) {
+                        payMethodCss = "stock_"+bankJsonArr[jsonIdx].css;
+                        payMethodColorCss = "color_stock_"+bankJsonArr[jsonIdx].css;
+                    } else {
+                        payMethodCss = "bank_"+bankJsonArr[jsonIdx].css;
+                        payMethodColorCss = "color_"+bankJsonArr[jsonIdx].css;
+                    }
+                }else{
+                    payMethodCss = "card_etc";
+                    payMethodColorCss = "color_error";
+                }
+            }else{
+                payMethodCss = "card_etc";
+                payMethodColorCss = "color_error";
+            }
+            // 결제수단 차단 확인
+            if(!isSy36Iso || !this.getIsUsablePayment(data.category,"")){
+                isPayStop = true;
+            }
+
+        }else if (this.isPhone(data.category)) {
+            payMethodCss = "card_etc";
+            payMethodNm = data.alternateName;
+            if(phoneJsonArr[data.providerIdentifier] && phoneJsonArr[data.providerIdentifier].css != ""){
+                payMethodCss = "pay_"+phoneJsonArr[data.providerIdentifier].css;
+                payMethodColorCss = "color_"+phoneJsonArr[data.providerIdentifier].css;
+            }else{
+                payMethodCss = "card_etc";
+                payMethodColorCss = "color_error";
+            }
+            // 결제수단 차단 확인
+            if(!isSy37Iso || !this.getIsUsablePayment(data.category,"")){
+                isPayStop = true;
+            }
+
+        }else if (this.isToss(data.category, data.providerIdentifier)) {
+            payMethodNm = "Toss";
+            payMethodCss = "card_toss";
+            payMethodColorCss = "color_toss";
+            // 결제수단 차단 확인
+            if(!isSy44Iso || !this.getIsUsablePayment(data.category,"")){
+                isPayStop = true;
+            }
+        } else if (this.isFinnq(data.category, data.providerIdentifier)) { // MPSR-44838 핀크 결제수단 추가
+            payMethodNm = "Finnq";
+            payMethodCss = "bank_finnq";
+            payMethodColorCss = "color_finnq";
+            if(!isSy50Iso || !this.getIsUsablePayment(data.category, "")) {
+                isPayStop = true;
+            }
+        } else if (this.isMoney(data.category)) { // MPSR-44838 핀크 결제수단 추가
+            payMethodNm = "SK pay money";
+            payMethodCss = "pay_skpay";
+            payMethodColorCss = "color_skpay";
+            if(!isSy51Iso || !this.getIsUsablePayment(data.category, "")) {
+                isPayStop = true;
+            }
+        }
+
+
+        if(data.availability){
+            isPayAvailability = false;
+        }
+
+        if(isUse){
+            if(isPayStop || !isPayAvailability){
+                paymentInfo +="<li class=\"swiper-slide\" id=\"elevnPayMethod"+index+"\">";
+                paymentInfo +="  <div class=\"card_box color_error\" data-type=\""+data.category+"\" data-code=\"C"+data.providerIdentifier+"\" data-brandcode=\""+data.brandIdentifier+"\" data-ctype=\""+data.type+"\" disabled=\"disable\">";
+                paymentInfo += '<input type="hidden" name="elevenpayMethod" ';
+                paymentInfo += 'id="' + data.identifier +'" ';
+                paymentInfo += 'data-type="' + data.category +'" ';
+                paymentInfo += 'data-code="C' + data.providerIdentifier +'" ';
+                paymentInfo += 'data-brandcode="' + data.brandIdentifier +'" ';
+                paymentInfo += 'data-ctype="' + data.type +'" ';
+                paymentInfo += 'data-islast="' + data.lastPaid +'" ';
+                paymentInfo += 'data-ismain="' + data.primary +'" ';
+                paymentInfo += 'data-payMethodColorCss="color_error" ';
+                if( this.isMoney(data.category) ) {
+                    paymentInfo += 'data-eventname="SKpay 머니 충전하기" ';
+                }
+                paymentInfo += 'data-log-actionid-area="11pay" ';
+                paymentInfo += 'data-log-actionid-label="11pay_card" ';
+                paymentInfo += ">";
+                paymentInfo +="  <div class=\"logo "+payMethodCss+"\">"+payTxtBlueNm+"</div>";
+
+                paymentInfo +="      <div name=\"elevnPayCardInfo\" id=\"elevnPayCardInfo"+index+"\">";
+                paymentInfo +="         <div class=\"add_text\">";
+                paymentInfo +="             <p name=\"disable_text\" class=\"only_text\">";
+                if (!isPayAvailability && data.availability.description !== undefined && data.availability.description != null) {
+                    paymentInfo += data.availability.description;
+                } else if (isPayStop) {
+                    var txt_notice_msg = "결제수단이 제한된 상품이 있어\n<br>본 결제수단을 사용할 수 없습니다.";
+                    if (isSubscriptionSales) {
+                        txt_notice_msg = "예약구매 시 \n<br>SK pay 신용카드만 가능합니다.";
+                        if (isGroupBuying) {
+                            txt_notice_msg = "공동구매 시 \n<br>SK pay 신용카드만 가능합니다.";
+                        } else if (isCrowdfundingExposure) {
+                            txt_notice_msg = "Buy Together 신청은 \n<br>SK pay 신용카드만 가능합니다.";
+                        }
+                    }
+                    paymentInfo += txt_notice_msg;
+                }
+                paymentInfo +="             </p>";
+                paymentInfo +="         </div>";
+                paymentInfo +="      </div>";
+
+                paymentInfo +="      <div name=\"elevnPayRestrict\" id=\"elevnPayRestrict" + index + "\" style=\"display:none;\">";
+                paymentInfo +="         <div class=\"add_text\">";
+                paymentInfo +="             <p name=\"disable_text\" class=\"only_text\">";
+                if (!isPayAvailability && data.availability.description !== undefined && data.availability.description != null) {
+                    paymentInfo += data.availability.description;
+                } else if (isPayStop) {
+                    var txt_notice_msg = "결제수단이 제한된 상품이 있어\n<br>본 결제수단을 사용할 수 없습니다.";
+                    if (isSubscriptionSales) {
+                        txt_notice_msg = "예약구매 시 \n<br>SK pay 신용카드만 가능합니다.";
+                        if (isGroupBuying) {
+                            txt_notice_msg = "공동구매 시 \n<br>SK pay 신용카드만 가능합니다.";
+                        } else if (isCrowdfundingExposure) {
+                            txt_notice_msg = "Buy Together 신청은 \n<br>SK pay 신용카드만 가능합니다.";
+                        }
+                    }
+                    paymentInfo += txt_notice_msg;
+                }
+                paymentInfo +="             </p>";
+                paymentInfo +="         </div>";
+                paymentInfo +="      </div>";
+
+                paymentInfo +="  </div>";
+                paymentInfo +="</li>";
+
+            }else {
+                paymentInfo +="<li disabled class=\"swiper-slide\" id=\"elevnPayMethod"+index+"\">";
+                paymentInfo +="  <div class=\"card_box "+payMethodColorCss+"\">";
+                paymentInfo += '<input type="hidden" name="elevenpayMethod" ';
+                paymentInfo += 'id="' + data.identifier +'" ';
+                paymentInfo += 'data-type="' + data.category +'" ';
+                paymentInfo += 'data-code="C' + data.providerIdentifier +'" ';
+                paymentInfo += 'data-brandcode="' + data.brandIdentifier +'" ';
+                paymentInfo += 'data-ctype="' + data.type +'" ';
+                paymentInfo += 'data-islast="' + data.lastPaid +'" ';
+                paymentInfo += 'data-ismain="' + data.primary +'" ';
+                paymentInfo += 'data-payMethodColorCss="' + payMethodColorCss +'" ';
+                if( this.isMoney(data.category) ) {
+                    paymentInfo += 'data-eventname="SKpay 머니 충전하기" ';
+                }
+                paymentInfo += 'data-log-actionid-area="11pay" ';
+                paymentInfo += 'data-log-actionid-label="11pay_card" ';
+                paymentInfo += ">";
+
+                //paymentInfo += "onclick=\"pcSkpay.setPayment(this);rake11PayMethodTypeSel(this);\" data-log-actionid-area=\"11pay\" data-log-actionid-label=\"11pay_card\">";
+                paymentInfo +="  <div class=\"logo "+payMethodCss+"\">"+payTxtBlueNm+"</div>";
+
+                paymentInfo +="      <div name=\"elevnPayCardInfo\" id=\"elevnPayCardInfo"+index+"\">";
+                paymentInfo +="      <p class=\"name\"><strong>"+payTxtBlueNm+"</strong></p>";
+                if (!this.isVirtualCurrency(data.category)) {
+                    paymentInfo +="     <p class=\"number\">"+data.maskedPrimaryAccountNumber+"</p>";
+                }
+
+                if (this.isPhone(data.category)) {
+                    paymentInfo += "<p class=\"pay_more\">결제 가능 한도 : 최대 50만원</p>";
+                }else if(this.isToss(data.category,data.providerIdentifier)){
+                    paymentInfo += "<p class=\"pay_more\">결제 한도 : 일 최대 200만원</p>";
+                }else if(this.isFinnq(data.category,data.providerIdentifier)){
+                    paymentInfo += "<p class=\"pay_more\">결제 한도 : 일 최대 200만원</p>";
+                }
+                paymentInfo += "</div>";    //elevnPayRestrict end
+
+                paymentInfo +="      <div name=\"elevnPayRestrict\" id=\"elevnPayRestrict" + index + "\" style=\"display:none;\">";
+                paymentInfo +="         <div class=\"add_text\">";
+                paymentInfo +="             <p name=\"disable_text\">다른 결제수단 전용 할인/혜택이<br>적용되어 사용할 수 없습니다.</p>";
+                paymentInfo +="         </div>";
+                paymentInfo +="         <div class=\"add_button\">";
+                paymentInfo +="             <button type=\"button\" onclick=\"step3.openPayChangeConfirm();rakeLog.sendRakeLog(this);\" data-log-actionid-label=\"benefit_change\">혜택 변경하기</button>";
+                paymentInfo +="         </div>";
+                paymentInfo += "     </div>";    //elevnPayRestrict end
+
+                paymentInfo +="  </div>";    //card_box end
+                paymentInfo +="</li>";
+            }
+            if(this.isMoney(data.category)) {
+                if(isPayStop) {
+                    orderSkpay._MONEY_INFO_.payStop = true;
+                    orderSkpay._MONEY_INFO_.payStopMessage = paymentInfo;
+                }
+
+                if (!isPayAvailability && data.availability.description !== undefined && data.availability.description != null) {
+                    $("#skpayBlockCauseOfMaintenanceMoney > p").text(data.availability.description);
+                    $("#skpayBlockCauseOfMaintenanceMoney").show();
+                    $("#divMoneyPayInfo").hide();
+                    orderSkpay._MONEY_INFO_.isRestrict = true;
+                }
+                pcSkpay.drawPaymentMoney();
+            } else {
+                $("#elevenpayRegList").append(paymentInfo);
+            }
+        }
+
+        setFocusPriority(data, index);
+
+        function setFocusPriority(data, index) {
+            if (paymentInfo !== "") {
+                //default focus 순서
+                data.index = index;
+
+                data.focusPriority = orderSkpay.getFocusPriority(data);
+                data.isPayStop = isPayStop;
+
+            }
+        }
+    },
+
+    drawPaymentMoney: function() {
+        if(!orderSkpay._MONEY_INFO_.payStop) {
+            // 현재 잔액
+            $("span[name='current_money']").text(common.getCommaSplit(orderSkpay._MONEY_INFO_.balance));
+            pcSkpay.toggleMoneyRadioBalance();
+
+            // 결제금액이 없는 경우, 잔액이 결제금액보다 많은 경우, 잔액이 199만원 이상인 경우, 결제금액이 200만원 이상인경우 충전 영역 비노출
+            if(orderSkpay.isNeedChargeMoney(document.mainform.calAmount.value)) {
+                $("div[name='div_orderPriceZero']").show();
+                orderSkpay._MONEY_INFO_.isEarnMoney = true;
+            } else {
+                $("div[name='div_orderPriceZero']").hide();
+                orderSkpay._MONEY_INFO_.isEarnMoney = false;
+
+            }
+
+            if(orderSkpay._MONEY_INFO_.isEarnMoney && orderSkpay.isProperTime(new Date())) {
+                if($("#divMoneyPayInfo").css("display") === "block") {
+                    $("#divMoneyPayInfo").hide();
+                    $("#moneyServiceCheckTime").show();
+                }
+
+                if($("#skpayBlockCauseOfMaintenanceMoney").css("display") === "block"
+                    || $("#skpayBlockCauseOfSecurityMoney").css("display") === "block"
+                    || $("#elevenpayloadFailDiffMoney").css("display") === "block") {
+                    $("#moneyServiceCheckTime").hide();
+                }
+
+            } else {
+                if($("#moneyServiceCheckTime").is(":visible")) {
+                    $("#divMoneyPayInfo").show();
+                    $("#moneyServiceCheckTime").hide();
+                }
+            }
+
+            if(!orderSkpay._MONEY_INFO_.isEarnMoney) {
+                return;
+            }
+
+            // default 충전 계좌 노출
+            var firstDirectDebit = orderSkpay.getFirstDirectDebit(pcSkpay.paymentMethods);    // 첫번째 계좌 default
+            if(firstDirectDebit === null) { // 계좌가 없으면
+                $("#charge_bank_n").show().next().text("계좌등록");
+                if(pcSkpay.paymentMethods !== null) {
+                    $("#charge_bank_n").next().removeAttr("onclick");
+                    $("#charge_bank_n").next().attr("onclick", "javascript:pcSkpay.addPaymethod('BANK');return false;");
+                } else {
+                    $("#charge_bank_n").next().removeAttr("onclick");
+                    $("#charge_bank_n").next().attr("onclick", "javascript:pcSkpay.signUp('BANK');return false;");
+                }
+                $("#charge_bank_y").hide();
+                orderSkpay._EARN_MONEY_.identifier = null;
+                orderSkpay._EARN_MONEY_.price = null;
+
+            } else {
+                var bankInfo = orderSkpay.getSelectPaymethodBy(orderSkpay._EARN_MONEY_.identifier, pcSkpay.paymentMethods);
+                if(bankInfo === null || !orderSkpay.isAvailable(bankInfo)) {
+                    if(orderSkpay.isAvailable(firstDirectDebit)) {
+                        $("#charge_bank_y").text(firstDirectDebit.name + ' ' + firstDirectDebit.maskedPrimaryAccountNumber);
+                    } else {
+                        $("#charge_bank_y").text("계좌를 등록해주세요.");
+                    }
+                    orderSkpay._EARN_MONEY_.identifier = firstDirectDebit.identifier;
+                } else {
+                    $("#charge_bank_y").text(bankInfo.name + ' ' + bankInfo.maskedPrimaryAccountNumber);
+                }
+
+                $("#charge_bank_y").show();
+                $("#charge_bank_n").hide().next().text("계좌변경");
+                $("#charge_bank_n").next().removeAttr("onclick");
+                $("#charge_bank_n").next().attr("onclick", "javascript:pcSkpay.popMoneyBank();rakeSkpayMoney(this, 'recharge_account');return false;");
+
+                if(orderSkpay._EARN_MONEY_.price === null) {
+                    orderSkpay._EARN_MONEY_.price = firstDirectDebit.amount;
+                }
+            }
+
+            orderSkpay._MONEY_POP_.init();
+            pcSkpay.drawMoneyRange();
+            pcSkpay.drawMoneyBank();
+            pcSkpay.calcMoneyReward();
+            step3.displayRewardNoti();
+
+        } else {
+            $("#moneyblock").html(orderSkpay._MONEY_INFO_.payStopMessage);
+        }
+    },
+
+    drawMoneyRange:function() {
+        orderSkpay._MONEY_POP_.rangeData = orderSkpay.calcMoneyChargeAmount(parseInt(document.mainform.calAmount.value));
+
+        if(orderSkpay._MONEY_POP_.rangeData === null || orderSkpay._MONEY_POP_.rangeData === -1) {
+            $("div[name='div_orderPriceZero']").hide();
+            orderSkpay._MONEY_INFO_.isEarnMoney = false;
+            return;
+        } else {
+            if(orderSkpay.isNeedChargeMoney(document.mainform.calAmount.value)) {
+                $("div[name='div_orderPriceZero']").show();
+                orderSkpay._MONEY_INFO_.isEarnMoney = true;
+            } else {
+                $("div[name='div_orderPriceZero']").hide();
+                orderSkpay._MONEY_INFO_.isEarnMoney = false;
+            }
+        }
+
+        if(orderSkpay._MONEY_INFO_.isEarnMoney && orderSkpay.isProperTime(new Date())) {
+            if($("#divMoneyPayInfo").css("display") === "block") {
+                $("#divMoneyPayInfo").hide();
+                $("#moneyServiceCheckTime").show();
+            }
+
+            if($("#skpayBlockCauseOfMaintenanceMoney").css("display") === "block"
+                || $("#skpayBlockCauseOfSecurityMoney").css("display") === "block"
+                || $("#elevenpayloadFailDiffMoney").css("display") === "block") {
+                $("#moneyServiceCheckTime").hide();
+            }
+        } else {
+            if($("#moneyServiceCheckTime").is(":visible")) {
+                $("#divMoneyPayInfo").show();
+                $("#moneyServiceCheckTime").hide();
+            }
+        }
+
+        // 충전이 필요하고, 충전 셋팅된 금액이 충전필요금액보다 작거나 범위에 없는 금액이면 최소충전필요금액 셋팅
+        if(orderSkpay._EARN_MONEY_.price < orderSkpay._MONEY_POP_.rangeData.amount || !isInRangeAuto()) {
+            orderSkpay._EARN_MONEY_.price = orderSkpay._MONEY_POP_.rangeData.amount;
+            orderSkpay._MONEY_POP_.autoSetted = true;
+        }
+
+        $("#charge_money").text(common.getCommaSplit(orderSkpay._EARN_MONEY_.price));
+        $("#max_charge_money").text(common.getCommaSplit(orderSkpay._MONEY_POP_.rangeData.max));
+
+        var html = '';
+        if(orderSkpay._MONEY_POP_.rangeData.optionList !== null && orderSkpay._MONEY_POP_.rangeData.optionList.length > 0) {
+            orderSkpay._MONEY_POP_.rangeData.optionList.forEach(function (data, index) {
+                var isChecked = common.getCommaSplit(data) === $("#charge_money").text() ? "checked" : "";
+                html += '<li>';
+                html += '    <label class="c_order_radio c_order_radio_style3">';
+                html += '        <input type="radio" name="chargingMoney" amt="' + data + '" value="' + common.getCommaSplit(data) + '">';
+                html += '        <span class="info">';
+                if (index === 0 && index !== orderSkpay._MONEY_POP_.rangeData.optionList.length - 1) {
+                    html += '        <span class="text">최소</span>';
+                }
+                if (index === orderSkpay._MONEY_POP_.rangeData.optionList.length - 1) {
+                    html += '        <span class="text">최대</span>';
+                }
+                html += '        <span class="money"><em class="number">' + common.getCommaSplit(data) + '</em>원</span>';
+                html += '    </span>';
+                html += '    </label>';
+                html += '</li>';
+            });
+        } else {
+            html += '<li>';
+            html += '    <label class="c_order_radio c_order_radio_style3">';
+            html += '        <input type="radio" name="chargingMoney" amt="0" value="0" disabled>';
+            html += '        <span class="info">';
+            html += '        <span class="money"><em class="number">충전가능금액이 없습니다.</em></span>';
+            html += '    </span>';
+            html += '    </label>';
+            html += '</li>';
+        }
+        orderSkpay._MONEY_POP_.rangeHtml = html;
+
+        function isInRangeAuto() {
+            var isRange = false;
+            orderSkpay._MONEY_POP_.rangeData.optionList.forEach(function (data) {
+                if(data === orderSkpay._EARN_MONEY_.price) {
+                    isRange = true;
+                }
+            });
+
+            if(orderSkpay._MONEY_POP_.autoSetted) {
+                isRange = false;
+            }
+            return isRange;
+        }
+    },
+
+    drawMoneyBank: function() {
+        if(!orderSkpay._MONEY_INFO_.isEarnMoney || pcSkpay.paymentMethods === null || pcSkpay.paymentMethods === undefined) {
+            return;
+        }
+
+        var html = '';
+        pcSkpay.paymentMethods.forEach(function(data) {
+            if(data.category === orderSkpay._BANK_) {
+                var unavailable = orderSkpay.isAvailable(data) ? "" : "disabled";
+                var isChecked = data.identifier === orderSkpay._EARN_MONEY_.identifier && unavailable === "" ? "checked" : "";
+                if(isChecked === "checked") {
+                    orderSkpay._MONEY_POP_.selectedBankIdentifier = data.identifier;
+                }
+
+                html += '<li>';
+                html += '   <label class="c_order_radio c_order_radio_style3">';
+                html += '       <input type="radio" name="account" value="'+data.identifier+'" '+isChecked+' '+unavailable+' onClick="opener.rakeSkpayMoneyPop(this, \'account\');">';
+                html += '       <span class="info">';
+                html += '           <span class="bank_name">'+data.name+'</span>';
+                html += '           <span class="bank_account">'+data.maskedPrimaryAccountNumber+'</span>';
+                html += '       </span>';
+                html += '    </label>';
+                if(unavailable === "disabled") {
+                    html += '<span class="unusable">'+getUnavailableMsg(data)+'</span>';
+                }
+                html += '</li>';
+
+            }
+        });
+        orderSkpay._MONEY_POP_.bankHtml = html;
+
+        function getUnavailableMsg(data) {
+            return data.availability != null ? nvlNotice(data.availability) : nvlNotice(data.chargeable);
+        }
+
+        function nvlNotice(strObj) {
+            return (strObj == null || strObj.description == null || strObj.description === "") ? "충전사용불가" : strObj.description;
+        }
+    },
+
+    drawNavigation: function(size){
+        var elevenpayMethodSize = $("#elevenpayRegList input[name=elevenpayMethod]").size();
+        var navigationInfo = "";
+        for (var i = 0; i < elevenpayMethodSize; i++) {
+            if(i < 1){
+                navigationInfo +="<li name=\"swiper_navi\" id=\"swiper_navi"+i+"\" class=\"active\"><a href=\"javascript:pcSkpay.goslide("+i+");\">"+i+"</a></li>"
+            }else{
+                navigationInfo +="<li name=\"swiper_navi\" id=\"swiper_navi"+i+"\"><a href=\"javascript:pcSkpay.goslide("+i+");\">"+i+"</a></li>"
+            }
+        }
+
+        $("#swiper_navi_li").append(navigationInfo);
+    },
+
+    getIsUsablePayment: function (payType, cardCd) { // 제휴사 유입의 경우 사용 가능한 수단 체크
+        var isUseAble = true;
+
+
+        if (!!restrict11PAYCardList){
+            if(this.isCardPaymentMethod(payType) && restrict11PAYCardList.indexOf(cardCd) > -1) {
+                isUseAble = true;
+            } else {
+                isUseAble = false;
+            }
+        } else if (isCitiShopping) {
+            if (this.isCardPaymentMethod(payType) && cardCd == "11") {
+                isUseAble = true;
+            } else {
+                isUseAble = false;
+            }
+        } else if (isChannelLotte) {
+            if (this.isCardPaymentMethod(payType) && cardCd == "06") {
+                isUseAble = true;
+            } else {
+                isUseAble = false;
+            }
+        } else if (isTicketOnlyCard) {
+            if (ticketOnlyCardList != "") {
+                if (this.isCardPaymentMethod(payType) && ticketOnlyCardList.indexOf(cardCd) > -1) {
+                    isUseAble = true;
+                } else {
+                    isUseAble = false;
+                }
+            }
+        }
+        return isUseAble;
+    },
+
+    setPayRestrict : function(){
+
+        if (!this.isSuccessSignIn()) {  // 결제수단을 갖고오지 못했으면, Restrict 확인할 필요 없음.
+            return;
+        }
+
+        var curCupnRestrictInfo = mixRestrictinfo(_prdCupnPayRestrictInfo, _plusCupnPayRestrictInfo);
+        if(_allPayRestrictInfo != null && _allPayRestrictInfo.useYn == "Y") {
+            curCupnRestrictInfo = _allPayRestrictInfo;
+        }
+
+        if(curCupnRestrictInfo.useYn=="Y"){
+            if(!_isElevenPayReg) {  //미등록 상태이면
+                if(curCupnRestrictInfo.brandCd == _sh11stCreditBrandCd) {
+                    pcSkpay.setBodyView("REG");
+                } else {
+                    pcSkpay.setBodyView("NOREG");
+                }
+            } else {
+
+                if(curCupnRestrictInfo.payTypeCd === "paySyrupMoney" || curCupnRestrictInfo.subTypeNm === "SK pay 머니"){
+                    // 머니만 가능
+                    orderSkpay._MONEY_INFO_.isRestrict = false;
+                    changePmAttr('pmSyrup_money', 'disabled', false);
+                    changePmAttr('pmSyrup_money', 'checked', true);
+                    pcSkpay.checkAndTriggerMoney();
+                }else{
+                    if(curCupnRestrictInfo.ordersheetPayAllType !== 'ELEVENPAY') {
+                        // 머니 불가능
+                        orderSkpay._MONEY_INFO_.isRestrict = true;
+                        changePmAttr('pmSyrup_money', 'disabled', true);
+                        changePmAttr('pmSyrup_money', 'checked', false);
+                        pcSkpay._IS_MONEY_SELECTED = false;
+                    }
+                }
+
+                $("#elevenpayRegList input[name=elevenpayMethod]").each(function (j) {
+                    var method = $(this).data("type");
+                    var code = $(this).data("code").replace("C", "");
+                    var brandCode = $(this).attr("data-brandcode");
+                    var isReg = $(this).attr("data-reg");
+                    var payMethodColorCss = $(this).attr("data-payMethodColorCss");
+                    var errCss = "color_error";
+
+                    if(payMethodColorCss == "special_shinhan_red" && method == "CARD"){ //신한첫결제 안내문구는 무조건 노출
+                        errCss = "special_shinhan_red";
+                    }
+
+                    // syrup pay 쿠폰 혹은 일반 카드 쿠폰
+                    if (curCupnRestrictInfo.payTypeCd === "card" && (curCupnRestrictInfo.cardDtlCd === "02" || curCupnRestrictInfo.cardDtlCd === "00")) {
+                        if (curCupnRestrictInfo.subTypeCd === "00") { // 시럽전체 쿠폰
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+
+                        } else if (pcSkpay.isCardPaymentMethod(method) && curCupnRestrictInfo.subTypeCd.indexOf(code) > -1
+                            && (curCupnRestrictInfo.brandCd === "" || curCupnRestrictInfo.brandCd.indexOf(brandCode) > -1)) {
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+
+                        } else if (pcSkpay.isCardPaymentMethod(method) && curCupnRestrictInfo.subTypeCd.indexOf("27") > -1
+                            && typeof bcCard != "undefined" && bcCard.indexOf(code) > -1
+                            && (curCupnRestrictInfo.brandCd === "" || curCupnRestrictInfo.brandCd.indexOf(brandCode) > -1)) { //BC제한이면 BC계열사도 사용 가능
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+
+                        } else if (pcSkpay.isCardPaymentMethod(method) && curCupnRestrictInfo.subTypeCd.indexOf("17") > -1
+                            && typeof hnCard != "undefined" && hnCard.indexOf(code) > -1
+                            && (curCupnRestrictInfo.brandCd === "" || curCupnRestrictInfo.brandCd.indexOf(brandCode) > -1)) { //하나sk제한이면 외환카드도 사용 가능
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+
+                        } else {
+                            pcSkpay.restrictShow(j, errCss);
+                        }
+
+                    } else if (curCupnRestrictInfo.ordersheetPayTypeCd == "4101" && pcSkpay.isBank(method)) {
+                        pcSkpay.restrictHide(j, payMethodColorCss);
+
+                    } else if (curCupnRestrictInfo.ordersheetPayTypeCd == "7201" && pcSkpay.isPhone(method)) {
+                        pcSkpay.restrictHide(j, payMethodColorCss);
+
+                    } else if (curCupnRestrictInfo.payTypeCd == "paySyrupMobile") {
+                        if (pcSkpay.isPhone(method) && curCupnRestrictInfo.subTypeCd == code) {
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+                        } else {
+                            pcSkpay.restrictShow(j, errCss);
+                        }
+
+                    } else if(curCupnRestrictInfo.payTypeCd == "paySyrupToss") {
+                        if (pcSkpay.isToss(method, code)) {
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+                        } else {
+                            pcSkpay.restrictShow(j, errCss);
+                        }
+
+                    } else if(curCupnRestrictInfo.payTypeCd == "paySyrupFinnq") {
+                        if (pcSkpay.isFinnq(method, code)) {
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+                        } else {
+                            pcSkpay.restrictShow(j, errCss);
+                        }
+
+                    } else if (curCupnRestrictInfo.payTypeCd == "paySyrupBank") {
+                        if(pcSkpay.isBank(method)){                                              // 11Pay 등록내용이 BANK이면
+                            if( curCupnRestrictInfo.subTypeCd != "00" && code.indexOf(curCupnRestrictInfo.subTypeCd) < 0 ){             // 계좌이체(전체)가 아니고 결제 수단으로 등록되어 있는게 아니면 disable
+                                pcSkpay.restrictShow(j, errCss);
+                            }else{                                                             // 나머지는 보여줌
+                                pcSkpay.restrictHide(j, payMethodColorCss);
+                            }
+                        }else{                                                             // 계좌이체(BANK)가 아니면 모두 disable
+                            pcSkpay.restrictShow(j, errCss);
+                        }
+
+                    } else if (curCupnRestrictInfo.payTypeCd == "paySyrupSh11stCard") {
+                        if( pcSkpay.isCardPaymentMethod(method) && !!curCupnRestrictInfo.brandCd && curCupnRestrictInfo.subTypeCd.indexOf(code) > -1 && curCupnRestrictInfo.brandCd.indexOf(brandCode) > -1 ){
+                            pcSkpay.restrictHide(j, payMethodColorCss);
+                        } else {
+                            pcSkpay.restrictShow(j, errCss);
+                        }
+
+                    } else {
+                        $("div[name=elevnPayRestrict]").show();
+                        $(this).parent().attr("class", "card_box "+errCss);
+                        $("div[name=elevnPayCardInfo]").hide();
+                        $(this).attr("checked", false);
+                        $(this).attr("disabled", true);
+                    }
+
+                    if(isReg == "true"){
+                        $(this).attr("disabled", true);
+                    }
+                });
+            }
+        }else{ // 결제수단 제한이 없으면 모두 숨김
+            if(!_isElevenPayReg) {
+                pcSkpay.setBodyView("NOREG");
+            } else {
+                if(orderSkpay._MONEY_INFO_.payStop) {
+                    orderSkpay._MONEY_INFO_.isRestrict = true;
+                    changePmAttr('pmSyrup_money', 'disabled', true);
+                } else {
+                    orderSkpay._MONEY_INFO_.isRestrict = false;
+                    changePmAttr('pmSyrup_money', 'disabled', false);
+                }
+
+                $("div[name=elevnPayRestrict]").hide();
+                $("div[name=elevnPayCardInfo]").show();
+                $("#elevenpayRegList input[name=elevenpayMethod]").each(function (j) {
+                    var isReg = $(this).attr("data-reg");
+                    var payMethodColorCss = $(this).attr("data-payMethodColorCss");
+
+                    if($(this).attr("disabled") != "disabled"){
+                        $(this).parent().attr("class", "card_box "+payMethodColorCss);
+                    }
+
+                    if(isReg == "true"){
+                        $(this).attr("disabled", true);
+                    } else {
+                        $(this).attr("disabled", false);
+                    }
+                });
+            }
+        }
+    },
+
+    restrictShow: function(j, css) {
+        $("div[name=elevnPayRestrict]").eq(j).show();
+        $("div[name=elevnPayCardInfo]").eq(j).hide();
+        $("#elevenpayRegList input[name=elevenpayMethod]").eq(j).parent().attr("class", "card_box "+css);
+        $("#elevenpayRegList input[name=elevenpayMethod]").eq(j).attr("checked", false);
+        $("#elevenpayRegList input[name=elevenpayMethod]").eq(j).attr("disabled", true);
+    },
+
+    restrictHide : function(j, css) {
+        $("div[name=elevnPayRestrict]").eq(j).hide();
+        $("div[name=elevnPayCardInfo]").eq(j).show();
+        $("#elevenpayRegList input[name=elevenpayMethod]").eq(j).parent().attr("class", "card_box "+css);
+        $("#elevenpayRegList input[name=elevenpayMethod]").eq(j).attr("disabled", false);
+    },
+
+    setDefultMethod : function(){
+        $("#cardPayment11PayDiv").hide();
+        $("#card11PaymentText").hide();
+        $("#card11Payment").hide();
+        if ( typeof(_elevenPayMethohTypeFixed) != 'undefined' && _elevenPayMethohTypeFixed) {
+            this.setPayment($("#elevenpayRegList input[data-type="+_elevenPayMethohTypeFixed+"]"));
+            this.setDefaultPayment($("#elevenpayRegList input[data-type="+_elevenPayMethohTypeFixed+"]"));
+            _elevenPayMethohTypeFixed = null;
+
+        }else if(elevenPaySelectedId == "" || $("#"+elevenPaySelectedId).length < 1 || $("#"+elevenPaySelectedId).prop("disabled") ){
+            if (pcSkpay.paymentMethods && pcSkpay.paymentMethods.length > 0) {
+                pcSkpay.paymentMethods.forEach(function (data) {
+                    data.focusPriority = orderSkpay.getFocusPriority(data);
+                });
+
+                pcSkpay.getMinPriorityPaymethod();
+
+                pcSkpay.setDefaultSlideIndex();
+            }
+
+
+        }else{
+            if(elevenPaySelectedId === orderSkpay._MONEY_INFO_.identifier) {
+                pcSkpay.checkAndTriggerMoney();
+            } else {
+                this.setPayment($("#"+elevenPaySelectedId));
+                this.setDefaultPayment($("#"+elevenPaySelectedId));
+            }
+        }
+    },
+
+    getMinPriorityPaymethod : function() {
+        orderSkpay._SKPAY_PRIORITY_.init(); // 우선순위 초기화
+        if(pcSkpay.paymentMethods === null || pcSkpay.paymentMethods === undefined) {
+            return;
+        }
+        pcSkpay.paymentMethods.forEach(function (data) {
+            // 우선순위 1순위
+            if (!data.isPayStop && !pcSkpay.isRestrict(data.identifier)
+                && data.focusPriority < orderSkpay._SKPAY_PRIORITY_.minPriority) {
+                orderSkpay._SKPAY_PRIORITY_.minPriority = data.focusPriority;
+                orderSkpay._SKPAY_PRIORITY_.minMethod = data;
+            }
+            // 우선순위 2순위
+            if (!data.isPayStop && !pcSkpay.isRestrict(data.identifier)
+                && data.focusPriority < orderSkpay._SKPAY_PRIORITY_.minPriority2nd && data.focusPriority !== orderSkpay._SKPAY_PRIORITY_.minPriority) {
+                orderSkpay._SKPAY_PRIORITY_.minPriority2nd = data.focusPriority;
+                orderSkpay._SKPAY_PRIORITY_.minMethod2nd = data;
+            }
+        });
+    },
+
+    isRestrict: function(identifier) {
+        var isRestrict = false;
+        $("#elevenpayRegList input[name=elevenpayMethod]").each(function(){
+            if($(this).attr("id") === identifier) {
+                isRestrict = $(this).attr("data-reg") === "true" || $(this).attr("disabled") === "disabled";
+            }
+        });
+        return isRestrict;
+    },
+
+    setDefaultSlideIndex : function() {
+        // min이 머니인 경우 2ndMin을 default로 셋팅, min이 머니가 아닌 경우 그냥 셋팅
+        var id;
+        if(orderSkpay._SKPAY_PRIORITY_.minMethod && orderSkpay._SKPAY_PRIORITY_.minMethod.category === orderSkpay._PAYMONEY_) {
+            // 머니 우선순위가 더 낮은 경우 머니 활성화
+            pcSkpay.checkAndTriggerMoney();
+            id = (orderSkpay._SKPAY_PRIORITY_.minMethod2nd) ? orderSkpay._SKPAY_PRIORITY_.minMethod2nd.identifier : "";
+        } else {
+            id = (orderSkpay._SKPAY_PRIORITY_.minMethod) ? orderSkpay._SKPAY_PRIORITY_.minMethod.identifier : "";
+        }
+
+        if(id !== "") {
+            this.setPayment($("#"+id));
+            this.setDefaultPayment($("#"+id));
+        } else {
+            step5.chgOrdRewardItmCd();
+        }
+    },
+
+    checkAndTriggerMoney: function() {
+        if(!orderSkpay._IS_MONEY_SELECTED_ || $("input[type='radio'][name='payWay']:checked").index($("input[type='radio'][name='payWay']")) !== 0) {
+            if(!orderSkpay._MONEY_INFO_.payStop && !orderSkpay._MONEY_INFO_.isRestrict && $("#pmSyrup_money").is(":visible")) {
+                $("#pmSyrup_money").prop("checked", true).trigger("click");
+            }
+            pcSkpay.calcMoneyReward();
+        }
+    },
+
+    setDefaultPayment : function(selObj){
+        var defaultId;
+        if(selObj != undefined){
+            defaultId = $(selObj).attr("id");
+        }
+        $("#elevenpayRegList input[name=elevenpayMethod]").each(function(j){
+            var hiddenId = $(this).attr("id");
+            if(hiddenId == defaultId) {
+                pcSkpay.goslide(j);
+            }
+        });
+    },
+
+    setPayment : function(selObj){
+        if($(selObj).data("type") == undefined){    //객체가 없는경우 PayMoney 노출 ex)간편결제에 계좌없고 일반결제-실시간계좌이체 클릭시
+            selObj = $("#elevenpayRegList input[data-type=PayMoney]");
+        }
+        var payMethod = $(selObj).data("type");
+        var payCode   = $(selObj).data("code").replace("C","");
+        var cardType  = $(selObj).data("ctype");
+        var brandCode = $(selObj).attr("data-brandcode");
+
+        $("#cardPayment11PayDiv").hide();
+        $("#card11PaymentText").hide();
+        $("#card11Payment").hide();
+        // document.mainform.radioCashRcptSaveYn[0].checked=false;
+        // $("#PayETC_Info").hide();
+
+        // 선택된 결제수단 값
+        elevenPaySelectedId = $(selObj).attr("id");
+        $(selObj).attr('checked',true);
+
+        if(this.isCardPaymentMethod(payMethod)){ // 카드 할부기간, 포인트 사용 설정
+            $("#cardPayment11PayDiv").show();
+            if(cardType !== "CHECK"){
+                this.setCardPayment(payCode);
+            }
+            this.showCardPoint(payCode,1, brandCode);
+        }
+        $("#cashInputSave").val(""); //현금영수증 초기화
+        //11번가 신한카드 적립 노출 처리
+        step5.chgOrdRewardItmCd();
+        step5.cashCheckBox(); // 현금 영수증 처리
+    },
+
+    setCardPayment : function(val){
+        $("#card11PaymentText").show();
+        $("#card11Payment").show();
+
+        var cardMonList = new Array();
+        var cnt = 0;
+        var ccAmt = parseInt(document.mainform.calAmount.value);
+
+        for (var i = 0; i < cardFreeInfoArr.length; i++) {
+            if (val == cardFreeInfoArr[i].code && parseInt(cardFreeInfoArr[i].money) <= ccAmt && (!cardFreeInfoArr[i].appCode || cardFreeInfoArr[i].appCode == 'SYRUP')) {
+                if ((cardFreeInfoArr[i].type == '01' || cardFreeInfoArr[i].type == '00') && isOnlyMyFreeCC == "A") {
+                    if ((isXSite2 && cardFreeInfoArr[i].directvisitYn == 'Y') || (cardFreeInfoArr[i].directvisitYn == 'N')) {
+                        cardMonList[cnt] = cardFreeInfoArr[i];
+                        cnt++;
+                    }
+                } else if ((cardFreeInfoArr[i].type == '03' && isOnlyMyFreeCC == "A") || cardFreeInfoArr[i].type == '04') {
+                    if ((isXSite2 && cardFreeInfoArr[i].directvisitYn == 'Y') || cardFreeInfoArr[i].directvisitYn == 'N') {
+                        cardMonList[cnt] = cardFreeInfoArr[i];
+                        cnt++;
+                    }
+                }
+            }
+        }
+
+        var freeStr = "";
+        var preMonth = "";
+        var isMatch = false;
+
+        jQuery('option','#card11Payment').remove();
+        jQuery('<option value="0"  data-log-body="{\'installment_period_value\':\'0\'}">일시불</option>').appendTo('#card11Payment');
+
+        for (var i = 2; i < 25; i++) {
+
+            if(val == '07' && isHdMpntSave && i > 18){
+                break;
+            }
+
+            isMatch = false;
+            for (var j = 0; j < cardMonList.length; j++) {
+                if (i == cardMonList[j].month && preMonth != cardMonList[j].month) {
+                    if (cardMonList[j].type == '01') freeStr = " 부분무이자";
+                    else freeStr = " 무이자";
+
+                    jQuery('<option value="' + i + '"  data-log-body="{\'installment_period_value\':\'' + i + '\'}">' + i + '개월' + freeStr + '</option>').appendTo('#card11Payment');
+                    isMatch = true;
+                    preMonth = cardMonList[j].month;
+                }
+            }
+
+            if (!isMatch && i < 13)
+                jQuery('<option value="' + i + '"  data-log-body="{\'installment_period_value\':\'' + i + '\'}">' + i + '개월 </option>').appendTo('#card11Payment');
+
+            var installmentMinAmt = getInstallmentMinAmt(val);
+
+            if (ccAmt < installmentMinAmt ) {
+                $("#card11Payment").val("0");
+                $("#card11Payment").attr("disabled", true);
+            } else {
+                $("#card11Payment").attr("disabled", false);
+            }
+        }
+    },
+
+    getChargeMoneyAmtUI: function (balance, totalAmt) {
+        this.setBalanceMoney(balance);
+        var needToChargeAmt = 0;
+        try {
+            needToChargeAmt = orderSkpay.calcMoneyChargeAmount(totalAmt).amount;
+        } catch(e) {
+
+        }
+        if (balance >= totalAmt || needToChargeAmt === -1) {
+            pcSkpay.needToShowAutoMoneyChargeUI = false;
+            return "";
+        }
+
+        pcSkpay.needToShowAutoMoneyChargeUI = true;
+        return "+" + common.getCommaSplit(needToChargeAmt);
+    },
+
+    /**
+     * 결제금액이 변경될 때마다 재계산 해야함
+     */
+    setChargeMoneyAmtUI: function (balance, totalAmt) {
+        this.setBalanceMoney(balance);
+
+        var needToChargeAmt = orderSkpay.calcMoneyChargeAmount(totalAmt);
+        if (balance >= totalAmt || needToChargeAmt === -1) {
+            $("#chargeMoneyDiv").hide();
+            return "";
+        }
+
+        $("#chargeMoneyDiv").show();
+        $("#needToChargeAmt").empty();
+        $("#needToChargeAmt").html("+" + common.getCommaSplit(needToChargeAmt) + '');
+    },
+
+    setBalanceMoney : function(balance){
+        $("#balanceMoney").empty();
+        $("#balanceMoney").html(common.getCommaSplit(balance)+'');
+    },
+
+    makeShIssuePlate : function (index) {
+        if($("#shRegCard").length > 0) { //이미 생성 되었으면 재생성 불가
+            return ;
+        }
+        var payMethodNm = elevenPayBrandJsonArr[_sh11stCreditBrandCd].name+"카드";
+        var payMethodCss = elevenPayBrandJsonArr[_sh11stCreditBrandCd].css;
+
+        // 로그 셋팅
+        var rakeLogBody = {
+            eleven_pay_method_type_code : "Card",
+            eleven_pay_card_company_code : "08",
+            event_name : "11번가 신한카드 첫 결제 할인",
+            send_impression : "Y"
+        };
+
+
+        var paymentInfo = "<li class=\"swiper-slide\" id=\"elevnPayMethod"+index+"\">";
+        paymentInfo +="    <div class=\"card_box special_shinhan_red\">";
+        paymentInfo +="       <input type=\"hidden\" name=\"elevenpayMethod\" id=\"shRegCard\" data-type=\"Card\" data-reg=\"true\" data-code=\"C08\" data-payMethodColorCss=\"special_shinhan_red\" data-brandcode=\""+_sh11stCreditBrandCd+"\" data-eventname=\"11번가 신한카드 첫 결제 할인\" onclick=\"elevenpay.setPayment(this);rake11PayMethodTypeSel(this);\" >";
+        paymentInfo +="        <div class=\"logo\">신한카드</div>"
+        paymentInfo +="        <div class=\"add_text\" name=\"elevnPayCardInfo\" id=\"elevnPayCardInfo"+index+"\">"
+        paymentInfo +="            <p>"
+        paymentInfo +="                <span class=\"number\">11</span>번가 신한카드 첫 결제<br>"
+        paymentInfo +="                <em class=\"number\">"+common.getCommaSplit(_sh11stCreditFirstDscAmt)+"</em>원 할인"
+        paymentInfo +="            </p>"
+        paymentInfo +="        </div>";
+
+        paymentInfo +="        <div class=\"add_text\" name=\"elevnPayRestrict\" id=\"elevnPayRestrict"+index+"\" style=\"display:none;\">";
+        paymentInfo +="            <p>"
+        paymentInfo +="                <span class=\"number\">11</span>번가 신한카드 첫 결제<br>"
+        paymentInfo +="                <em class=\"number\">"+common.getCommaSplit(_sh11stCreditFirstDscAmt)+"</em>원 할인"
+        paymentInfo +="            </p>"
+        paymentInfo +="        </div>";
+
+        paymentInfo +="        <div class=\"add_button\">";
+        paymentInfo +="            <button type=\"button\" data-log-actionid-area=\"11pay\" data-log-actionid-label=\"11pay_card_event_join\" data-log-body='"+JSON.stringify(rakeLogBody)+"' onClick=\"elevenpay.issue11stPromotionCard('"+_sh11stCreditBrandCd+"');rake11PayEventJoin(this, 'shRegCard');\">할인받기</button>"
+        paymentInfo +="        </div>";
+        paymentInfo +="    </div>";
+        paymentInfo +="</li>";
+
+
+        $("#elevenpayRegList").append(paymentInfo);
+        window.rakeLog && window.rakeLog.scrollHandler();
+    },
+
+    issue11stPromotionCard : function (id) {
+        orderSkpay.performPromotion(pcSkpay.callbackPromotion, id);
+    },
+
+    isCardPaymentMethod : function(category){
+        return category.indexOf("Card") > -1 ;
+    },
+
+    getCardName: function(cardCd){
+        if( pcSkpay.cardInfo != null ){
+            pcSkpay.cardInfo.filter( function(element){
+                if( element.cardCd == cardCd )
+                    return element.cardNm;
+            });
+        }
+    },
+
+    hasVariableInit : function(){
+        _hasSh11stCreditCard = false;
+        _hasSh11stCheckCard = false;
+        _hasShCardSkpay = false;
+    },
+
+    sh11stFirstDscShow :function (){
+        var frm = document.mainform;
+        if(_hasSh11stCheckCard) {
+            if (_isSh11stCheckDsc) {
+                $('#cardSellerAddDiv').show();
+                elevenpay.creaetShFirstCheckOption();
+            }
+        } else {
+            if (_isSh11stCheckDsc) {
+                elevenpay.deleteShFirstOption("selectFirstShCheck");
+                if($('#selectFirstShCredit').length > 0 || $('#selectCardDsc').length > 0){
+
+                } else {
+                    $('#cardSellerAddDiv').hide();
+                }
+            }
+        }
+
+        if(_hasSh11stCheckCard && _isSh11stCheckDsc && (!_hasSh11stCreditCard || !_isSh11stCreditDsc)) {
+            if(typeof(frm.cardAddOn) != 'undefined' && frm.cardAddOn.checked){
+                if ($('#cardDiscount').val() == _shCardFirstCreditDscDtlsCode) {
+                    jQuery('#cardDiscount').val(_shCardFirstCheckDscDtlsCode);
+                    step3.changeCardDscType(jQuery('#cardDiscount').get(0));
+                }
+            }else {
+                step3.cardDscDefault();
+            }
+            elevenpay.deleteShFirstOption("selectFirstShCredit");
+        } else if(_hasSh11stCreditCard && _isSh11stCreditDsc){
+            elevenpay.creaetShFirstCreditOption();
+            step3.changeCardDscType(jQuery('#cardDiscount').get(0));
+        } else {
+            step3.cardDscDefault();
+        }
+    },
+    setSh11stCommonValue : function(data) {
+        // 11번가 신한제휴카드 소유 여부
+        if (this.isCardPaymentMethod(data.category) && data.brandIdentifier !== undefined && data.brandIdentifier === _sh11stCreditBrandCd) {
+            _hasSh11stCreditCard = true;
+        } else if (this.isCardPaymentMethod(data.category) && data.brandIdentifier !== undefined && data.brandIdentifier === _sh11stCheckBrandCd) {
+            _hasSh11stCheckCard = true;
+        }
+
+        if (this.isCardPaymentMethod(data.category) && data.providerIdentifier == "08"){ //신한카드 보유 여부
+            _hasShCardSkpay = true;
+        }
+    },
+
+    creaetShFirstCreditOption : function (){
+        if($('#selectFirstShCredit').length <= 0) {
+            $("#cardDiscount").prepend("<option id=\"selectFirstShCredit\" value='" + _shCardFirstCreditDscDtlsCode + "'>\"11번가 신한카드\" 첫 결제 할인</option>");
+        }
+    },
+
+    creaetShFirstCheckOption : function (){
+        if($('#selectFirstShCheck').length <= 0) {
+            if ($('#selectFirstShCredit').length > 0) {
+                $('#selectFirstShCredit').after("<option id=\"selectFirstShCheck\" value='" + _shCardFirstCheckDscDtlsCode + "'>\"11번가 신한카드(체크)\" 첫 결제 할인</option>");
+            } else {
+                $("#cardDiscount").prepend("<option id=\"selectFirstShCheck\" value='" + _shCardFirstCheckDscDtlsCode + "'>\"11번가 신한카드(체크)\" 첫 결제 할인</option>");
+            }
+        }
+    },
+    deleteShFirstOption : function(optionID){
+        if($('#'+optionID+'').length > 0){
+            $('#'+optionID+'').remove();
+        }
+    },
+
+    getSh11stCreditCardYN : function(brandIdentifier){
+        return brandIdentifier && (brandIdentifier === _sh11stCreditBrandCd || brandIdentifier === _sh11stCheckBrandCd) ? "Y" : "N";
+    },
+
+    doPay: function(){
+        if( !this.doPayLoading ){
+            if (!pcSkpay.getSelectedPaymentMethod())
+                return;
+
+            payUtil.copyObjCheck();
+
+            this.beginPayLoading();
+
+            // 1. OfferToken 요청 (SK pay Rest API)
+            pcSkpay.setOfferTokenParam();
+            orderSkpay.getOfferTokenAjax(pcSkpay.callbackGetOfferToken, pcSkpay.offerTokenParam, true);
+            if (!orderSkpay.isReadyOfferToken()){
+                pcSkpay.setBodyView("FAIL");
+                this.endPayLoading();
+                return;
+            }
+
+            // 2. performPayment - paymentToken 요청 (Javascript API)
+            try{
+                pcSkpay.setPaymentTokenParam();
+                if (isSubscriptionSales){
+                    orderSkpay.performSubscription(pcSkpay.callbackPayment, pcSkpay.iframeContainerId, pcSkpay.paymentTokenParam, pcSkpay);
+                }else{
+                    orderSkpay.performPayment(pcSkpay.callbackPayment, pcSkpay.paymentTokenParam, pcSkpay.iframeContainerId, pcSkpay);// callbackPayment에서 주문 요청
+                }
+            }catch(e){
+                pcSkpay.setBodyView("FAIL");
+                alert("SK pay 결제 중 오류가 발생하였습니다. 다른 결제수단을 이용해주세요.");
+                this.endPayLoading();
+            }
+        }else{
+            alert("결제가 진행 중 입니다.");
+        }
+    },
+
+    doPayAction: function(){
+        this.setSkpayFormParam();
+        syrup.submitOrder();
+    },
+    doRePayAction: function(){
+        this.setSkpayFormParamForRepay();
+        syrup.submitRepayOrder();
+    },
+
+    setSkpayFormParam: function(){
+        var mainForm = document.mainform;
+
+        mainForm.mcOrderId.value = orderSkpay.orderNumber;
+        mainForm.authorizationGrant.value = orderSkpay.authGrant.authorizationGrant;
+        mainForm.paymentToken.value = orderSkpay.payToken.paymentToken;
+        mainForm.acceptedOffers.value = JSON.stringify(orderSkpay.acceptedOffer);
+        document.payform.Currency.value = "KRW";
+        document.syrupform.isCardPointApplied.value = mainForm.elevenPayCardPoint.value;
+
+        var appCode = document.payform.AppCode.value;
+        var payType = mainForm.elevenPayType.value;
+        var providerIndentifier = mainForm.skpayProviderIndentifier.value;
+        document.card_common_form.card_code.value = providerIndentifier;
+        document.syrupform.payAmount.value = mainForm.calAmount.value;
+
+        var moneyAmt = $("#reward_skPayPoint_add_skPayMoney_span").text();
+        if(!moneyAmt || moneyAmt === "" || !orderSkpay._IS_MONEY_SELECTED_) {
+            moneyAmt = "0";
+        }
+        $("#skPayMoneyRewardPoint").val(moneyAmt);
+
+        if(parseInt(document.syrupform.payAmount.value) > 0
+            || ( parseInt(document.syrupform.payAmount.value) ==  0  && appCode.indexOf("SKPP") > -1 ) ){     // SKPP를 사용을 포함한 0원 결제일 때, SK pay aprv_no필요하여 결제수단 AppCode선택
+
+            document.syrupform.syrupPayMethod.value = mainForm.skpayPayMethod.value;
+            document.syrupform.syrupPayMethodName.value = providerIndentifier;
+            document.syrupform.payFinanceCode.value = providerIndentifier;
+
+
+            if (this.isCardPaymentMethod(payType)) {
+                step5.showInstallment(providerIndentifier); //12개월이상 무이자가 있을때 - option 생성을 위해서 호출함.
+                document.mainform.cardKind.value = providerIndentifier;
+                document.mainform.cardPayment.value = parseInt(mainForm.elevenPayCardPayment.value, 10);
+                document.mainform.card11Payment.value = parseInt(mainForm.elevenPayCardPayment.value, 10);
+            } else if (this.isBank(payType)) {
+                document.mainform.pgClfCd.value = "04";
+            }
+
+            //form 복사
+            payUtil.copyObjCheck();
+
+            //결제수단에 따라 appcode 세팅
+            if (this.isPhone(payType)) { // 휴대폰
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll('SYRUP','7201');
+            }else if (this.isBank(payType)) { // 계좌이체
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll('SYRUP','4101');
+            }else if (this.isVirtualCurrency(payType)) { // TOSS, FINNQ 동일하게 내려옴(40)
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll('SYRUP','VIRC');
+            }else if (this.isMoney(payType)){
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll('SYRUP','SKPM');
+            } else { // 신용카드
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll('SYRUP','3101');
+            }
+
+        }else{
+            if ( common.nvl(document.mainform.useOCB.value , 0) > 0 ) {
+                jQuery("input[name=orderOcbPwdCfrm]").val("Y");
+                isOCBCertified = true;
+                document.ocbform.OcPasswd.value = "true";
+            }
+            if(typeof (document.mainform.isZeroPayment) != "undefined") {
+                document.mainform.isZeroPayment.value = true;
+            }
+            //form 복사
+            payUtil.copyObjCheck();
+
+            if(document.realpayform.AppCode.value.indexOf("SYRUP:") > -1){
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll('SYRUP:','');
+            }else if(document.realpayform.AppCode.value.indexOf(":SYRUP") > -1){
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll(':SYRUP','');
+            }else if(document.realpayform.AppCode.value.indexOf("SYRUP") > -1){
+                document.realpayform.AppCode.value = document.realpayform.AppCode.value.replaceAll('SYRUP','');
+            }
+            document.realpayform.AppCnt.value = payUtil.getAppcnt(document.realpayform.AppCode.value);
+        }
+    },
+
+    getSelectedPaymentMethod: function () {
+        return pcSkpay.validateSelectedPaymentMethod();
+    },
+
+    setSelectedPaymentMethod: function(){
+        var pFrm = document.mainform;
+
+        if(orderSkpay._IS_MONEY_SELECTED_) {
+            orderSkpay.setFormMoney(pFrm, pcSkpay);
+
+        } else {
+            var elevenPayMethodObj = pcSkpay.getSelectObj();
+
+            var elevenPayType = "";
+            //포인트 사용 초기화
+            if (pFrm.ccpoint) pFrm.ccpoint.checked = false;
+            if (typeof ($(elevenPayMethodObj).attr("id")) != "undefined" && $(elevenPayMethodObj).attr("disabled") != "disabled") {
+                elevenPayType = $(elevenPayMethodObj).data("type");
+                var providerIdentifier = $(elevenPayMethodObj).attr("data-code");
+                pFrm.selectBrandCode.value = $(elevenPayMethodObj).attr("data-brandcode");
+                pFrm.elevenPayType.value = elevenPayType;
+                pFrm.elevenPayId.value = $(elevenPayMethodObj).attr("id");
+                pFrm.skpayPayMethod.value = this.getOldPayMethodNumber(elevenPayType);
+                pFrm.skpayProviderIndentifier.value = providerIdentifier.replace("C", "");
+
+                if (this.isCardPaymentMethod(elevenPayType)) {
+                    pFrm.elevenPayCardPayment.value = $("#card11Payment").val();
+                    pFrm.elevenPayCardKind.value = "" + $(elevenPayMethodObj).data("code").replace("C", "");
+                    // 무이자 할부 정보
+                    if ($("#card11Payment").val() != "") {
+                        if (card.checkFreeMon_onlyPart($(elevenPayMethodObj).data("code").replace("C", ""), $("#card11Payment").val(), document.mainform.calAmount.value)) {
+                            pFrm.elevenPayInterest.value = "H"; // 부분무이자
+                        } else if (card.checkFreeMon($(elevenPayMethodObj).data("code").replace("C", ""), $("#card11Payment").val(), document.mainform.calAmount.value)) {
+                            pFrm.elevenPayInterest.value = "Y"; // 무이자
+                        } else {
+                            pFrm.elevenPayInterest.value = "N"; // 무이자 없음
+                        }
+                    } else {
+                        pFrm.elevenPayInterest.value = "";
+                    }
+                } else {
+                    pFrm.elevenPayCardPayment.value = "";
+                    pFrm.elevenPayCardKind.value = "";
+                    pFrm.elevenPayInterest.value = "";
+                }
+
+                pFrm.elevenPayCardPoint.value = $("#elevnPayCardPointUse").is(":checked");
+
+            } else {
+                pFrm.elevenPayType.value = "";
+                pFrm.elevenPayId.value = "";
+                pFrm.elevenPayCardPayment.value = "";
+                pFrm.elevenPayCardKind.value = "";
+                pFrm.elevenPayInterest.value = "";
+                pFrm.elevenPayCardPoint.value = false;
+                pFrm.selectBrandCode.value = "";
+                pFrm.skpayPayMethod.value = "";
+                pFrm.skpayProviderIndentifier.value = "";
+            }
+        }
+    },
+
+
+    checkBCCard: function(payRestrictcardCd, cardCode){
+        var bcCard = "20;21;22;31;32;33;35;36;37;97;14;34";
+        if(payRestrictcardCd.indexOf("27")>-1 && bcCard.indexOf(cardCode)>-1){
+            return true;
+        }
+        return false;
+    },
+
+    checkHNCard: function(payRestrictcardCd, cardCode){
+        var hnCard = "04;17";
+        if(payRestrictcardCd.indexOf("17")>-1 && hnCard.indexOf(cardCode)>-1){
+            return true;
+        }
+        return false;
+    },
+    isFreeInstallment : function (){
+        var isResult = false;
+        var elevenPayMethodObj = pcSkpay.getSelectObj();
+        if(typeof($(elevenPayMethodObj).attr("id")) != "undefined"){
+            var elevenPayType = $(elevenPayMethodObj).data("type");
+            if (this.isCardPaymentMethod(elevenPayType)) {
+                if($("#card11Payment").val() != ""){
+                    if(card.checkFreeMon_onlyPart($(elevenPayMethodObj).data("code").replace("C",""),$("#card11Payment").val(),document.mainform.calAmount.value)){
+                        isResult = true; // 부분무이자
+                    } else if(card.checkFreeMon($(elevenPayMethodObj).data("code").replace("C",""),$("#card11Payment").val(),document.mainform.calAmount.value)){
+                        isResult = true; // 무이자
+                    }
+                    var myFreeCardBO = card.checkFreeMon_delay($(elevenPayMethodObj).data("code").replace("C",""),$("#card11Payment").val(),document.mainform.calAmount.value,"03" );
+                    var sellerFreeCardBO = card.checkFreeMon_delay($(elevenPayMethodObj).data("code").replace("C",""),$("#card11Payment").val(),document.mainform.calAmount.value,"04" );
+                    if ( (isOnlyMyFreeCC == "A" && myFreeCardBO ) || sellerFreeCardBO ) {
+                        isResult = true; // 지급유예 무이자
+                    }
+                }
+            }
+        }
+        return isResult;
+    },
+
+    getDate: function(){
+        try {
+            return new Date().getTime();
+        }catch(e){
+            return '';
+        }
+
+    },
+
+    changeCardCategory: function(paymentMethod) {
+        if( (paymentMethod.type && paymentMethod.type ==="CHECK")
+            || (paymentMethod.brandIdentifier && paymentMethod.brandIdentifier === _sh11stCheckBrandCd)  ){
+            paymentMethod.category = orderSkpay._CHECK_CARD_;
+        }
+    },
+
+
+    isSkpayInterceptNStopCheck: function(){
+        var _arrPayIntercept =  [] ;
+        if(_arrPayIntercept != ""){
+            for(var i = 0; i < _arrPayIntercept.length; i ++) {
+                if ("33" == _arrPayIntercept[i][0] ) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    },
+
+    isVirtualCurrency : function (payType){
+        return payType === orderSkpay._VIRTUAL_CURRUNCY_
+    },
+
+    isToss: function (payType, payCode) {
+        return payType === orderSkpay._VIRTUAL_CURRUNCY_ && payCode === "Toss";
+    },
+
+    isFinnq: function (payType, payCode) {
+        return payType === orderSkpay._VIRTUAL_CURRUNCY_ && payCode === "Finnq";
+    },
+
+    isBank: function (payType) {
+        return payType === orderSkpay._BANK_;
+    },
+
+    isPhone: function (payType) {
+        return payType === orderSkpay._PHONE_;
+    },
+
+    isMoney: function (payType) {
+        return payType === orderSkpay._PAYMONEY_;
+    },
+
+    isSuccessSignIn : function(){
+        return pcSkpay.signInStatusCode === "SUCCESS";
+    },
+
+    // SK pay 상태확인
+    checkSkpaySignStatus: function () {
+        if (this.isSuccessSignIn()) {
+            return true;
+        }
+
+        if (pcSkpay.signInStatusCode === "BLOCK") {
+            alert("보안 상의 문제로 SK pay 이용이 제한되었습니다. 자세한 사항은 SK pay 고객센터 1800-3388로 문의해 주세요.");
+        } else if (pcSkpay.signInStatusCode === "NEED_TO_SIGNUP") {
+            if(orderSkpay._IS_MONEY_SELECTED_) {
+                alert("SK pay 머니 충전 계좌를 먼저 등록하시고 사용해주세요.");
+            } else {
+                alert("SK pay 간편결제수단을 추가하신 후, SK pay 이용이 가능합니다.");
+            }
+        } else if(pcSkpay.signInStatusCode === null && orderSkpay.error.code === "FAIL_GET_AUTH_GRANT") {
+            alert("SK pay 결제의 일시적 오류로 이용이 불가합니다. \n잠시 후 다시 이용하여 주세요.");
+        } else {
+            if($("#elevenpayload").is(":visible")) {
+                alert("SK pay 결제의 일시적 오류로 이용이 불가합니다. \n잠시 후 다시 이용하여 주세요.");
+            } else {
+                alert("안전한 SK pay 이용을 위해 추가인증을 진행해주세요.");
+            }
+        }
+        return false;
+    },
+
+    validateSelectedPaymentMethod: function(){
+
+        if (!this.checkSkpaySignStatus()) {
+            return false;
+        }
+
+        var pFrm = document.mainform;
+        var paymentCnt  = $("#elevenpayRegList input[name=elevenpayMethod]").size();
+
+
+        // 쿠폰 및 할인 결제수단 혜택으로 인하여 사용 불가한 결제수단 체크
+        if(paymentCnt > 0){
+            $("#elevenpayRegList input[name=elevenpayMethod]").each(function(j){
+                if($(this).attr("disabled") == "disabled"){
+                    paymentCnt --;
+                }
+            });
+        }
+
+        if(!orderSkpay._IS_MONEY_SELECTED_) {
+
+            var index = pcSkpay.getActiveIndex();
+            var swiper = this.getSwiper();
+            var notiTxt = swiper.slides[index].querySelector("p[name='disable_text']");
+            var elevenPayMethodObj = pcSkpay.getSelectObj();
+
+            if($(elevenPayMethodObj).attr("disabled") == "disabled" || $(elevenPayMethodObj).parent().attr("disabled") == "disabled"){
+                if(notiTxt && notiTxt.innerText){
+                    alert(notiTxt.innerText);
+                }else {
+                    alert("결제불가능한 결제수단이 선택되었습니다. SK pay 다른 결제수단을 선택해주세요.");
+                }
+                return false;
+            }
+        } else {
+
+            if($("#skpayBlockCauseOfMaintenanceMoney").is(":visible")) {
+                alert($("#skpayBlockCauseOfMaintenanceMoney > p").text());
+                return false;
+            }
+
+            if(orderSkpay._MONEY_INFO_.isEarnMoney && orderSkpay.isProperTime(new Date())) {
+                pcSkpay.drawMoneyRange();
+                alert("은행/증권사 정기 서비스 점검 작업으로 머니 충전 서비스가 일시 중단됩니다. 잠시 후 다시 이용하여 주시기 바랍니다.");
+                return false;
+            }
+
+            if(orderSkpay._MONEY_INFO_.payStop || orderSkpay._MONEY_INFO_.isRestrict) {
+                alert("결제불가능한 결제수단이 선택되었습니다. SK pay 다른 결제수단을 선택해주세요.");
+                return false;
+            }
+
+            if(orderSkpay._MONEY_INFO_.isEarnMoney) {
+                if(orderSkpay.getFirstDirectDebit(pcSkpay.paymentMethods) === null) {
+                    alert("SK pay 머니 충전 계좌를 먼저 등록하시고 사용해주세요.");
+                    return false;
+                }
+
+                if(!pcSkpay.isAvailable()) {
+                    alert("머니 충전이 불가한 계좌입니다. 다른 계좌를 등록하신 후 사용해주세요.");
+                    return false;
+                }
+
+            }
+
+            if(document.mainform.calAmount.value > orderSkpay.MAX_SKPAY_MONEY_TOTAL_AMT ){
+                alert("결제금액 200만원 초과 시, SK pay 머니를 사용하실 수 없습니다.\n다른 결제수단을 사용해주세요.\n(결제한도 : 회당 200만원, 보유/충전한도 : 최대 200만원)");
+                return false;
+            }
+
+            if(orderSkpay._MONEY_POP_.rangeData === -1) {
+                alert("결제금액이 머니 최대 충전금액보다 큰 경우, SK pay 머니를 사용하실 수 없습니다. 다른 결제수단을 사용해주세요");
+                return false;
+            }
+
+        }
+
+        this.setSelectedPaymentMethod();
+
+        if(pFrm.elevenPayType.value =="" || pFrm.elevenPayId.value == ""){
+            alert("SK pay 결제수단을 선택해주세요.");
+            return false;
+        }
+        if(this.isCardPaymentMethod(pFrm.elevenPayType.value)){
+            if(pFrm.elevenPayCardPayment.value==""){
+                alert("SK pay 할부개월을 선택해주세요.");
+                return false;
+            }
+            if(pFrm.elevenPayCardKind.value==""){
+                alert("SK pay 결제수단을 선택해주세요.");
+                return false;
+            }
+        }
+
+        return true;
+    },
+
+    isAvailable: function() {
+        var available = true;
+        pcSkpay.paymentMethods.forEach(function (data) {
+            if (data.identifier === orderSkpay._EARN_MONEY_.identifier) {
+                if ((data.chargeable !== null && !data.chargeable.available) || data.availability !== null) {
+                    available = false;
+                }
+            }
+        });
+        return available;
+    },
+
+
+
+    /** SK pay UI Control */
+    open: function(){
+        pcSkpay.displayGnb(false);
+        pcSkpay.remakeiframe();
+        setTimeout(function() {
+            pcSkpay.initialize();
+        }, 500);
+
+        $('#wrap').hide();
+        $('.syrup_frame_wrap').show();
+    },
+    close: function() {
+        pcSkpay.displayGnb(false);
+        var iframe = $('.syrup_frame_wrap');
+        if (iframe.is(':visible')) {
+            $('#wrap').show();
+            iframe.hide();
+
+            setTimeout(function() {
+                window.scrollTo(0, tmall.order.common.elevenPayScrollY);
+            }, 0);
+        }
+        //log2.0 11pay 설정하기 창 닫기 시 호출
+        try{
+            setPageData();
+            rakeLog.pageView('page_show');
+        } catch (e) {
+
+        }
+    },
+    remakeiframe: function(){
+        $("#skpayFrame").remove();
+        var sf = $('<iframe id="skpayFrame" name="skpayFrame" title="Skpay" width="100%" height="100%" frameborder="0"></iframe>');
+        $(".skpay_frame_wrap").append(sf);
+    },
+
+    resetIframe : function(){
+        $("div[id^='syrupFrame']").each(function(index){
+            $(this).empty();
+            $(this).hide();
+            $(this).css('height', 0);
+        });
+    },
+    iframeOpened: function(){
+        pcSkpay.remakeiframe();
+        setTimeout(function() {
+            $('#skpayDimmedModal').css('display', 'block');
+        }, 100);
+        $('.skpay_frame_wrap').show();
+    },
+    iframeClosed: function(){
+        var iframe = $('.skpay_frame_wrap');
+        if (iframe.is(':visible')) {
+            $('#wrap').show();
+            iframe.hide();
+            setTimeout(function() {
+                location.reload();
+            }, 0);
+        }
+        $('#skpayDimmedModal').css('display', 'none');
+    },
+    beginPayLoading : function(){
+        this.doPayLoading = true;
+    },
+    endPayLoading : function(){
+        this.doPayLoading = false;
+    },
+    /** SK pay UI Control End */
+
+    log: function (message) {
+        if (orderSkpay.useConsoleLog)
+            console.log(message);
+    },
+
+    setOfferTokenParam : function(){
+        var orderForm = document.mainform;
+        this.offerTokenParam.finalOrderPrice = orderForm.calAmount.value;
+        if (orderForm.fdsPrdInfo.length > 1) {
+            try {
+                var arr = [];
+                for (var i = 0; i < orderForm.fdsPrdInfo.length; i++) {
+                    arr.push(orderForm.fdsPrdInfo[i].value);
+                }
+                this.offerTokenParam.fdsPrdInfo = arr.join(",");
+            } catch (e) {
+                this.offerTokenParam.fdsPrdInfo = "";
+            }
+        } else {
+            this.offerTokenParam.fdsPrdInfo = orderSkpay.getValueByElement(orderForm.fdsPrdInfo, "");
+        }
+
+        if( orderForm.isHomePlusTcktOrdr && orderForm.isHomePlusTcktOrdr === 'Y' ){
+            this.offerTokenParam.exchangeableToCash = true;
+        }
+
+        // 공동구매/예약구매
+        if (isSubscriptionSales) {
+            this.offerTokenParam.isSubscriptionSales = isSubscriptionSales;
+            this.offerTokenParam.isGroupBuying = isGroupBuying;
+            this.offerTokenParam.subscriptionSalesStlDt = orderSkpay.getValueByElement(orderForm.subscriptionSalesStlDt, "");
+            if (orderForm.prdNo != null && orderForm.prdNo.length === 1) {
+                this.offerTokenParam.prdNo = orderSkpay.getValueByElement(orderForm.prdNo, "");
+            } else if (orderForm.prdNo != null && orderForm.prdNo.length > 1) {
+                this.offerTokenParam.prdNo = orderSkpay.getValueByElement(orderForm.prdNo[0], "");
+            }
+            if (isGroupBuying) {
+                this.offerTokenParam.groupBuyIdentifier = groupBuyIdentifier;
+            }
+        }
+    },
+
+    setPaymentTokenParam : function(){
+        this.paymentTokenParam.miscConditions = null;
+        var orderForm = document.mainform;
+        this.paymentTokenParam.totalAmount = orderForm.calAmount.value;
+        this.paymentTokenParam.paymentMethodId = orderForm.elevenPayId.value;
+        this.paymentTokenParam.deliveryAddress.name = orderSkpay.getValueByElement(orderForm.rcvrNm, "");
+        this.paymentTokenParam.deliveryAddress.telephone = orderSkpay.getValueByElement(orderForm.ordPrtblTel, "");
+        this.paymentTokenParam.deliveryAddress.addressCountry = "KR";
+        this.paymentTokenParam.deliveryAddress.postalCode = orderSkpay.getValueByElement(orderForm.rcvrMailNo, "");
+        this.paymentTokenParam.deliveryAddress.mainAddress = orderSkpay.getValueByElement(orderForm.rcvrBaseAddr, "");
+        this.paymentTokenParam.deliveryAddress.detailAddress = orderSkpay.getValueByElement(orderForm.rcvrDtlsAddr, "");
+        var cardPayment = parseInt(orderSkpay.getValueByElement(orderForm.elevenPayCardPayment, "0"));
+        if (cardPayment > 0) {
+            var paymentMethods = [];
+            var installment = {};
+            installment.months = cardPayment;
+            installment.interest = orderSkpay.convertInterest(orderSkpay.getValueByElement(orderForm.elevenPayInterest, ""));
+            paymentMethods.push({"installment": installment});
+            this.paymentTokenParam.miscConditions = {};
+            this.paymentTokenParam.miscConditions.paymentMethods = paymentMethods;
+        }
+        this.paymentTokenParam.miscUserActions = {};
+        this.paymentTokenParam.miscUserActions.isCardRewardUsed = orderSkpay.getValueByElement(orderForm.elevenPayCardPoint, "false") === "true";
+    },
+
+
+    getOldPayMethodNumber : function(payType, payCode) {
+        if (this.isCardPaymentMethod(payType)) {
+            return "10";
+        } else if (this.isBank(payType)) {
+            return "30";
+        } else if (this.isPhone(payType)) {
+            return "20"
+        } else if (this.isVirtualCurrency(payType)) {
+            return "40"
+        } else if (this.isMoney(payType)) {
+            return "50"
+        }
+        return "10";
+    },
+
+
+    setBodyView : function(showType, responseCode){
+        this.clearAllViews();
+
+        if (showType == "LOAD") {
+            $("#elevenpayload").show();
+        } else if (showType == "NOREG") {
+            // 가입은 되었으나 결제수단이 없는 경우 addPaymethod 호출
+            if(pcSkpay.signInStatusCode === "SUCCESS" || pcSkpay.isLogin) {
+                $("#elevenpayNoReg button").each(function(){
+                    $(this).attr("onclick", $(this).attr("onclick").replaceAll("signUp", "addPaymethod"));
+                });
+            } else {
+                $("#elevenpayNoReg button").each(function(){
+                    $(this).attr("onclick", $(this).attr("onclick").replaceAll("addPaymethod", "signUp"));
+                });
+            }
+            $("#elevenpayNoReg").show();
+            changePmAttr('pmSyrup_money', 'disabled', false);
+            $("#divMoneyPayInfo").show();
+            pcSkpay.drawPaymentMoney();
+        } else if (showType == "REG") {
+            $("#elevenpayReg").show();
+            $("#divMoneyPayInfo").show();
+            $("#elevenpayFooterDiv").show();
+        } else if (showType == "FAIL") {
+            $("#elevenpayload_area").show();
+            $("#elevenpayloadFail").show();
+            pcSkpay.skPayRestrict = true;
+            orderSkpay._MONEY_INFO_.isRestrict = true;
+
+        } else if (showType == "FAILDIFF") {
+            $("#elevenpayloadFailDiff > p").html("부정확한 회원정보가 있는 경우, SK pay 사용이 불가합니다.<br/>나의11번가>회원정보‘에서 기 등록된 정보를 확인해주세요.");
+            $("#elevenpayloadFailDiffMoney > p").html("부정확한 회원정보가 있는 경우, SK pay 사용이 불가합니다.<br/>나의11번가>회원정보‘에서 기 등록된 정보를 확인해주세요.");
+            $("#elevenpayload_area").show();
+            $("#elevenpayloadFailDiff").show();
+            $("#elevenpayloadFailDiffMoney").show();
+            pcSkpay.skPayRestrict = true;
+            orderSkpay._MONEY_INFO_.isRestrict = true;
+        } else if(showType == "FAIL_GET_AUTH_GRANT") {
+            $("#elevenpayloadFailDiff > p").html("SK pay 결제의 일시적 오류로 이용이 불가합니다.<br/>잠시 후 다시 이용하여 주세요.");
+            $("#elevenpayloadFailDiffMoney > p").html("SK pay 결제의 일시적 오류로 이용이 불가합니다.<br/>잠시 후 다시 이용하여 주세요.");
+            $("#elevenpayload_area").show();
+            $("#elevenpayloadFailDiff").show();
+            $("#elevenpayloadFailDiffMoney").show();
+            pcSkpay.skPayRestrict = true;
+            orderSkpay._MONEY_INFO_.isRestrict = true;
+
+        } else if (showType == "BLOCK") {
+            $("#elevenpayload_area").show();
+            $("#skpayBlockCauseOfSecurity").show();
+            $("#skpayBlockCauseOfSecurityMoney").show();
+            pcSkpay.skPayRestrict = true;
+            orderSkpay._MONEY_INFO_.isRestrict = true;
+
+        } else if (showType == "ADD_AUTH") {
+            $("#skpayBlockAdditionalAuth").show();
+            $("#payment_auth_area").show();
+
+            $("#additionalAuthBtn, #additionalAuthMoneyBtn").click(function(){
+                orderSkpay.performAdditionalAuthorization(pcSkpay.callbackAdditionalAuthorization, pcSkpay.iframeContainerId, responseCode, pcSkpay)
+            });
+        } else if (showType === orderSkpay._MAINTENENCE_ ) {
+            $("#elevenpayload_area").show();
+            $("#skpayBlockCauseOfMaintenance").show();
+            $("#skpayBlockCauseOfMaintenanceMoney").show();
+            pcSkpay.skPayRestrict = true;
+            orderSkpay._MONEY_INFO_.isRestrict = true;
+        }
+        pcSkpay.showType = showType;
+    },
+
+    clearAllViews : function() {
+        $("#elevenpayload").hide();
+        $("#elevenpayloadFail").hide();
+        $("#elevenpayNoReg").hide();
+        $("#elevenpayReg").hide();
+        $("#elevenpayFooterDiv").hide();
+        $("#elevenpayloadFailDiff").hide();
+        $("#skpayBlockCauseOfSecurity").hide();
+        $("#skpayBlockAdditionalAuth").hide();
+        // step3.paymentAuthAreaCheck();
+        $("#skpayBlockCauseOfMaintenance").hide();
+
+        $("#pay_way_section_syrup_money").hide();
+        $("#divMoneyPayInfo").hide();
+        $("#skpayBlockCauseOfSecurityMoney").hide();
+        $("#skpayBlockCauseOfMaintenanceMoney").hide();
+        $("#elevenpayloadFailDiffMoney").hide();
+        $("#moneyServiceCheckTime").hide();
+    },
+
+    changeShowCardPoint : function(){
+        var installment = $("#card11Payment").val();
+        this.showCardPoint(this.getPayCode(), installment, this.getSelectBrandCd());
+        step5.chgOrdRewardItmCd(); //적립 변경
+    },
+
+    showCardPoint : function(val, installment, brandCode) {
+        var cardPointStr = "";
+        var ableMPoint = false;
+        if ( typeof(isMPointUse) != "undefined" ) {
+            if(isMPointUse == 'Y'){
+                ableMPoint = true;
+            }
+        }
+
+        var isPreCheckPoint = false;
+
+        if(parseInt(installment) > 18){
+            alert( "19~22개월 무이자 할부 이용 시, 카드사 포인트 사용이 불가합니다");
+            isPreCheckPoint = true;
+        }
+
+        if(brandCode != undefined
+            && (brandCode == _sh11stCreditBrandCd
+                || brandCode == _sh11stCheckBrandCd)) {
+            isPreCheckPoint = true;
+        }
+
+        if (!isPreCheckPoint
+            && !isExistHpPay
+            && (((val == "03" || val == "08") && isSHPointEventDay && possibleCCSHPoint == "Y") // 신한
+                || (val == "02" && isSSPointChnlEventDay && possibleCCSSPoint == "Y" && !isPrePntSS) // 삼성
+                || (val == "02" && isSSPointEventDay && !isYesSaveKE) // 삼성카드
+                || (val == "07" && isMPointEventDay && ableMPoint ) // 현대카드
+                || (val == "27" && isBCPointEventDay) // BC
+                || (val == "01" && isKBPointEventDay) // KB국민카드
+                || (val == "16" && isNHPointEventDay) //NH농협
+                || (val == "04" && !isYesSaveKE) // KE
+                || (val == "17") //하나
+            ))
+        {
+            $("#elevnPayCardPointDiv").show();
+            if ( document.getElementById('pointCC') ) {
+                if (possibleCCSSPoint == "Y" && val == "02" && !isPrePntSS) {
+                    cardPointStr = "삼성 보너스 포인트 사용";
+                } else if (val == "02") {
+                    cardPointStr = "삼성 포인트 사용";
+                } else if (val == "27") {
+                    cardPointStr = "BC TOP 포인트 사용";
+                } else if (possibleCCSHPoint == "Y" && (val == "03" || val == "08")) {
+                    cardPointStr = "신한 포인트 사용";
+                } else if (val == "17") {
+                    cardPointStr = "하나 포인트 사용";
+                } else if (val == "04") {
+                    cardPointStr = "하나[구 외환] 포인트 사용";
+                } else if (val == "01") {
+                    cardPointStr = "KB국민 포인트리 사용";
+                } else if (val == "07"  && ableMPoint) {
+                    cardPointStr = "M포인트 사용";
+                } else if (val == "16") {
+                    cardPointStr = "NH농협 채움포인트 사용";
+                }
+                $("#card11payPoint").text(cardPointStr);
+            }
+
+        } else {
+            $("#elevnPayCardPointDiv").hide();
+            $("#card11payPoint").text("");
+            $("#elevnPayCardPointUse").attr("checked",false);
+        }
+    },
+
+    getPayMethod : function () {
+        var retPayMethod = "";
+        var elevenPayMethodObj = pcSkpay.getSelectObj();
+        var elevenPayType = "";
+        if(typeof($(elevenPayMethodObj).attr("id")) != "undefined"){
+            elevenPayType = $(elevenPayMethodObj).data("type");
+            if (this.isCardPaymentMethod(elevenPayType)) {
+                retPayMethod = "01";
+            } else if (this.isBank(elevenPayType)) {
+                retPayMethod = "03";
+            } else if (this.isPhone(elevenPayType)) {
+                retPayMethod = "10";
+            } else if (this.isToss(elevenPayType, this.getPayCode())) {
+                retPayMethod = "44";
+            } else if (this.isFinnq(elevenPayType, this.getPayCode())) {    // MPSR-44838 핀크 결제수단 추가
+                retPayMethod = "50";
+            }
+        }
+        return retPayMethod;
+    },
+
+    getPayCode : function () {
+        var retPayCode = "";
+        var elevenPayMethodObj = pcSkpay.getSelectObj();
+        if(typeof($(elevenPayMethodObj).attr("id")) != "undefined"){
+            retPayCode = $(elevenPayMethodObj).data("code").replace("C","");
+        }
+        return retPayCode;
+    },
+    getSelectBrandCd : function(){
+        var brandCode = "";
+        var elevenPayMethodObj = pcSkpay.getSelectObj();
+        if(typeof($(elevenPayMethodObj).attr("id")) != "undefined"){
+            var isReg = $(elevenPayMethodObj).attr("data-reg");
+            if(isReg == undefined || isReg != "true"){
+                brandCode = $(elevenPayMethodObj).attr("data-brandcode");
+            }
+        }
+        return brandCode;
+    },
+
+    getPayMethodRadio : function(payMethodType){
+        return $("#elevenpayRegList input[data-type="+payMethodType+"]").get(0);
+    },
+    setBank: function (bank) {
+        pcSkpay.isCallbacked = false;
+        var _BANK = 'BANK';
+        if ( bank ) {
+            this.setPayment(bank);
+        }else {
+            if (pcSkpay.signInStatusCode === "SUCCESS") {
+                this.addPaymethod(_BANK);
+            } else if (pcSkpay.signInStatusCode === "BLOCK") {
+                alert("보안 상의 문제로 SK pay 이용이 제한되었습니다.\n자세한 사항은 SK pay 고객센터 1800-3388로 문의해 주세요.");
+                return;
+            } else if (pcSkpay.signInStatusCode === "NEED_TO_SIGNUP") {
+                this.signUp(_BANK);
+            } else {
+                if($("#elevenpayload").is(":visible")) {
+                    alert("SK pay 결제의 일시적 오류로 이용이 불가합니다. \n잠시 후 다시 이용하여 주세요.");
+                } else {
+                    alert("안전한 SK pay 이용을 위해 추가인증을 진행해주세요.");
+                }
+                return;
+            }
+            if (pcSkpay.isCallbacked && orderSkpay._BANK_ === 'DirectDebit') {
+                if ($("#elevenpayRegList input[data-type=" + orderSkpay._BANK_ + "]").length) {
+                    _elevenPayMethohTypeFixed = orderSkpay._BANK_;  //등록 이후에 계좌이체 자동 선택해주려고
+                }
+            }
+        }
+        step5.changePayMethodByUser("SYRUP");
+    },
+
+    /* Repay용 - 정기결제,예약구매 실패시 재결제 */
+    setPaymentMethodListForRepay: function(){
+        $("#elevenpayRegList").children().remove();
+        $("input:radio[name=elevenpayMethod]").remove();
+        if (pcSkpay.paymentMethods && pcSkpay.paymentMethods.length > 0) {
+            pcSkpay.setBodyView("REG");
+            pcSkpay.paymentMethods.forEach(function (data, index) {
+                pcSkpay.changeCardCategory(data);
+                pcSkpay.drawPayment(data, index);
+            });
+
+            //navigation
+            if(pcSkpay.paymentMethods.length > 0){
+                this.drawNavigation(pcSkpay.paymentMethods.length);
+            }
+            //swiper
+            pcSkpay.onLoadSwiper();
+
+            elevenPayLoad = true;
+            _isElevenPayReg = true;
+            pcSkpay.setDefultMethod();
+            step5.setShowPayWayDiv();
+
+            rake11PayImpression(pcSkpay.getActiveIndex()); //화면로딩시 payment impression
+        } else {
+            pcSkpay.setBodyView("NOREG");
+            elevenPayLoad = true;
+            _isElevenPayReg = false;
+        }
+    },
+
+    setSkpayFormParamForRepay: function(){
+        var mainForm = document.mainform;
+        mainForm.mcOrderId.value = orderSkpay.orderNumber;
+        mainForm.authorizationGrant.value = orderSkpay.authGrant.authorizationGrant;
+        mainForm.paymentToken.value = orderSkpay.payToken.paymentToken;
+        mainForm.acceptedOffers.value = JSON.stringify(orderSkpay.acceptedOffer);
+        if(typeof (mainForm.isZeroPayment) != "undefined") {
+            mainForm.isZeroPayment.value = true;
+        }
+        mainForm.resultCode.value = "200";
+        //form 복사
+        payUtil.copyObjCheck();
+    },
+
+    //swiper
+    getSwiper: function(){
+        return $('.card_slider_wrap > .swiper-container')[0].swiper;
+    },
+    removeAllPaymethodList: function(contents){ //슬라이드 삭제
+        var elevenPaySwiper = this.getSwiper();
+        if(elevenPaySwiper) elevenPaySwiper.removeAllSlides();
+    },
+    appendPaymethodList: function(contents){ //슬라이드 추가
+        var elevenPaySwiper = this.getSwiper();
+        if(elevenPaySwiper) elevenPaySwiper.appendSlide(contents);
+    },
+    removePaymentSlide: function(index){
+        var elevenPaySwiper = this.getSwiper();
+        if(elevenPaySwiper) elevenPaySwiper.removeSlide(index);
+    },
+    prependPaymethodList: function(contents){ //슬라이드 추가
+        var elevenPaySwiper = this.getSwiper();
+        if(elevenPaySwiper) elevenPaySwiper.prependSlide(contents);
+    },
+    goslide: function(index){ //슬라이드 추가
+        try {
+            var elevenPaySwiper = this.getSwiper();
+            if (elevenPaySwiper) elevenPaySwiper.slideTo(index);
+
+            $("#swiper_navi > ul > li").removeClass("active");
+            $("#swiper_navi"+index+"").addClass("active");
+        }catch(e){}
+    },
+    goslidePre: function(){ //슬라이드 추가
+        var index = pcSkpay.getActiveIndex();
+
+        if(index > 0){
+            pcSkpay.goslide(index-1);
+        }
+    },
+    goslideNext: function(){ //슬라이드 추가
+        var index = pcSkpay.getActiveIndex();
+        var max = jQuery("li[name=swiper_navi]").size();
+        if(index < max-1){
+            pcSkpay.goslide(index+1);
+        }
+    },
+    updatePaymethodList: function(contents){ //슬라이드 갱신
+        var elevenPaySwiper = this.getSwiper();
+        if(elevenPaySwiper) elevenPaySwiper.update();
+    },
+    getActiveIndex: function(){
+        var elevenPaySwiper = this.getSwiper();
+        if(elevenPaySwiper){
+            index = elevenPaySwiper.activeIndex;
+            return index;
+        }else{
+            return;
+        }
+    },
+    getSlideIndex: function(){ //결제수단리스트기준
+        var swiper = this.getSwiper();
+        if(swiper){
+            index = swiper.activeIndex;
+            if(index>-1 && swiper.slides[index]){
+                slideindex = swiper.slides[index].getAttribute("data-slideindex");
+            }
+        }
+        return slideindex;
+    },
+    getSelectObj: function(){ //결제수단리스트기준
+        var index = pcSkpay.getActiveIndex();
+
+        var obj = document.getElementsByName('elevenpayMethod')[index];
+
+        return obj;
+    },
+    getActivePayType: function(){
+        var swiper = this.getSwiper();
+        var index = -1;
+        var payType='';
+        if(swiper){
+            index = swiper.activeIndex;
+            if(swiper.slides[index]){
+                payType = swiper.slides[index].getAttribute("data-methodType");
+            }
+        }
+        return payType;
+    },
+    getActivePayCode: function(){
+        var swiper = this.getSwiper();
+        var index = -1;
+        var payCode='';
+        if(swiper){
+            index = swiper.activeIndex;
+            if(swiper.slides[index]){
+                payCode = swiper.slides[index].getAttribute("data-code");
+            }
+        }
+        return payCode;
+    },
+    getCurrentPayType: function(){
+        var swiper = this.getSwiper();
+        var index = -1;
+        var curPayType='';
+        if(swiper){
+            index = swiper.activeIndex;
+            if(swiper.slides[index]){
+                curPayType = swiper.slides[index].querySelector("input[name=elevenpayMethod]").getAttribute("data-type");
+            }
+        }
+        return curPayType;
+    },
+    onLoadSwiper: function(){
+        var simplePaymentSwiper = new Swiper('.simple_payment .swiper-container', {
+            slidesPerView: 3,
+            centeredSlides: true,
+            spaceBetween: 0,
+            pagination: {
+                el: '.swiper-pagination',
+                clickable: true,
+            },
+            navigation: {
+                nextEl: '.next',
+                prevEl: '.previous',
+            },
+            onSlideChangeEnd : function(swiperObject){
+                var index = swiperObject.activeIndex;
+                pcSkpay.goslide(index);
+
+                if ( typeof(pcSkpay.getSelectObj()) != "undefined" ) {
+                    pcSkpay.setPayment(pcSkpay.getSelectObj());
+                    rake11PayMethodTypeSel(pcSkpay.getSelectObj());
+                    rake11PayImpression(index);
+                }
+                pcSkpay.checkSkPayMoney();
+            }
+        });
+    },
+
+    checkSkPayMoney : function() {
+        if (orderSkpay._IS_MONEY_SELECTED_) {
+            if ($("#reward_skPayPoint_add_skPayMoney_span").text() != "0") {
+                $("#reward_skPayPoint_add_skPayMoney").show();
+            }
+        } else {
+            $("#reward_skPayPoint_add_skPayMoney").hide();
+        }
+        step3.displayRewardNoti();
+    },
+
+    calcMoneyReward: function() {
+        var options = {
+            amount: document.mainform.calAmount.value,
+            method: 'PAYMENT'
+        };
+        orderSkpay.calcMoneyReward(options, pcSkpay.callbackCalcMoneyReward);
+    },
+
+    callbackCalcMoneyReward: function(reward) {
+        $("#reward_skPayPoint_add_skPayMoney_span").html(common.getCommaSplit(reward));
+        if(document.getElementById("reward_skPayPoint_add_skPayMoney")) {
+            if(orderSkpay._IS_MONEY_SELECTED_ && reward !== 0) {
+                document.getElementById("reward_skPayPoint_add_skPayMoney").style.display = "";
+            } else {
+                document.getElementById("reward_skPayPoint_add_skPayMoney").style.display = "none";
+            }
+        }
+        step3.displayRewardNoti();
+    },
+
+    popMoneyRange: function() {
+        var title = "popMoneyRange";
+        var status = "toolbar=no,directories=no,scrollbars=yes,resizable=no,status=no,menubar=no,width=550, height=800, top=0, left=20";
+        window.open(_SSL_ORDER_URL_+"/pay/popMoneyRange.tmall", title, status);
+    },
+
+    popMoneyBank: function() {
+        var title = "popMoneyBank";
+        var status = "toolbar=no,directories=no,scrollbars=yes,resizable=no,status=no,menubar=no,width=550, height=800, top=0, left=20";
+        window.open(_SSL_ORDER_URL_+"/pay/popMoneyBank.tmall", title, status);
+    },
+
+    toggleMoneyRadioBalance : function() {
+        if(orderSkpay._IS_MONEY_SELECTED_ || $(".total_skpaymoney > dl [name='current_money']").text() === "0") {
+            $(".total_skpaymoney > dl").hide();
+        } else {
+            $(".total_skpaymoney > dl").show();
+        }
+    },
+};

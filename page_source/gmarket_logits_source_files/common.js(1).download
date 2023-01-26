@@ -1,0 +1,166 @@
+/** ---------------------------------
+ *  @TO-DO : new common js
+ * 서비스에 상관없이 gmarket 전체에서 쓰이는 commmon한 script 작성
+ * ------------------------------------*/
+
+var commonUI = (function() {
+    // Gmarket 도메인별로 jQuery 네임스페이스가 달라서 $ 확인 및 선언
+    // 전역으로 노출되지 않도록 별도 scope 에서 처리
+    var $ = (($ || {}).fn || {}).jquery ? $ : jQuery;
+
+    return {
+        /**
+         * IE9 이하 브라우저 업데이트 안내 레이어
+         * targetElement : append할 대상 요소
+         * cookieName : 쿠키 name
+         * hideTerm : 오늘 + hideTerm 이후에 노출
+         * @param params
+         */
+        renderOldIeUpdateNotiLayer : function(params){
+            var isOldIe = function(){
+                var maxIe = params.maxIeVersion || 8,
+                    isIe = false;
+
+                if (/msie/i.test(navigator.userAgent)) {
+                    isIe = true;
+                }
+
+                return isIe && getIeVersion() <= maxIe;
+            };
+
+            var getIeVersion = function(){
+                var agent = navigator.userAgent.toLowerCase(),
+                    version = -1,
+                    reg;
+
+                reg = new RegExp( "msie ([0-9]{1,})(\\.{0,}[0-9]{0,1})" );
+
+                if (  reg.exec( agent ) != null  ) {
+                    version = parseFloat( RegExp.$1 + RegExp.$2 )
+                }
+
+                if (version === 7 && /trident\/4.0/i.test(navigator.userAgent)) {
+                    version = 8;
+                }
+
+                return version;
+            };
+
+            var setCookie = function(cookieName, cookieValue, cookieParam) {
+                cookieParam = cookieParam || {};
+                if (!cookieParam.domains) {
+                    if (!cookieParam.domain) {
+                        cookieParam.domains = ["gmarket.co.kr"]
+                    } else {
+                        cookieParam.domains = [cookieParam.domain]
+                    }
+                }
+                if (cookieValue === null) {
+                    cookieValue = "";
+                    cookieParam.expires = -1
+                }
+                var cookieOptions = "";
+                if (cookieParam.expires && (typeof cookieParam.expires == "number" || cookieParam.expires.toUTCString)) {
+                    var date;
+                    if (typeof cookieParam.expires == "number") {
+                        date = new Date();
+                        date.setTime(date.getTime() + Math.round(cookieParam.expires * 24 * 60 * 60 * 1000))
+                    } else {
+                        date = cookieParam.expires
+                    }
+                    cookieOptions = "; expires=" + date.toUTCString()
+                }
+                var cookiePath = cookieParam.path ? "; path=" + (cookieParam.path) : "";
+                var cookieSecure = cookieParam.secure ? "; secure" : "";
+                for (var cookieKey in cookieParam.domains) {
+                    var cookieDomain = "; domain=" + (cookieParam.domains[cookieKey]);
+                    document.cookie = [cookieName, "=", encodeURIComponent(cookieValue), cookieOptions, cookiePath, cookieDomain, cookieSecure].join("");
+                }
+            };
+
+            var getCookie = function(cookieName) {
+                var cookieValue = null;
+                if (document.cookie && document.cookie != "") {
+                    var cookie = document.cookie;
+                    var cookieNameIndex = cookie.indexOf(cookieName + "=");
+                    if (cookieNameIndex != -1) {
+                        cookieValue = cookie.substring(cookieNameIndex + cookieName.length + 1);
+                        var separator = cookieValue.indexOf(";");
+                        if (separator == -1) {
+                            separator = cookieValue.length
+                        }
+                        cookieValue = decodeURIComponent(cookieValue.substring(0, separator));
+                    }
+                }
+                return cookieValue
+            };
+
+            /**
+             * IE 업데이트 레이어 DOM 생성
+             * @typedef {Object} DOM
+             * @typedef {Object} jQuery
+             * @param {DOM|jQuery} attachTarget - append할 대상 요소
+             */
+            var renderUpdateIeLayer = function(attachTarget){
+                var isCheck = false;
+                var baseElement = attachTarget ? $(attachTarget) : $('body');
+                var landingUrl = params.landingUrl;
+
+                var layer = '<div class="section__layer">' +
+                    '<div class="section__browser-update-notification-layer">' +
+                    '<div class="box__layer-content">' +
+                    '<p class="text__layer-title">브라우저를 업데이트하세요</p>' +
+                    '<p class="text__layer-text">' +
+                    '고객님은 현재 <em class="text__emphasis">Internet Explorer <span class="text__ie_version">' + getIeVersion() + '</span></em>을 사용중입니다.<br/>' +
+                    'G마켓은 Internet Explorer 9 이상의 브라우저에서<br/>' +
+                    '가장 편리하게 이용할 수 있습니다.<br />' +
+                    '지금 업데이트하고 보다 빠르고 편리한 G마켓을 만나보세요!' +
+                    '</p>' +
+                    '<a href="'+ landingUrl +'" target="_blank" class="link__browser-update">브라우저 업데이트</a>' +
+                    '</div>' +
+
+                    '<div class="box__layer_footer">' +
+                    '<button type="button" class="button__set-notification-state">' +
+                    '<span class="box__set-notification-state">' +
+                    '<span class="sprite__icon-checkbox"></span>' +
+                    '</span>' +
+                    '<span class="text__notification-state">1주일간 보지 않기</span>' +
+                    '</button>' +
+
+                    '<button type="button" class="button__close-layer">' +
+                    '<span class="sprite__close-layer-icon"></span>' +
+                    '<span class="text__close-layer">닫기</span>' +
+                    '</button>' +
+                    '</div>' +
+                    '</div>' +
+
+                    '<div class="dimmed"></div>' +
+                    '</div>';
+
+                baseElement
+                    .find('.section__layer')
+                    .remove()
+                    .end()
+                    .append(layer)
+                    .delegate('.button__close-layer', 'click', function(){
+                        if(isCheck){
+                            setCookie(params.cookieName, location.href, {
+                                path: "/",
+                                expires: params.hideTerm
+                            });
+                        }
+
+                        $(this).parents('.section__layer').fadeOut(100);
+                    })
+                    .delegate('.button__set-notification-state', 'click', function(){
+                        isCheck = !isCheck;
+                        $(this).toggleClass('button__set-notification-state--active');
+                    });
+            };
+
+            if(!isOldIe() || getCookie(params.cookieName)) return;
+
+            renderUpdateIeLayer(params.targetElement);
+        }
+    }
+})();

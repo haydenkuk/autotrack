@@ -1,0 +1,330 @@
+	/**
+	 * 선택된 체크박스의 값을 리턴
+	 */
+	function getChkBoxValue(obj) {
+		var strValue = "";
+		if (obj.length > 1) {
+			for (var i = 0; i < obj.length; i++) {
+				if (obj[i].checked) {
+					strValue = obj[i].value;
+				}
+			}
+		} else {
+			 if (obj.checked) strValue = obj.value;
+		}
+		return strValue;
+	}
+
+	function launchCenter(url, name,  width, height)
+	{
+		var str = "height=" + height + ",innerHeight=" + height;
+		str += ",width=" + width + ",innerWidth=" + width;
+
+		if (window.screen)
+		{
+			var ah = screen.availHeight - 30;
+			var aw = screen.availWidth - 10;
+
+			var xc = (aw - width) / 2;
+			var yc = (ah - height) / 2;
+
+			str += ",left=" + xc + ",screenX=" + xc;
+			str += ",top=" + yc + ",screenY=" + yc;
+		}
+
+		return window.open(url, name, str);
+	}
+
+	function travelAgencyAlert(travelInfo){
+		var msg = "본 상품은 판매자를 통해서만 취소/반품/교환 처리가 가능합니다.";
+		msg = msg + "\n판매자에게 문의해주세요.";
+		msg = msg + "\n(판매자 연락처는 상품상세 페이지 하단 판매자/반품/교환정보를 참고해 주세요.)";
+
+		var travelInfoArr = travelInfo.split("@");
+		var travelInfoNum = 0; //해당값이 있는 정보의 갯수
+
+		for(var i=0; i < travelInfoArr.length; i++){
+			if(travelInfoArr[i].replace(" ", "") != "" ) {
+				travelInfoNum++;
+			}
+		}
+
+		var travelMsg = "";
+		for(var i=0; i < travelInfoArr.length; i++){
+			if(travelInfoArr[i] != "" && travelInfoNum > 1) {
+				travelMsg = travelMsg + "\n" + travelInfoArr[i];
+			}
+
+			if(travelInfoArr[i] != "" && travelInfoNum == 1) {
+				travelMsg =  travelInfoArr[i];
+			}
+
+		}
+		if( travelInfoNum == 1 ){
+			msg = "본 상품은 판매자를 통해서만 취소/반품/교환 처리가 가능합니다.";
+			msg = msg + "\n판매자 연락처는 아래와 같습니다.";
+			msg = msg + travelMsg + "\n";
+		} else if( travelInfoNum > 1 ) {
+			msg = "본 상품은 판매자를 통해서만 취소/반품/교환 처리가 가능합니다.";
+			msg = msg + "\n판매자 연락처는 아래와 같습니다.";
+			msg = msg + travelMsg + "\n";
+		}
+
+		alert(msg);
+	}
+	//여행 내제화 취소 신청
+	function tourReservationAlert(travelInfo ,  prdType , ordNo , ordPrdSeq ){
+
+		var msg = "본 상품은 판매자를 통해서만 취소/반품/교환 처리가 가능합니다.";
+		msg = msg + "\n판매자에게 문의해주세요.";
+		msg = msg + "\n(판매자 연락처는 상품상세 페이지 하단 판매자/반품/교환정보를 참고해 주세요.)";
+
+		var travelInfoArr = travelInfo.split("@");
+		var travelInfoNum = 0; //해당값이 있는 정보의 갯수
+
+		for(var i=0; i < travelInfoArr.length; i++){
+			if(travelInfoArr[i].replace(" ", "") != "" ) {
+				travelInfoNum++;
+			}
+		}
+
+		var travelMsg = "";
+		for(var i=0; i < travelInfoArr.length; i++){
+			if(travelInfoArr[i] != "" && travelInfoNum > 1) {
+				travelMsg = travelMsg + "\n" + travelInfoArr[i];
+			}
+
+			if(travelInfoArr[i] != "" && travelInfoNum == 1) {
+				travelMsg =  travelInfoArr[i];
+			}
+
+		}
+		if( travelInfoNum > 0 ){
+			msg = "본 상품은 판매자를 통해서만 취소/반품/교환 처리가 가능합니다.";
+			msg = msg + "\n판매자 연락처는 아래와 같습니다.";
+			msg = msg + travelMsg + "\n";
+		}
+		if( prdType == 30 ){ //  호텔,숙박
+			//취소 수수료 가져오기
+			// tourCancelFee( ordNo , ordPrdSeq ,travelInfoNum ,travelMsg);
+			 goCancelApplyAll( ordNo ); // 전체 취소
+
+		}else{
+			alert(msg);
+		}
+	}
+	
+	// 마트상품에 대해서 취소 불가능 하도록 안내문구처리
+	function martAlert (martStrNm,martNm,helpTelNo, alertType)
+	{
+		var msg = "";
+		if(alertType == "Cancel" ){
+			msg = martNm + " 주문은\n";
+			msg += "전체취소만 가능합니다.\n";
+
+			//martStrNm 이 공백이 아닐경우만 체크
+			if("" != martStrNm  ){
+				msg += martNm+ " " + martStrNm+"으로 문의하세요\n";
+			}
+
+			msg += "전화번호: "+ helpTelNo;
+		} else {
+			msg += martNm+ " " +martStrNm+"로 문의하세요\n";
+			msg += "전화번호: "+ helpTelNo;
+		}
+
+		alert(msg);
+	}
+
+
+	function visitDlvPopup(ordNo, dlvNo) {
+
+		var url = "/order/popVisitDlvInfo.tmall?method=getVisitDlvPrdInfo&ordNo=" + ordNo + "&dlvNo=" + dlvNo;
+		launchCenter2(url, "visitDlv",  450, 550);
+
+	}
+
+
+	function visitDlvPopup2(ordNo, dlvNo) {
+
+		var url = "/order/popVisitDlvInfo.tmall?method=getVisitDlvPrdInfo&ordNo=" + ordNo + "&dlvNo=" + dlvNo;
+		launchCenter2(url, "visitDlv",  450, 550);
+
+	}
+
+
+	function launchCenter2(url, name,  width, height)
+	{
+		var str = "height=" + height + ",innerHeight=" + height;
+		str += ",width=" + width + ",innerWidth=" + width;
+		str += ",status=no,scrollbars=yes" ;
+
+		if (window.screen)
+		{
+			var ah = screen.availHeight - 30;
+			var aw = screen.availWidth - 10;
+
+			var xc = (aw - width) / 2;
+			var yc = (ah - height) / 2;
+
+			str += ",left=" + xc + ",screenX=" + xc;
+			str += ",top=" + yc + ",screenY=" + yc;
+		}
+
+		return window.open(url, name, str);
+	}
+
+	function interparkCancel(ordNo, ordTicketSystemYN){
+        if(ordTicketSystemYN == "N"){
+            interparkOrdCancle();
+        }else{
+            // 티켓 예매확인/취소로 이동
+            gotoTicketUrl(ordNo, ordTicketSystemYN);
+        }
+	}
+
+	function interparkDecisionAlert(){
+		// 티켓 예매확인/취소로 이동
+		alert("티켓11번가 구매건은 공연일+1일(공연일이 없는경우는 배송중+29일째)에 자동구매확정 됩니다. 빠른구매확정을 원하실경우 고객센터(1544-1555)로 연락주십시오.");
+	}
+
+	function interparkClaim(ordNo, clmOccrTyp, ordTicketSystemYN){
+
+        if(ordTicketSystemYN == "N"){
+            interparkOrdCancle();
+        }else{
+            if(clmOccrTyp=="01"){ // 반품일 경우
+                alert("티켓11번가 주문건의 반품신청은 티켓예매 확인/취소 에서만 가능합니다.");
+                gotoTicketUrl(ordNo, ordTicketSystemYN);
+                //티켓 예매확인/취소로 이동
+            } else if(clmOccrTyp=="02"){ // 교환일 경우
+                alert("티켓11번가 주문건의 교환신청은 불가능합니다. 취소(반품)후 다시 구매하시기 바랍니다.");
+            }
+        }
+	}
+
+	function gotoTicketUrl(ordNo, ordTicketSystemYN){
+		if(ordTicketSystemYN == "N"){
+			var url = "/pay/interparkOrdInfo.tmall?method=getInterparkOrdDetail&ordNo=" + ordNo;
+			launchCenter2(url, "interparkOrdPop",  600, 400);
+		}else{
+			var url = "https://www.11st.co.kr/order/TicketOrdList.tmall";
+			document.location.href= url;
+		}
+	}
+
+	// 인터파크 숙박 취소
+	function cancelInterparkAccommodation(ordNo) {
+		var url = "http://housing.11st.co.kr/Housing/MyPage/Popup/Alliance_CancelCheck.aspx?orderNo=" + ordNo;
+		launchCenter2(url, "AccomodationPopup", 718, 400);
+	}
+	function ticketOrder(ordNo){
+		// 티켓 예매내역 상세 이동
+		var url = "https://www.11st.co.kr/vertical/TicketNewOrdList.tmall?ordNo="+ordNo;
+		document.location.href= url;
+	}
+	function ticketClaim(ordNo, clmOccrTyp){
+		if(clmOccrTyp=="01"){ // 반품일 경우
+			alert("티켓 수령 이후에 환불을 원하실 경우, 고객센터(1599-9640)로 문의하세요.");
+			//티켓 예매확인/취소로 이동
+		} else if(clmOccrTyp=="02"){ // 교환일 경우
+			alert("티켓 수령 이후 교환이 불가능합니다. 환불을 원하실 경우, 고객센터(1599-9640)로 문의하세요.");
+		}
+	}
+
+    function interparkOrdCancle(){
+        // 티켓 예매확인/취소로 이동
+        alert("(구)티켓11번가 주문건의 취소/반품/교환은 고객센터를 통해서만 가능합니다. 고객센터(1544-1555)");
+    }
+
+	var fileSizeArray = new Array(0,0,0,0);
+	//이미지 선택 이벤트 - 미리보기 이미지 생성
+	function imgChange(input, img_no) {
+		if(input.value.length == 0){
+			return; //삭제인 경우 return(IE대응용)
+		}
+
+		//이미지 체크
+		var file_pos = input.value.lastIndexOf('.');
+		var file_type = input.value.substring(file_pos+1,input.value.length).toLowerCase();
+		var check_file_type = new Array();
+		check_file_type = ['jpg','gif','png','jpeg','bmp','jpeg'];
+		if(check_file_type.indexOf(file_type)==-1){
+			alert('이미지 파일만 선택할 수 있습니다.');
+			input.value = "";
+			var parent_Obj = input.parentNode;
+			var node = parent_Obj.replaceChild(input.cloneNode(true),input);
+			fileEmpty(img_no);
+			return;
+		}
+
+		//파일사이즈 체크
+		var file_size = 0;
+		if (input.files && input.files[0]) {
+			file_size = input.files[0].size;
+		}
+		var totFileSize = file_size;
+		fileSizeArray.forEach(function(imgFile){
+			totFileSize += imgFile;
+		});
+		totFileSize -= fileSizeArray[img_no-1];
+
+		if(totFileSize > 1024 * 1024 * 10){
+			alert('첨부파일의 용량은 10메가를 넘을 수 없습니다.\n파일 용량을 조정해주세요.');
+			input.value = "";
+			var parent_Obj = input.parentNode;
+			var node = parent_Obj.replaceChild(input.cloneNode(true),input);
+			fileEmpty(img_no);
+			return;
+		}
+
+		if (input.files && input.files[0]) {
+			if(window.FileReader){
+				var reader = new FileReader();
+				reader.onload = function (e) {
+					appendImg(e.target.result, img_no);
+				}
+				reader.readAsDataURL(input.files[0]);
+			}else{ //FileReader를 지원하지 않음
+				appendImg('ie', img_no);
+			}
+		}else if(!input.files){
+			appendImg('ie', img_no);
+		}
+		fileSizeArray[img_no-1] = file_size;
+	}
+
+	function appendImg(param, img_no) {
+		var imgUrl, imgSeq;
+		if(param != null && param != "" && param != "undefined") {
+			var imgUrl, imgSeq;
+			if (typeof param == 'string'){
+				imgUrl = param;
+			} else {
+				imgUrl = param.img_url;
+				imgSeq = param.img_seq;
+			}
+			var imgHtml;
+			if(imgUrl == 'ie'){
+				imgHtml = "<span class=\"preview_box\"><span class=\"txt\">미리보기를 지원하지 않는 브라우저입니다.</span></span>";
+			}else{
+				imgHtml = "<span class=\"preview_box\"><img src=\""+imgUrl+"\" alt=\"\"></span>";
+			}
+			jQuery('#img_box' + img_no).html(imgHtml);
+			jQuery('#file_label' + img_no).text("변경");
+			jQuery('#del_btn' + img_no).show();
+		}
+	}
+
+	function imgDel(img_no){
+		jQuery('#attach_file' + img_no).replaceWith( jQuery('#attach_file' + img_no).clone(true) );
+		jQuery('#attach_file' + img_no).val('');
+		fileEmpty(img_no);
+	}
+
+	function fileEmpty(img_no){
+		jQuery('#img_box' + img_no).html("<span class=\"preview_box\"><span class=\"txt\">이미지를 추가해주세요.</span></span>");
+		jQuery('#file_label' + img_no).text("사진 첨부하기");
+		jQuery('#del_btn' + img_no).hide();
+		fileSizeArray[img_no-1] = 0;
+	}

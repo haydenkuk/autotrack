@@ -1,0 +1,171 @@
+if(typeof layout == 'undefined'){
+    layout = {};
+}
+
+layout.footer = {
+    bannerContentCount : 0,
+    bannerCousor : 0,
+
+    initialize : function() {
+        jindo.$Fn(layout.footer.onload).attach(window, 'domready');
+        jindo.$Fn(layout.footer.login).attach(jindo.$$('._layout_footer_login'), 'click');
+        jindo.$Fn(layout.footer.logout).attach(jindo.$$('._layout_footer_logout'), 'click');
+        jindo.$Fn(layout.footer.shortcutBtn).attach(jindo.$$('._layout_footer_shortcut_btn'), 'click');
+        jindo.$Fn(layout.footer.businessBtn).attach(jindo.$$('._layout_footer_business_btn'), 'click');
+        this.initShortcut();
+    },
+
+    onload : function() {
+        if(jindo.$$('.flick-panel').length == 0){
+            return;
+        }
+        if(jindo.$$.getSingle('._layout_footer_banner') != undefined){
+            layout.footer.bannerContentCount = (jindo.$Element(jindo.$$.getSingle('._layout_footer_banner')).className().split(' '))[1];
+            var oFlicking = new jindo.m.CircularFlicking(jindo.$$.getSingle('._layout_footer_banner'), {
+                bHorizontal : true,
+                sClassPrefix : 'flick-',
+                nDuration : 400,
+                nBounceDuration : 200
+            }).attach({
+                'afterFlicking' : function(oCustomEvt) {
+                    layout.footer.bannerAfterFlicking(oCustomEvt.nContentIndex, oCustomEvt.bLeft);
+                }
+            });
+        }
+    },
+
+    bannerAfterFlicking : function(index, increase) {
+        var leftView = (index + 2) % 3;
+        var rightView = (index + 1) % 3;
+        var viewList = jindo.$$('._layout_footer_banner .flick-panel');
+
+        if(layout.footer.bannerContentCount == 1){
+            return;
+        }
+
+        if(layout.footer.bannerContentCount == 2){
+            if(increase){
+                jindo.$Element(viewList[rightView]).html(jindo.$Element(viewList[leftView]).html());
+            }else{
+                jindo.$Element(viewList[leftView]).html(jindo.$Element(viewList[rightView]).html());
+            }
+
+            layout.footer.bannerPageNumbering(index);
+            return;
+        }
+
+        if(layout.footer.bannerContentCount == 3){
+            layout.footer.bannerPageNumbering(index);
+            return;
+        }
+
+        if(increase){
+            var tmp = jindo.$Element(viewList[rightView]).html();
+            jindo.$Element(viewList[rightView]).html(jindo.$Element(viewList[3]).html());
+            var i = 0;
+            for(i = 3; i < layout.footer.bannerContentCount - 1; i++){
+                jindo.$Element(viewList[i]).html(jindo.$Element(viewList[i + 1]).html());
+            }
+            jindo.$Element(viewList[i]).html(tmp);
+
+            if(layout.footer.bannerCousor == layout.footer.bannerContentCount - 1){
+                layout.footer.bannerCousor = 0;
+            }else{
+                layout.footer.bannerCousor++;
+            }
+        }else{
+            var tmp = jindo.$Element(viewList[leftView]).html();
+            jindo.$Element(viewList[leftView]).html(jindo.$Element(viewList[layout.footer.bannerContentCount - 1]).html());
+            var i = 0;
+            for(i = layout.footer.bannerContentCount - 1; i > 3; i--){
+                jindo.$Element(viewList[i]).html(jindo.$Element(viewList[i - 1]).html());
+            }
+            jindo.$Element(viewList[i]).html(tmp);
+
+            if(layout.footer.bannerCousor == 0){
+                layout.footer.bannerCousor = layout.footer.bannerContentCount - 1;
+            }else{
+                layout.footer.bannerCousor--;
+            }
+        }
+
+        layout.footer.bannerPageNumbering(layout.footer.bannerCousor);
+    },
+
+    bannerPageNumbering : function(index) {
+        var oPage = jindo.$ElementList(jindo.$$('._layout_footer_banner_pg ._pg_num'));
+        for(var i = 0; i < oPage.length(); i++){
+            if(layout.footer.bannerContentCount == 2){
+                if(oPage.get(i).hasClass('on')){
+                    oPage.get(i).removeClass('on');
+                }else{
+                    oPage.get(i).addClass('on');
+                }
+                if(oPage.get(i).attr('title')){
+                    oPage.get(i).attr('title', null);
+                }else{
+                    oPage.get(i).attr('title', '현재 페이지');
+                }
+            }else{
+                if(i == index){
+
+                    oPage.get(i).addClass('on');
+                    oPage.get(i).attr('title', '현재 페이지');
+                }else{
+                    oPage.get(i).removeClass('on');
+                    oPage.get(i).attr('title', null);
+                }
+            }
+        }
+    },
+
+    login : function(e) {
+        e.stop(jindo.$Event.CANCEL_DEFAULT);
+        var returnUrl = encodeURIComponent(location.href);
+        top.location.href = 'https://nid.naver.com/nidlogin.login?svctype=262144&url=' + returnUrl;
+    },
+
+    logout : function(e) {
+        e.stop(jindo.$Event.CANCEL_DEFAULT);
+        if(confirm('로그아웃 하시겠습니까?')){
+            var isMobile = (/iphone|ipod|android|ipad|blackberry|fennec/).test(navigator.userAgent.toLowerCase());
+            var returnUrl = encodeURIComponent(layout.variable.checkoutMobileUrl + '/home');
+            if (!isMobile) {
+                returnUrl = encodeURIComponent(layout.variable.checkoutPcUrl);
+            }
+            top.location.href = 'https://nid.naver.com/nidlogin.logout?svctype=262144&returl=' + returnUrl;
+        }
+    },
+
+    shortcutBtn : function(e) {
+        e.stop(jindo.$Event.CANCEL_DEFAULT);
+        var url = "intent://addshortcut";
+        url += "?url=" + encodeURIComponent(layout.variable.checkoutMobileUrl + "/home?frm=shortcut");
+        url += "&icon=" + encodeURIComponent(layout.variable.staticServerUrl + "/static/images/mobile/icon/android_legacy_xhdpi_96x96.png");
+        url += "&title=" + encodeURIComponent("네이버페이");
+        url += "&serviceCode=check";
+        url += "&version=7";
+        url += "#Intent;scheme=naversearchapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.search;end";
+        window.location = url;
+    },
+
+    businessBtn : function(e) {
+        e.stop(jindo.$Event.CANCEL_DEFAULT);
+        jindo.$Element(jindo.$$.getSingle('._layout_footer_business_btn')).toggleClass('on');
+        jindo.$Element(jindo.$$.getSingle('._layout_footer_business_area')).toggle();
+    },
+
+    initShortcut : function() {
+        var doc = document.documentElement;
+        doc.setAttribute('data-useragent', navigator.userAgent);
+        var sAgent =  navigator.userAgent;
+        if (sAgent.indexOf("WebKit") < 0) {
+            window.onerror = function(){
+                return true;
+            }
+        }
+
+    }
+};
+
+layout.footer.initialize();

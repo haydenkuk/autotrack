@@ -1,0 +1,1558 @@
+/* Made by UXE :: jlee16
+library Wiki - https://wiki.ebaykorea.com/display/MLDG/UXE+Common+Library+-+common.js
+Demo - http://mdevgpub.gmarket.co.kr/test/lib/Libs.htm
+각 라이브러리들은 사용시 위키에 사용처를 표기하여 사용합니다.
+*/
+
+//Carousel
+$.fn.uxeImgCarousel = function (options) {
+    var settings = $.extend({
+        'selector': 'uxecarousel',
+        'carouselSelector': '.carousel',
+        'useGallery' : false,
+        'viewerSelector': '.viewer',
+        'prevSelector': '.prev',
+        'nextSelector': '.next',
+        'panelQantity':10,
+        'useLazyload' : false,
+        'useStatus':false,
+        'statusSelector' : '.now',
+        'statusTotalSelector' : '.total'
+    }, options);
+    return this.each(function(){
+        var $this = $(this);
+        $this.addClass(settings.selector);
+        var $nav = $this.find(settings.carouselSelector);
+        var $viewer = $this.find(settings.viewerSelector);
+        var $prev = $this.find(settings.prevSelector);
+        var $next = $this.find(settings.nextSelector);
+        var $status = $this.find(settings.statusSelector);
+        var ulWidth = 0;
+        $nav.find('li').each(function(){
+            var thisWidth = $(this).width();
+            ulWidth += thisWidth;
+        });
+        $nav.width(ulWidth);
+        var qt = settings.panelQantity;
+        var setWidth=0;
+        for(i=0;i<qt;i++){
+            setWidth += $nav.find('li').eq(i).width();
+        };
+        $nav.parent('div').width(setWidth);
+        var panelTotal = Math.ceil($nav.find('li').length/qt);
+        var selectedLi = $nav.find('li.on');
+        var thisPanel = Math.ceil(($nav.find('li').index(selectedLi)+1)/qt);
+        var initialLeft = (-(thisPanel-1)*setWidth);
+        if(thisPanel <= 1) {$nav.css('left','');thisPanel = 1;}
+        else{$nav.css('left',initialLeft);}
+
+        if(settings.useStatus ===true){
+            $status.text(thisPanel);
+            var $statusTotal = $this.find(settings.statusTotalSelector);
+            $statusTotal.text(panelTotal);
+        }
+        if(settings.useLazyload===true){
+            $firstImage = $viewer.find('img').eq(0);
+            if($firstImage.attr('data-src')!== undefined){
+                var realImage = $firstImage.attr('data-src');
+                $firstImage.attr('src',realImage).removeAttr('data-src');
+            }
+        };
+        $nav.find('a').each(function(){
+            $(this).click(function(e){
+                if(settings.useGallery === true){e.preventDefault();}
+                var idx = $nav.find('a').index($(this));
+                $(this).parent('li').addClass('on').siblings().removeClass('on');
+                var $viewerImage = $viewer.find('li').eq(idx).find('img');
+                if(settings.useLazyload===true){
+                    if($viewerImage.attr('data-src')!== undefined){
+                        var realImage = $viewerImage.attr('data-src');
+                        $viewerImage.attr('src',realImage).removeAttr('data-src');
+                    }
+                }
+                $viewer.find('li').removeClass('on').eq(idx).addClass('on');
+            });
+        });
+        if(thisPanel === 1)$prev.addClass('disable');
+        if(thisPanel===panelTotal)$next.addClass('disable');
+        if(panelTotal === 1){$prev.addClass('disable alone');$next.addClass('disable alone');$this.addClass('alone');}
+        $next.click(function(e){
+            e.preventDefault();
+            if( thisPanel < panelTotal){
+                $nav.css('left',-(thisPanel*setWidth));
+                thisPanel ++;
+                $prev.removeClass('disable');
+                if(thisPanel===panelTotal){$next.addClass('disable');}
+                $status.text(thisPanel);
+            }
+        });
+        $prev.click(function(e){
+            e.preventDefault();
+            if( thisPanel > 1){
+                thisPanel --;
+                $nav.css('left',-((thisPanel-1)*setWidth));
+                $next.removeClass('disable');
+                if(thisPanel===1){$prev.addClass('disable');}
+                $status.text(thisPanel);
+            }
+        });
+    });
+}
+
+//슬라이드 메뉴
+$.fn.uxeSlidingMenu = function (options) {
+    var settings = $.extend({
+        'selector' : 'uxeslide',
+        'itemSelector' : '> li',
+        'itemClass': 'uxeslide_item',
+        'navigation' : '.nav',
+        'activeItemClass': 'on',
+        'slidingContentSelector' : '.con',
+        'slidingContentClass' : 'uxeslide_item_content',
+        'activeSlidingContentClass' : 'on',
+        'speed': 0,
+        'clickedShowOnly': false,
+        'expanded': false
+    }, options);
+    return this.each(function(){
+        var $this = $(this);
+        var $nav = $(this).find(settings.navigation);
+        var $con = $this.find(settings.slidingContentSelector);
+        $this.addClass(settings.selector).find(settings.itemSelector).addClass(settings.itemClass);
+        $con.addClass(settings.slide_item_content);
+        $nav.each(function(){
+            $(this).click(function(e){
+                e.preventDefault();
+                if(settings.clickedShowOnly === true){
+                    $(this).parents('.'+settings.itemClass).siblings().removeClass(settings.activeItemClass).find(settings.slidingContentSelector).hide();
+                }
+                $(this).parents('.'+settings.itemClass).toggleClass(settings.activeItemClass).find(settings.slidingContentSelector).slideToggle(settings.speed).toggleClass(settings.activeSlidingContentClass);
+                !settings.expanded ? settings.expanded = true : settings.expanded = false;
+                $(this).attr('aria-expanded', settings.expanded)
+            });
+        });
+    });
+};
+
+//Tab 메뉴
+$.fn.uxeTabs = function (options) {
+    var settings = $.extend({
+        'selector' : 'uxetabs',
+        'menuSelector': '.uxetabs_menu',
+        'menuBtnSelector' : 'a',
+        'mainTargetAttribute' : 'href',
+        'activeTabMenuClass': 'on',
+        'tabsContentSlector' : '.uxetab_content',
+        'activeTabContentClass' : 'on',
+        'speed': 0,
+        'autoFirstActivate': false,
+        'firstActiveIndex':0,
+        'useSubTarget' : false,
+        'useSubTargetAttribute' : 'data-subtarget',
+        'navClickScrollToTabsTop' :false,
+        'offsetValue': -72,
+        'targetEvent' : 'click keypress',
+    }, options);
+    return this.each(function(){
+        var $this = $(this);
+        var $navs = $this.find(settings.menuSelector);
+        var tabsScrollTop = $this.offset().top;
+        $this.addClass(settings.selector);
+        if(settings.autoFirstActivate === true){
+            var fisrtMenuElement = $this.find(settings.menuSelector).eq(settings.firstActiveIndex);
+            var fisrtHash = fisrtMenuElement.find('a').attr(settings.mainTargetAttribute);
+            fisrtMenuElement.addClass(settings.activeTabMenuClass).siblings().removeClass(settings.activeTabMenuClass);
+            $this.find(fisrtHash).show().addClass(settings.activeTabContentClass);
+            if(settings.useSubTarget===true){
+                var $firstsubTarget = $(fisrtMenuElement.find('a').attr(settings.useSubTargetAttribute));
+                $firstsubTarget.show();
+            }
+        };
+        $navs.find(settings.menuBtnSelector).on(settings.targetEvent ,function(e){
+            e.preventDefault();
+            var hash = $(this).attr(settings.mainTargetAttribute);
+            var $tabContent = $this.find(settings.tabsContentSlector);
+            
+            $navs.removeClass(settings.activeTabMenuClass);
+            $tabContent.removeClass(settings.activeTabContentClass).hide();
+            $(this).parents(settings.menuSelector).addClass(settings.activeTabMenuClass);
+            $(hash).show(settings.speed).addClass(settings.activeTabContentClass);
+            $(this).attr('aria-current', 'page').parents(settings.menuSelector).siblings().find('a').removeAttr('aria-current')
+            if(settings.useSubTarget===true){
+                var $subTarget = $($(this).attr(settings.useSubTargetAttribute));
+                $this.find($subTarget).show();
+            }
+            if(settings.navClickScrollToTabsTop===true){
+                if($('#desktop_layout-header').hasClass('section__header-floating')){//플로팅헤더 대응
+                    $(document).scrollTop($this.offset().top + (settings.offsetValue))
+                }else{
+                    $(document).scrollTop($this.offset().top)
+                }
+
+            }
+
+        });
+    });
+};
+
+//designed selectbox
+$.fn.uxeSelectBox = function (options) {
+    var settings = $.extend({
+        'selector' : 'uxeselectbox',
+        'btnElement' : 'button',
+        'btnSelector' : 'uxeselect_btn',
+        'dropdownElement' : 'ul',
+        'dropdownSelector' : 'uxeselect_dropdown',
+        'speed' : 0,
+        'selectableMenuElement' : 'a',
+        'isSubmit' : false,
+        'isSubmitValueAttribute' : 'id',
+        'txtSwap':true,
+        'swapTxtToTag':false,
+        'cloneTagSelector': null
+    }, options);
+    return this.each(function(){
+        var $this = $(this);
+        var $ally =$this.find('.blid');
+        //var defaultAllyTxt = $ally.text();
+        var $dropdown = $this.find(settings.dropdownElement);
+        var $btn = $this.find(settings.btnElement);
+        var $btntxtfield = $btn.find('.txt');
+        $this.addClass(settings.selector);
+        $dropdown.addClass(settings.dropdownSelector);
+        $btn.addClass(settings.btnSelector);
+        $btn.click(function(e){
+            e.preventDefault();
+            $this.toggleClass('on');
+            $dropdown.toggle(settings.speed).toggleClass('on');
+        });
+        var $optionmenu = $dropdown.find(settings.selectableMenuElement);
+        $optionmenu.each(function(){
+            $(this).click(function(e){
+                e.preventDefault();
+                var txt = $(this).text(),
+                    ipval = $(this).attr(settings.isSubmitValueAttribute),
+                    $ip = $this.find('input[type="text"]');
+                if($dropdown.hasClass('type_minishop')){
+                        $btntxtfield.html($(this).children().clone()).addClass('minishop-selected');
+                }
+                else if(settings.txtSwap === true){
+                    if(settings.swapTxtToTag === true){
+                         var tags;
+                        (settings.cloneTagSelector!==null)?tags=$(this).find(settings.cloneTagSelector).html():tags=$(this).html();
+                        $btntxtfield.html(tags).addClass('uxe-selected');
+                    }else{$btntxtfield.text(txt).addClass('uxe-selected');}
+                };
+                if(settings.isSubmit === true){
+                    $hiddenIp = $this.find('input[type="hidden"]');
+                    $hiddenIp.val(ipval);
+                }
+                $dropdown.toggle(settings.speed).toggleClass('on');
+                $this.addClass('selected').toggleClass('on');
+            })
+        });
+    });
+};
+
+//layer center띄우기
+$.fn.uxeLayerCenter = function () {
+    this.css("position","absolute");
+    this.css("top", Math.max(0, (($(window).height() - $(this).outerHeight()) / 2) + $(window).scrollTop()) + "px");
+    this.css("left", Math.max(0, (($(window).width() - $(this).outerWidth()) / 2) + $(window).scrollLeft()) + "px");
+    return this;
+}
+
+//dimmed 레이어
+$.fn.uxeDimmedLayer = function (options) {
+    var settings = $.extend({
+        'btnCtrlSelector' : 'uxelayer_ctrl',
+        'targetAttribute': 'href',
+        'targetSelector': null,
+        'layerSelector' : 'uxelayer',
+        'layerCloseCtrlSelector' : '.bt_close',
+        'animation' : false,
+        'animationSpeed' : 300,
+        'dimmedZindex' :null,
+        'otherHideSelector' : null
+    }, options);
+    return this.each(function(){
+        $(this).addClass(settings.btnCtrlSelector);
+        $(this).click(function(e){
+            $this = $(this);
+            $this.addClass(settings.btnCtrlSelector);
+            if(settings.targetSelector===null){
+                var hash = $this.attr(settings.targetAttribute);
+                var $target = $(hash);
+            }else{ var $target = $(settings.targetSelector);}
+
+            if(settings.otherHideSelector!=null){$(settings.otherHideSelector).hide();$('.dimmed').remove();}
+            $target.addClass(settings.layerSelector);
+            $closeCtl = $target.find(settings.layerCloseCtrlSelector);
+            e.preventDefault();
+            var $dimmed = '<div class="dimmed" style="display:none"></div>';
+            $('html').addClass('body_dimmed');
+            if(settings.animation===true){ $target.fadeIn(settings.amimationSpeed).attr('tabindex','0').focus().uxeLayerCenter().after($dimmed).next('.dimmed').fadeIn(settings.amimationSpeed);}
+            else{$target.show().uxeLayerCenter().attr('tabindex','0').focus().after($dimmed).next('.dimmed').show();
+            }
+            if(!(settings.dimmedZindex===null)){$target.next('.dimmed').css('z-index',settings.dimmedZindex);};
+            var $closebtn = $target.find(settings.layerCloseCtrlSelector);
+            $closebtn.add('.dimmed').click(function(e){
+                e.preventDefault();
+                if(settings.animation===true){
+                    $target.fadeOut(settings.amimationSpeed);
+                    $this.focus();
+                    $target.next('.dimmed').fadeOut(settings.amimationSpeed);
+                    setTimeout(function() {
+                      $target.next('.dimmed').remove();
+                      if($('.dimmed').length === 0 ){$('html').removeClass('body_dimmed');}
+                    }, settings.amimationSpeed);
+                }else{
+                    $this.focus();$target.hide();$target.next('.dimmed').remove();
+                    if($('.dimmed').length === 0 ){$('html').removeClass('body_dimmed');}
+                }
+            });
+        });
+    });
+};
+
+//input 숫자증감
+$.fn.uxeQantityCtrl = function (options) {
+    var settings = $.extend({
+        'selector' : 'uxequnatity-ctrl',
+        'increaseSelector' : '.bt_increase',
+        'decreaseSelector' : '.bt_decrease',
+        'inputSelector' : '.ip_num',
+        'maxNum':999,
+        'minNum':1,
+        'btnCallbackFunc':null
+    }, options);
+    return this.each(function(){
+        var $this = $(this);
+        var $increaseButton = $this.find(settings.increaseSelector);
+        var $decreaseButton = $this.find(settings.decreaseSelector);
+        var $input = $this.find(settings.inputSelector);
+        var callbackFunc = settings.btnCallbackFunc;
+        $this.addClass(settings.selector);
+        $increaseButton.click(function(e){
+            e.preventDefault();
+            var currentVal = parseFloat($input.val());
+            if(currentVal < settings.maxNum){
+                currentVal++
+                $input.val(currentVal);
+                if(settings.btnCallbackFunc!==null)(callbackFunc)(e);
+            }
+        });
+        $decreaseButton.click(function(e){
+            e.preventDefault();
+            var currentVal = parseFloat($input.val());
+            if(currentVal > settings.minNum){
+                currentVal--
+                $input.val(currentVal);
+                if(settings.btnCallbackFunc!==null)(callbackFunc)(e);
+            }
+        });
+    });
+};
+
+//rollover 시, 레이어 보여주기
+$.fn.uxeRolloverLayer = function (options) {
+    var settings = $.extend({
+        'selector' : 'uxerollover',
+        'buttonSelector' : '.bt_rollover-ctrl',
+        'layerSelector' : '.layer',
+        'externalLayerSelector' : null,
+        'zHigherSelector': null,
+        'zHigherClass': 'zhigher',
+        'closeBtnSelector': null,
+		'layerOut': null
+    }, options);
+
+    return this.each(function(){
+        var $this = $(this);
+        var $button = $this.find(settings.buttonSelector);
+        var $layer;
+        (settings.externalLayerSelector==null)?$layer=$this.find(settings.layerSelector):$layer=$(settings.externalLayerSelector);
+        var defaultButtonTxt = $button.text();
+        $this.addClass(settings.selector);
+        $button.on('click',function(e){
+            e.preventDefault();
+            if(!$this.hasClass('on')){
+                onFunc()
+            }else{
+                offFunc()
+            }
+        });
+        $this.hover(onFunc,offFunc);
+        function onFunc(){
+            $this.addClass('on');
+            $button.attr('aria-expanded',true);
+            $layer.show();
+            if(settings.zHigherSelector !== null) $this.parents(settings.zHigherSelector).addClass(settings.zHigherClass);
+        }
+        function offFunc(){
+            $this.removeClass('on');
+            $button.attr('aria-expanded',false);
+            $layer.hide();
+            if(settings.zHigherSelector !== null) $this.parents(settings.zHigherSelector).removeClass(settings.zHigherClass);
+        }
+
+        if(settings.closeBtnSelector !== null){
+            $closeBtn = $layer.find(settings.closeBtnSelector);
+            $closeBtn.click(function(e){
+                e.preventDefault();
+                $this.removeClass('on');
+                $button.attr('aria-expanded',false);
+                $layer.hide();
+                if(settings.zHigherSelector !== null) $this.parents(settings.zHigherSelector).removeClass(settings.zHigherClass);
+            });
+       }else if(settings.layerOut !== null){
+			$('.layer_loc-cate a:last-child').focusout(function(e){
+				e.preventDefault();
+                $button.attr('aria-expanded',false);
+				$('.layer_loc-cate').hide();
+			});
+        }
+    });
+};
+
+//스크롤 시, 특정 이하 단에서 fixed
+$.fn.uxePositionFix = function (options) {
+    var settings = $.extend({
+        'selector' : 'uxeposfix',
+        'limitSelector': '.uxeposfix_wrap',
+        'limitPlus': null,
+        'fixClass': 'fixed',
+        'ctrlTop': 0,
+        'wrapHeightNeccessary' : false,
+        'useBottomLimit' : false,
+        'bottomLimitSelector' : '#footer',
+        'scondBottomLimitSelector' : null,
+        'offsetValue': 0
+    },options);
+    return this.each(function(){
+        var $this = $(this);
+        $this.addClass(settings.selector);
+        var offsetTop = $this.offset().top;
+        var sTop;
+        var ctrlTop = settings.ctrlTop;
+        var $limitObj = $(settings.limitSelector);
+        if(settings.useBottomLimit === true ){
+            var $bottomlimitObj = $(settings.bottomLimitSelector);
+        }
+        var minusTop = 0;
+        var fixedCtrl =  function(){
+            var sTop = $(document).scrollTop();
+            var limit = $limitObj.offset().top + (settings.offsetValue) - settings.ctrlTop;
+            if(settings.useBottomLimit === true) var bottomlimit = $bottomlimitObj.offset().top;
+            if(settings.scondBottomLimitSelector !== null ){
+                var secondbottomlimit = $(settings.scondBottomLimitSelector).offset().top;
+            }
+
+            if( settings.useBottomLimit === true && $(window).height()  > bottomlimit - limit || (settings.scondBottomLimitSelector !== null && $(window).height() > secondbottomlimit - limit)){
+                $this.removeClass(settings.fixClass);
+                minusTop = 0;
+                if(ctrlTop !== 0){
+                    $this.css('top','');
+                }
+            }
+
+            else if(settings.useBottomLimit === true && sTop > (bottomlimit-$(window).height()) && bottomlimit - limit > $(window).height()){
+                var minustop = bottomlimit - sTop + settings.ctrlTop-$(window).height();
+                $this.css('top', minustop).addClass(settings.fixClass);
+            }
+            else if(sTop < limit && ($this.hasClass('on') == false) ){
+                $this.removeClass(settings.fixClass);
+                minusTop = 0;
+                if(ctrlTop !== 0){
+                    $this.css('top','');
+                }else{$this.removeAttr('style');}
+
+            }
+            else if (sTop >= limit){
+                $this.addClass(settings.fixClass).css('top',settings.ctrlTop);
+            } else{}
+        };
+
+        fixedCtrl();
+        $(window).scroll(function(e){
+            fixedCtrl();
+        });
+    });
+}
+
+//display none/block
+$.fn.uxeBlockCtrl = function (options) {
+    var settings = $.extend({
+        'selector': 'uxeBlock-ctrl',
+        'getTargetAttr' : 'href',
+        'targetSelector': null,
+        'activeClass': 'on',
+        'useCloseBtn': false,
+        'targetCloseBtnSelector': '.btn_close',
+        'targetEvent' : 'click keypress',
+        'offsetObjCtrl' : false,
+        'offsetObjCtrlTopGap' : 0,
+        'offsetObjCtrlLeftGap' : 0
+    },options);
+    return this.each(function(){
+        var $this = $(this);
+        $this.addClass(settings.selector);
+        var $target;
+        (settings.targetSelector !== null)?$target = $(settings.targetSelector):$target = $($this.attr(settings.getTargetAttr));
+        var $targetCloseBtn = $target.find(settings.targetCloseBtnSelector);
+        var targetEType =  settings.targetEvent;
+
+        if(settings.useCloseBtn === true){
+            $targetCloseBtn.click(function(e){
+                e.preventDefault();
+                $target.removeClass(settings.activeClass).hide();
+                $this.removeClass(settings.activeClass).focus();
+                if($this.attr('aria-expanded')){
+                    $this.attr('aria-expanded', false) 
+                }
+            });
+        };
+        if(targetEType == 'mouseenter mouseleave' || targetEType == 'hover'){
+            $this.on('mouseenter click',function(){
+                $this.addClass(settings.activeClass).attr('aria-expanded','true');
+                $target.show().addClass(settings.activeClass);
+                if(settings.offsetObjCtrl === true){
+                    var otop = $this.offset().top + settings.offsetObjCtrlTopGap;
+                    var oleft = $this.offset().left + settings.offsetObjCtrlLeftGap;
+                    $target.css({'top':otop,'left':oleft});
+                    $target.attr('tabindex', 0).focus();
+                };
+            });
+            $this.on('mouseleave',function(){
+                $this.removeClass(settings.activeClass).attr('aria-expanded','false');;
+                $target.hide().removeClass(settings.activeClass);
+            });
+        }else{
+            $this.on(targetEType,function(e){
+                e.preventDefault();
+                if(!$this.hasClass(settings.activeClass)){
+                    $this.addClass(settings.activeClass).attr('aria-expanded', true);    
+                }else{
+                    $this.removeClass(settings.activeClass).attr('aria-expanded', false);
+                }
+                $target.toggle().toggleClass(settings.activeClass);
+                if(settings.offsetObjCtrl === true){
+                    var otop = $this.offset().top + settings.offsetObjCtrlTopGap;
+                    var oleft = $this.offset().left + settings.offsetObjCtrlLeftGap;
+                    $target.css({'top':otop,'left':oleft});
+                    $target.attr('tabindex',0).focus();
+                };
+            });//on
+        }
+    })
+};
+
+//display dropdown
+$.fn.uxeDropdown = function (options) {
+    var settings = $.extend({
+        'selector': 'uxeDropdown',
+        'getTargetAttr' : 'href',
+        'activeClass': 'on'
+    },options);
+    return this.each(function(){
+        var $this = $(this);
+        $this.addClass(settings.selector);
+        var $target = $($this.attr(settings.getTargetAttr));
+        $this.on('click',function(e){
+            e.preventDefault();
+            $(settings.selector).hide();
+            $(this).toggleClass(settings.activeClass);
+           $target.toggle().toggleClass(settings.activeClass).focus();
+
+        });
+        $target.find('a').click(function(e){
+            e.preventDefault();
+           $target.toggle().toggleClass(settings.activeClass);
+            $this.toggleClass(settings.activeClass);
+        });
+    });
+};
+
+//by envyz
+$.fn.checkForm = function () {
+    return this.each(function () {
+        var dsfrm = $(this).find("input:checkbox, input:radio");
+        dsfrm.wrap("<em class='ds_form "+dsfrm.attr("class")+"'></em>");
+        dsfrm.removeAttr("class");
+        var wrap = $(this),
+            label = wrap.find(".label"),
+            trigger = wrap.find("em.ds_form input");
+        if (trigger.is(":disabled")) {
+            trigger.parent().addClass("js_disabled");
+        } else if (trigger.is(":checked")) {
+            trigger.parent().addClass("js_checked");
+        }
+        if (trigger.is("[type=checkbox]")) {
+            _checkbox();
+        } else if (trigger.is("[type=radio]")) {
+            _radio();
+        }
+        //checkbox
+        function _checkbox() {
+            trigger.on("click", function() {
+                if (trigger.parent().hasClass("js_checked")) {
+                    trigger.prop("checked", false);
+                    trigger.parent().removeClass("js_checked");
+                } else {
+                    trigger.prop("checked", true);
+                    trigger.parent().addClass("js_checked");
+                }
+            });
+        };
+
+        function _radio() {
+            var groupName = trigger.attr("name");
+            wrap.find("em>input:radio[name="+groupName+"]").on("click", function() {
+                $("em>input:radio[name="+groupName+"]").parent().removeClass("js_checked");
+                $(this).attr("name", groupName).parent().addClass("js_checked");
+            });
+        };
+        trigger.blur(function() {
+            trigger.parent().removeClass("js_focus");
+        }).focus(function() {
+            trigger.parent().addClass("js_focus")
+        });
+    });
+};
+
+//관심상품 저장 애니메이션
+var addInterestAni = function(){
+    $('<div class="ly_addinterest ly_interest" role="alert"><img src="//pics.gmkt.kr/pc/ko/common/img_inter_chk.png" alt="관심상품 저장 성공!"></div>').appendTo('body');
+    $('.ly_interest').uxeLayerCenter().animate({opacity : 1}, 300)
+    .delay(1000)
+    .animate({opacity : 0}, 300, function(){
+        $('.ly_interest').remove();}
+    );
+};
+
+//관심매장 등록 애니메이션
+var addInterestStoreAni = function(){
+   $('<div class="ly_addintereststore ly_interest"><img src="//pics.gmkt.kr/pc/ko/common/img_inter_store.png" alt="관심매장 등록 성공!"></div>').appendTo('body');
+    $('.ly_interest').uxeLayerCenter().animate({opacity : 1}, 300)
+    .delay(1000)
+    .animate({opacity : 0}, 300, function(){
+        $('.ly_interest').remove();}
+    );
+};
+
+var interestToggleAction = function (){
+    var $btn = $('.vip-content .add-interest,.vip-content .btn_add-interestshop');
+    $btn.each(function(){
+        $(this).on('click',function(e){
+            e.preventDefault();
+            if($(this).hasClass('on')) {
+                $(this).removeClass('on').attr('aria-pressed', false);
+            } else{
+                $(this).addClass('on').attr('aria-pressed', true);
+                 if($(this).hasClass('add-interest')){
+                    addInterestAni();
+                 } else{
+                    addInterestStoreAni();
+                 }
+            }
+        }); //on
+    }); //each
+};
+
+    //plaholder 구현
+$.fn.uxePlaceholder = function (options) {
+    var settings = $.extend({
+        'selector': 'uxePlaceholder',
+        'getAttr' : 'placeholder'
+    },options);
+    return this.each(function(){
+        var $this = $(this);
+        $this.addClass(settings.selector);
+        var placeholderInit = $this.attr(settings.getAttr);
+        if($(this).attr('type') !== 'password'){
+            if ($this.val() === '') {
+                $this.addClass('placeholder').val(placeholderInit);
+
+            };
+            $this.focus(function() {
+                if ($this.val() === placeholderInit ) {
+                    $this.val('');
+                }
+                $this.attr('placeholder','').removeClass('placeholder');
+            }).blur(function() {
+                if ($this.val() === '' || $this.val() === $this.attr('placeholderInit')) {
+                    $this.addClass('placeholder').val(placeholderInit).attr('placeholder',placeholderInit);
+                };
+            }).blur();
+        } else{
+            //type password
+            var id = $this.attr('id');
+            var placeElement = '<label for="'+id+'" class="label-pw-placeholderfix">'+placeholderInit+'</label>';
+            if ($this.val() === '') {
+                $this.attr('placeholder','').before(placeElement);
+            };
+            var $text = $this.prev('.label-pw-placeholderfix');
+            $this.focus(function() {
+                $text.hide();
+            }).blur(function() {
+                 if ($this.val() === '') {
+                    $text.show();
+                 }
+            }).blur();
+        };
+    });
+};
+
+/*smiledelivery*/
+var EBAY = {
+    UI: {
+        SMILEDELIVERY: {
+            COMMON: {},
+            HOME: {},
+            LP: {},
+            SRP: {},
+            UTIL: {}
+        }
+    }
+};
+
+/**
+ * 상단 장바구니 게이지 레이어
+*/
+EBAY.UI.SMILEDELIVERY.COMMON.cartGauageLayer = (function () {
+    var nowMoney = 0;
+    var method = {};
+    var maxMoney = 50000;
+    var baseMarkup = $("#smile_gnb .cart_guage_layer");
+	var coinSelector = "<div class=\"coin-flip\">동전튀기기</div>";
+	var frames = 36;
+	var spriteWidth = 124;
+	var timerId = 0;
+	var flipTimer = 300;
+    var toggleStart = false;
+
+    method.init = function (initMoney) {
+        if(initMoney != null && initMoney > 0) maxMoney = initMoney;
+        if ($("#smile_gnb .cart_guage_layer").length > 0) {
+            method.getBaseLayout();
+        }
+        else {
+			$.when($("#smile_gnb").append("<div class=\"cart_guage_layer\">")).then( function() {
+				method.getBaseLayout();
+			});
+		}
+
+    };
+
+    method.getAdminBanner = function () {
+        /*
+		$.ajax(......);
+		*/
+        return "<div class='baseAdminBanner'><img src='//pics.gmarket.co.kr/mobile/smiledelivery/top_guage_layer_banner.png' /><ul class='blind'><li>스마일캐시 최대 3천원 적립</li><li>오후 6시까지 주문시 내일 도착</li><li>여러상품도 배송비는 한 번만</li></ul></div>";
+    };
+
+    method.setMemberGuageBase = function() {
+		var markup_txt = "";
+
+        markup_txt = markup_txt + "	<i class='i_arrow sp_sd'></i>";
+        markup_txt = markup_txt + "	<div class=\"blank_cover\">";
+        markup_txt = markup_txt + "		<div class=\"g30000 sp_sd\"></div><div class=\"g50000 sp_sd\"></div>";
+        markup_txt = markup_txt + "	</div>";
+        markup_txt = markup_txt + "	<div class=\"guage\">";
+		markup_txt = markup_txt + "		<div class=\"guage_bar\">게이지바<div class=\"cover\"></div><div class=\"graph\"></div></div>";
+        markup_txt = markup_txt + "		<span class=\"guage_desc\">10,300원 더 담으면 <span>2천원 적립</span></span>";
+        markup_txt = markup_txt + "		<div class=\"guage_balloon\"><span class=\"balloon_money\">0</span><div class=\"money_tip\"></div></div>";
+        markup_txt = markup_txt + "	</div>";
+
+        $("#smile_gnb .cart_guage_layer").empty().append(markup_txt);
+    };
+
+    method.setMemeberGuageBindEvent = function() {
+        if($("#smile_gnb .cart_guage_layer .guage").length > 0)
+        {
+            var thirty = $(".blank_cover .g30000")
+                , fifty = $(".blank_cover .g50000")
+                , guagebar = $(".guage .guage_bar");
+            if (thirty.length > 0) thirty.css("left", (parseInt(thirty.css("left").replace(/[^-\d\.]/g, ''), 10) + ((guagebar.width() * (3 / 5)) - thirty.width())) + "px");
+            if ($(".guage .guage_balloon").length > 0) $(".guage .guage_balloon").css("left", (parseInt($(".guage").css("padding-left").replace(/[^-\d\.]/g, ''), 10) - ($(".guage .guage_balloon").outerWidth() / 2)) + "px")
+        }
+	}
+
+	method.setNonMemberGuageBase = function() {
+		var markup_txt = "";
+
+        markup_txt = markup_txt + "           <i class='i_arrow sp_sd'></i>";
+        markup_txt = markup_txt + "           <span class=\"guest_member\">상품을 장바구니에 담았습니다.</span>";
+
+		$("#smile_gnb .cart_guage_layer").empty().append(markup_txt);
+	}
+
+    method.getBaseLayout = function () {
+        /* function 분리한 후 일단 회원용 Guage Layer가 나오도록 해둠 */
+        //method.setMemberGuageBase();
+
+        $(window).unbind('scroll.common').bind('scroll.common', function(){
+            var posTop = $(this).scrollTop() ;
+
+            if($('body').hasClass('vip-smiledelivery'))//baseMarkup
+            {
+                if (posTop > $("#smile_gnb .cart_guage_layer").height()){
+                    $("#smile_gnb .cart_guage_layer").parents('.cart_guage').addClass('fixed');
+                }else{
+                    $("#smile_gnb .cart_guage_layer").parents('.cart_guage').removeClass('fixed');
+                }
+            }
+        });
+    }
+
+    method.drawGuageBar = function (value, isAnimation, callback) {
+        if($("#smile_gnb .cart_guage_layer .guage").length > 0)
+        {
+            var guagebar = $(".guage .guage_bar"),
+                graphbar = $(".guage .guage_bar .graph"),
+                guageballoon = $(".guage .guage_balloon"),
+                guagebar_width = 0,
+                guage_padding_left = 0,
+                guage_balloon_left = 0,
+                guage_speed = guagebar_width > 320 ? 500 : 300;
+
+            setTimeout(function() {
+                $(".balloon_money").empty().text(EBAY.UI.SMILEDELIVERY.UTIL.numberWithCommas(value));
+
+                if (isAnimation) {
+                    guagebar_width = (value / maxMoney) >= 1 ? guagebar.width() : (value / maxMoney) * guagebar.width();
+                    guage_padding_left = parseInt($(".guage").css("padding-left").replace(/[^-\d\.]/g, ''), 10);
+                    guage_balloon_left = (value / maxMoney) >= 1 ? guage_padding_left + (guagebar.width() / 2) - ($(".guage .guage_balloon").outerWidth() / 2) : guage_padding_left + guagebar_width - ($(".guage .guage_balloon").outerWidth() / 2);
+
+                    graphbar.animate({ width: guagebar_width }, guage_speed);
+                    guageballoon.animate({ left: guage_balloon_left }, guage_speed);
+                }
+                else {
+                    guagebar_width = (value / maxMoney) >= 1 ? guagebar.width() : (value / maxMoney) * guagebar.width();
+                    guage_padding_left = parseInt($(".guage").css("padding-left").replace(/[^-\d\.]/g, ''), 10);
+                    guage_balloon_left = (value / maxMoney) >= 1 ? guage_padding_left + (guagebar.width() / 2) - ($(".guage .guage_balloon").outerWidth() / 2) : guage_padding_left + guagebar_width - ($(".guage .guage_balloon").outerWidth() / 2);
+
+                    graphbar.css("width", guagebar_width + "px");
+                    guageballoon.css("left", guage_balloon_left + "px");
+                }
+            }, 200);
+        }
+
+        if (callback) callback();
+    }
+
+	method.coinFlip = function (startValue, endValue, isMouseover, callback) {
+        if($("#smile_gnb .cart_guage_layer .guage").length > 0)
+        {
+            if(isMouseover) {
+                method.stopFlip(callback);
+				return;
+            }
+
+            if(endValue < 30000) {
+				method.stopFlip(callback);
+				return;
+			}
+			else if(startValue >= 30000 && endValue < 50000) {
+				method.stopFlip(callback);
+				return;
+			}
+			else if(startValue >= 50000) {
+				method.stopFlip(callback);
+				return;
+            }
+
+            $.when($(".cart_guage_layer").append(coinSelector))
+                .then(function() {
+                    if(endValue >= 50000) {
+                        $(".coin-flip").addClass("c50000");
+                        flipTimer = 500;
+                    }
+                    else {
+                        $(".coin-flip").addClass("c30000");
+                        flipTimer = 300;
+                    };
+                })
+                .then(function() {
+                    var i = 0;
+                    setTimeout(function() {
+                        timerId = setInterval(function() {
+                            if(i > frames) {
+                                clearInterval(timerId);
+                                method.stopFlip(callback);
+                            }
+                            else {
+                                $(".coin-flip").css("background-position", "-"+(i*spriteWidth)+"px 0px");
+                                i++;
+                            }
+                        }, 25);
+                    }, flipTimer);
+                });
+        }
+        else {
+            if(callback) callback();
+        }
+    }
+
+	method.stopFlip = function(callback) {
+		$(".coin-flip").remove();
+		if(callback) callback();
+	}
+
+    method.setGuageBar = function (startValue, endValue) {
+        if(toggleStart) return;
+        var cartHover = false;
+
+        if($(".cart_guage").hasClass("_hover")) cartHover = true;
+
+        if(cartHover) startValue = 0;
+
+        method.drawGuageBar(startValue, false, function () { // Resetting
+            toggleStart = true;
+            $("#smile_gnb .cart_guage_layer").show().animate({bottom: -90, opacity:1  }, 600, function () { // Layer Down
+                method.drawGuageBar(endValue, true, function () { // Graph Draw
+					method.coinFlip(startValue, endValue, cartHover, function() {
+                    	$("#smile_gnb .cart_guage_layer").delay(3000).animate({bottom: -75, opacity:0}, 600,  function (){$("#smile_gnb .cart_guage_layer").hide(); toggleStart=false; }); // Layer Up
+					});
+                });
+            });
+        });
+    }
+
+    return {
+        init: method.init,
+        setGuageBar: method.setGuageBar,
+		setMemberGuageBase : method.setMemberGuageBase,
+        setNonMemberGuageBase : method.setNonMemberGuageBase,
+        setMemeberGuageBindEvent : method.setMemeberGuageBindEvent
+    }
+})();
+
+EBAY.UI.SMILEDELIVERY.UTIL = (function () {
+    var config = {};
+    var util = {
+        $dom: {
+            win: $(window),
+            body: $('body'),
+            header: $('#simple_header')
+        },
+        cachedWindowOffsetTop: 0,
+        prevScrollTop: $(window).scrollTop(),
+        currentScrollTop: $(window).scrollTop(),
+
+        fixedViewPort: function (fixedView) {
+            var scrollTopOffset;
+            this.cachedWindowOffsetTop = this.$dom.win.scrollTop();
+
+            if (fixedView) {
+                this.$dom.body.css({
+                    'position': 'fixed',
+                    'top': this.cachedWindowOffsetTop * -1,
+                    'left': '0',
+                    'right': '0'
+                });
+            } else {
+                this.$dom.body.css({
+                    'position': 'static'
+                });
+                scrollTopOffset = this.$dom.body.css('top').split('px')[0] * -1;
+                this.$dom.win.scrollTop(scrollTopOffset);
+            }
+        },
+
+        /**
+         * 템플릿 랜더링 메소드
+         * @param {object} 파리미터 객체
+         * 파라미터 객체 키
+         * @param {string} templateId[require] 템플릿 식별자
+         * @param {string} appendTarget[require] jquery 객체로 랩핑될 css 선택자 ex) '#filter-wrap', '.filter-list', 'span'
+         * @param {string} appendTarget[option] prepend, append로 붙일 곳 위치 선택 default = append
+         * @param {object} renderData[options] 템플릿 랜더링에 필요한 json타입 객체
+         * @param {function} callBack[options] 콜백
+         */
+        renderTemplate: function (option) {
+            var renderData = option.renderData || {},
+                templateFragment = $.tmpl(option.templateId, renderData),
+                appendType = 'append';
+
+            switch (option.appendType) {
+                case 'prevend':
+                    $(option.appendTarget).prepend(templateFragment);
+                    break;
+                default:
+                    $(option.appendTarget).append(templateFragment);
+            }
+
+            option.callBack ? option.callBack() : null;
+        },
+
+        numberWithCommas: function (number) {
+            return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        },
+
+        getScrollDirection: function () {
+            var scrollInfo = {};
+
+            this.currentScrollTop = $(window).scrollTop();
+
+            if (this.currentScrollTop > this.prevScrollTop) {
+                this.currentDirection = 'down';
+            } else if (this.currentScrollTop < this.prevScrollTop) {
+                this.currentDirection = 'up';
+            }
+
+            scrollInfo.direction = this.currentDirection;
+            scrollInfo.currentTop = this.currentScrollTop;
+            scrollInfo.prevTop = this.prevScrollTop;
+            this.prevScrollTop = this.currentScrollTop;
+
+            return scrollInfo;
+        }
+    };
+
+    return util;
+})();
+
+EBAY.UI.SMILEDELIVERY.COMMON.setFloatingHeaderUI = function(init){
+    var win = $(window);
+    var body = $('body');
+    var content = $('#content');
+    var wrapSimpleHeader = $('.section__header-simple');
+    var contentHeader = $('.wrap__header');
+    var wrapListInfo = $('.wrap__list-info');
+    var headerSimple = $('#header_simple');
+    var headerSmileDelivery = $('#smile_gnb');
+    var btnSelectedFilterReset = $('.button__filter-reset');
+    var wrapSimpleFilterList = $('.wrap__filter-box');
+    var scrollY = win.scrollTop();
+    var scrollDirection = init ? "down" : EBAY.UI.SMILEDELIVERY.UTIL.getScrollDirection().direction;
+
+    if(scrollDirection === "down"){
+        if(body.hasClass('_fixed')){
+            return;
+        }
+        var commonHeaderFloatingPosition = wrapSimpleHeader.height();
+
+        if(scrollY > commonHeaderFloatingPosition){
+            // 심플헤더 밑으로 넘어갈 경우
+            wrapSimpleHeader.css({
+                'position': 'fixed',
+                'top' : '-40px'
+            });
+
+            headerSmileDelivery.css({
+                'position': 'fixed',
+                'top': 0,
+                'z-index': 400
+            });
+
+            body.css({
+                'padding-top': wrapSimpleHeader.height() + headerSmileDelivery.height()
+            }).addClass('_fixed');
+        }
+    }else if(scrollDirection === "up"){
+        if(win.scrollTop() > wrapSimpleHeader.height()){
+            return;
+        }
+        var commonHeaderFloatingPosition = wrapSimpleHeader.height();
+
+        if(scrollY < commonHeaderFloatingPosition){
+            // 심플헤더 진입
+            wrapSimpleHeader.css({
+                'position': 'relative',
+                'top' : '0'
+            });
+
+            headerSmileDelivery.css({
+                'position': 'relative'
+            });
+
+            body.css({
+                'padding-top': 0
+            }).removeClass('_fixed');
+
+        }
+    }
+};
+
+EBAY.UI.SMILEDELIVERY.COMMON.favoriteIcon = (function() {
+	var method = {};
+
+	method.toggleAction = function(obj) {
+		if ($(obj).hasClass("on")) {
+            $(obj).text("관심상품 등록, 누르면 해제됩니다.");
+            addInterestAni();
+        }
+        else {
+            $(obj).text("관심상품 미등록, 누르면 등록됩니다.");
+        }
+	};
+
+	return {
+		toggleAction: method.toggleAction
+	};
+})();
+
+EBAY.UI.SMILEDELIVERY.COMMON.smileDelOtpLyInter = (function () {
+    var method = {};
+
+    method.init = function () {
+        //$("#container ").append(method.getLayerDom());
+
+        $.when($("#container .smiledelivery-option-layer").remove()).then(function() {
+            //console.log(method.getLayerDom())
+            $("#container").append(method.getLayerDom());
+            setTimeout(function(){
+                $('.smiledelivery-option-layer-inner').focus();
+            },16);
+
+        });
+
+        method.setElements();
+		method.bindEvents();
+    };
+
+    method.reinit = function(){
+    	method.setElements();
+        method.unBindEvents();
+        method.bindEvents();
+    };
+
+    method.setElements = function () {
+        this.body = $('body');
+		this.layerWrap = $('.smiledelivery-option-layer');
+		this.layerDimmed = this.layerWrap.find('.dimmed');
+		//this.btnLayerOpen = $('.button__add-deal-cart');
+        this.btnLayerClose = this.layerWrap.find('.btn-close');
+        this.tabLayerClose = this.layerWrap.find('.box__focus-close');
+    };
+
+    method.bindEvents = function () {
+		//this.btnLayerOpen.bind('click', $.proxy(method.layerOpenFunc,this));
+        this.btnLayerClose.bind('click', $.proxy(method.layerCloseFunc,this));
+        this.layerDimmed.bind('click', $.proxy(method.layerCloseFunc,this));
+        this.tabLayerClose.bind('focus', $.proxy(method.layerCloseFunc,this));
+    };
+
+    method.unBindEvents = function () {
+        //this.btnLayerOpen.off('click', $.proxy(method.layerOpenFunc, this));
+        this.btnLayerClose.unbind('click', $.proxy(method.layerCloseFunc, this));
+        this.layerDimmed.unbind('click', $.proxy(method.layerCloseFunc, this));
+        this.tabLayerClose.unbind('focus', $.proxy(method.layerCloseFunc, this));
+    };
+
+    method.layerOpenClick = function(){
+        method.reinit();
+    	method.layerOpenFunc();
+    };
+
+    method.layerCloseClick = function(){
+    	method.reinit();
+    	method.layerCloseFunc();
+    };
+
+    method.layerOpenFunc = function () {
+        this.body.bind('scroll touchmove mousewheel', function(event){
+            event.preventDefault();
+            event.stopPropagation();
+            return false;
+        })
+        method.calculateLayer();
+        this.layerDimmed.fadeIn();
+		this.layerWrap.show();
+    };
+
+    method.layerCloseFunc = function () {
+        this.body.unbind('scroll touchmove mousewheel');
+		this.layerDimmed.fadeOut();
+		setTimeout(function(){
+			$('.smiledelivery-option-layer').hide();
+		},200);
+		if($('.button__option-current').length){
+            $('.button__option-current').focus();
+            $('.button__option-current').removeClass('button__option-current');
+        }
+    };
+
+    method.calculateLayer = function() {
+        var top = 0;
+
+        if($("#smile_gnb").css("position") == "fixed") {
+            top = $("#smile_gnb").height();
+        }
+        else {
+            top = $(".section__header-simple").height() + $("#smile_gnb").height();
+        }
+
+        $(".smiledelivery-option-layer .dimmed").css("top", top + "px");
+    };
+
+    /* [Start] 마크업 확인용 */
+
+    method.getLayerTestDom = function () {
+        var markupTxt = "";
+        markupTxt = markupTxt + "					<div class=\"secelct-option\">";
+        markupTxt = markupTxt + "						<span class=\"option-title\">색상</span>";
+        markupTxt = markupTxt + "						<ul class=\"option-list\">";
+        markupTxt = markupTxt + "							<li class=\"selected\"><a href=\"#\">화이트</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">블랙</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">그레이</a></li>";
+        markupTxt = markupTxt + "						</ul>";
+        markupTxt = markupTxt + "					</div>";
+        markupTxt = markupTxt + "					<div class=\"secelct-option\">";
+        markupTxt = markupTxt + "						<span class=\"option-title\">사이즈</span>";
+        markupTxt = markupTxt + "						<ul class=\"option-list\">";
+        markupTxt = markupTxt + "							<li class=\"selected\"><a href=\"#\">230</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">240</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">250</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">260</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">270</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">280</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">290</a></li>";
+        markupTxt = markupTxt + "						</ul>";
+        markupTxt = markupTxt + "					</div>";
+        markupTxt = markupTxt + "					<div class=\"secelct-option\">";
+        markupTxt = markupTxt + "						<span class=\"option-title\">패턴</span>";
+        markupTxt = markupTxt + "						<ul class=\"option-list\">";
+        markupTxt = markupTxt + "							<li class=\"selected\"><a href=\"#\">라인</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">블루스타</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">삼각형</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">삼선</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">스네이크</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">스퀘어</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">스파이더</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">아일랜드</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">알파벳</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">유나이티드</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">자가드</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">캘리포니아블루그레이</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">체스</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">플래그</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">필리스그린</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">투폰</a></li>";
+        markupTxt = markupTxt + "							<li><a href=\"#\">캘리포니아블루그레이캘리포니아블루그레이</a></li>";
+        markupTxt = markupTxt + "						</ul>";
+        markupTxt = markupTxt + "					</div>";
+        return markupTxt;
+    };
+
+    var textDom = method.getLayerTestDom();
+    /*
+    $(function(){
+        setTimeout(function() {
+            if ($('button.button__add-deal-cart').length > 0) {
+                //method.setLayerBasicDom("<span>오뚜기</span> 핫한 해장라면 한끼로 신라면 120g세트 묶음 한상자", "http://pics.gmkt.kr/mobile/smiledelivery/dummy/smiledelivery_dummy_best_item1.png", 31850);
+                //method.setLayerOptionDom(textDom);
+            }
+        }, 300);
+    });
+    */
+    /* [End] 마크업 확인용 */
+
+	method.setLayerBasicDom = function(itemname, img_url, sell_price){
+        $('.smiledelivery-option-layer .content-area .item-name').html(arguments[0]);
+        $('.smiledelivery-option-layer .content-area .item-img img').attr("src", arguments[1]);
+        $('.smiledelivery-option-layer .content-area .amount-area .amount .num').text(method.numberWithCommas(arguments[2]));
+	};
+
+	method.setLayerOptionDom = function(textDom){
+    	$('.smiledelivery-option-layer .scroll-box').empty().append(textDom);
+    };
+
+    method.getLayerDom = function () {
+        var markupTxt = "";
+        markupTxt = markupTxt + "<!-- 옵션 레이어 -->";
+        markupTxt = markupTxt + "<div class=\"smiledelivery-option-layer\">";
+        markupTxt = markupTxt + "	<span class=\"dimmed\"></span>";
+        markupTxt = markupTxt + "	<div class=\"box__focus-close\" tabindex=\"0\"></div>";
+        markupTxt = markupTxt + "	<div class=\"smiledelivery-option-layer-inner\" tabindex=\"0\">";
+        markupTxt = markupTxt + "		<div class=\"title-area\">";
+        markupTxt = markupTxt + "			<strong class=\"tit\">옵션선택</strong>";
+        markupTxt = markupTxt + "			<a href=\"javascript:;\" class=\"btn-close\"><span class=\"sp_sd\">닫기</span></a>";
+        markupTxt = markupTxt + "		</div>";
+        markupTxt = markupTxt + "		<div class=\"content-area\">";
+        markupTxt = markupTxt + "			<div class=\"basic-info-area\">";
+        markupTxt = markupTxt + "				<div class=\"item-img\">";
+        markupTxt = markupTxt + "					<img src=\"\" alt=\"\">";
+        markupTxt = markupTxt + "				</div>";
+        markupTxt = markupTxt + "				<p class=\"item-name\"></p>";
+        markupTxt = markupTxt + "			</div>";
+        markupTxt = markupTxt + "			<div class=\"scroll-box-wrap\" id=\"sdOtpLyScroll\">";
+        markupTxt = markupTxt + "				<div class=\"scroll-box\">";
+        markupTxt = markupTxt + "				</div>";
+        markupTxt = markupTxt + "			</div>";
+        markupTxt = markupTxt + "			<div class=\"amount-area\">";
+        markupTxt = markupTxt + "				<p class=\"amount\"><span class=\"num\"></span>원</p>";
+        markupTxt = markupTxt + "			</div>";
+        markupTxt = markupTxt + "			<div class=\"cart-info-area\">";
+        markupTxt = markupTxt + "				<span class=\"quantity-control\">";
+        markupTxt = markupTxt + "					<button type=\"button\" class=\"btn-minus\" disabled>";
+        markupTxt = markupTxt + "						<span class=\"sp_sd\"></span>";
+        markupTxt = markupTxt + "					</button>";
+        markupTxt = markupTxt + "					<span class=\"quantity-number\">1</span>";
+        markupTxt = markupTxt + "					<button type=\"button\" class=\"btn-plus\">";
+        markupTxt = markupTxt + "						<span class=\"sp_sd\">+</span>";
+        markupTxt = markupTxt + "					</button>";
+        markupTxt = markupTxt + "				</span>";
+        markupTxt = markupTxt + "				<div class=\"btn-area\">";
+        markupTxt = markupTxt + "					<a href=\"javascript:;\" class=\"btn-cart sp_sd\">장바구니</a>";
+        markupTxt = markupTxt + "				</div>";
+        markupTxt = markupTxt + "			</div>";
+        markupTxt = markupTxt + "		</div>";
+        markupTxt = markupTxt + "	</div>";
+        markupTxt = markupTxt + "	<div class=\"box__focus-close\" tabindex=\"0\"></div>";
+        markupTxt = markupTxt + "</div>";
+        markupTxt = markupTxt + "<!--// 옵션 레이어 -->";
+
+        return markupTxt;
+    };
+
+    method.numberWithCommas = function(number){
+        return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    };
+
+    method.setLayerBasicDomClear = function(){
+        if($('.smiledelivery-option-layer .content-area .item-name').length > 0)
+            $('.smiledelivery-option-layer .content-area .item-name').text("");
+
+        if($('.smiledelivery-option-layer .content-area .item-img img').length > 0)
+            $('.smiledelivery-option-layer .content-area .item-img img').attr("src", "");
+
+        if($('.smiledelivery-option-layer .content-area .amount-area .amount .num').length > 0)
+            $('.smiledelivery-option-layer .content-area .amount-area .amount .num').text("");
+	};
+
+	method.setLayerOptionDomClear = function(){
+        if($('.smiledelivery-option-layer .scroll-box').length > 0) $('.smiledelivery-option-layer .scroll-box').empty();
+    };
+
+    return {
+        init: method.init,
+        layerOpenClick: method.layerOpenClick,
+        layerCloseClick: method.layerCloseClick,
+		setLayerBasicDom : method.setLayerBasicDom,
+        setLayerOptionDom : method.setLayerOptionDom,
+        getLayerTestDom : method.getLayerTestDom,
+		setLayerBasicDomClear : method.setLayerBasicDomClear,
+		setLayerOptionDomClear : method.setLayerOptionDomClear
+    }
+})();
+
+var idpwFindUIFunction = function(){
+    $('.form-input__idpwfind,.form-input-search-id,.form-input-set-pw').uxePlaceholder();
+};
+
+var pwdViewUIFunction = function(){
+	//비밀번호 보기/숨기기 기능
+	$('.button__password-view').each(function(){
+		var $pwd = $('#'+$(this).attr('data-target'));
+		var $chk = $('#'+$(this).find('> input').attr('id'));
+		var $text = $chk.siblings('.text__password-view');
+		$chk.on('change keyup', function(e) {
+			if ($(this).is(':checked')) {
+				$pwd.prop('type', 'text');
+				//$text.text('숨기기');
+			} else {
+				$pwd.prop('type', 'password');
+				//$text.text('비밀번호 표시');
+			}
+		});
+	});
+	//로그인 비밀번호 key 이벤트
+	$('.js-form__password-view').on('keyup keypress', function() {
+		if($(this).val().length > 0){
+			$(this).parents('.user-input').find('.button__password-view').addClass('button__password-view--short');
+		} else {
+			$(this).parents('.user-input').find('.button__password-view').removeClass('button__password-view--short');
+		}
+	})
+};
+
+ $('.page__idpwfind #box-tab-idpwfind .js_radio').checkForm();
+
+ $(function(){
+    // 옵션 레이어 호출
+    if ($('button.button__add-deal-cart').length > 0) {
+        EBAY.UI.SMILEDELIVERY.COMMON.smileDelOtpLyInter.init();
+        /*
+        setTimeout(function() {
+            $('button.button__add-deal-cart').bind('click', $.proxy(EBAY.UI.SMILEDELIVERY.COMMON.smileDelOtpLyInter.layerOpenClick, this));
+        },300);
+        */
+    }
+
+    var $content = $('#container'),
+        $body = $('body');
+    // LP, SRP 페이지 공통 스마일배송 헤더 fixed 처리
+    if($body.hasClass('smiledelivery') || $body.hasClass('smilefresh') && !($content.hasClass('view--lp') || $content.hasClass('view--srp') || $content.hasClass('view--vip'))){
+            EBAY.UI.SMILEDELIVERY.COMMON.setFloatingHeaderUI(true);
+            $(window).on('scroll', function(){
+                EBAY.UI.SMILEDELIVERY.COMMON.setFloatingHeaderUI();
+            });
+    }
+
+    if($('.service__login').length){
+        idpwFindUIFunction();
+    }else{}
+
+	pwdViewUIFunction();
+})
+
+
+/**
+ * 당일배송 장바구니 게이지 레이어
+ */
+var gaugeLayerExpressShop = function(){
+    this.init();
+};
+
+gaugeLayerExpressShop.prototype = {
+    init: function(){
+        this.setElements();
+    },
+    setElements: function(){
+        this.layerWrap = $('.layer__expressshop-gauge');
+        this.gaugeBar = this.layerWrap.find('.gauge');
+    },
+    /**
+     * 장바구니 인터렉션
+     * @param totalBasicPirceNumber {number} - 현재 담긴 금액
+     * @param totalPrice {number} - 최종 담긴 금액
+	 * @param animationType {number} - 0: 1/3 → 2/3, 1: 1/3 → 3/3, 2: 2/3 → 3/3
+     */
+    gaugeLayerOpenFunc: function(totalBasicPirceNumber, totalPrice, animationType){
+        var totalPriceDom = this.layerWrap.find('.price');
+
+        this.layerWrap.addClass('active');
+        var $gaugeBar = this.gaugeBar;
+        var $layerWrap = this.layerWrap;
+
+
+        var sumPrice = totalPrice.toLocaleString();
+        totalPriceDom.text(totalBasicPirceNumber, sumPrice);
+
+        $layerWrap.addClass('active');
+		$layerWrap.show().animate({bottom: -89, opacity:1  }, 600, function () { // Layer Down
+            prcieAnimation();
+		});
+        var priceAnimationTimer = setTimeout(function(){
+            if(animationType == 0){
+                $gaugeBar.addClass('gauge--middle').removeClass('gauge--full');
+            }else if(animationType == 1){
+                $gaugeBar.removeClass('gauge--middle').addClass('gauge--full');
+            }else if(animationType == 3){
+                $gaugeBar.removeClass('gauge--middle').removeClass('gauge--full');
+            }else{
+                $gaugeBar.removeClass('gauge--middle').addClass('gauge--full');
+            }
+            var layerCloseTimer = setTimeout(function(){
+                $layerWrap.removeClass('active');
+				$layerWrap.animate({bottom: -74, opacity:0}, 600,  function () {
+					$layerWrap.hide();
+				}); // Layer Up
+                clearTimeout(layerCloseTimer);
+            },3000);
+            clearTimeout(priceAnimationTimer);
+        }, 600);
+
+        var prcieAnimation = function(){
+            Number.prototype.comma = function() {
+                var a = this.toString().split(".");
+                a[0] = a[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                return a.join(".")
+            };
+            $({val : totalBasicPirceNumber}).animate({val : totalPrice},{
+                duration : 500,
+                step : function(){
+                    totalPriceDom.text(Math.floor(this.val).comma());
+                },
+                complete : function(){
+                    totalPriceDom.text(Math.floor(this.val).comma());
+                }
+            });
+        };
+		if ($('.vip-content').length >0) gaugeFixedFunc();
+    }
+};
+
+var gaugeFixedFunc = function(){
+	var gaugeWrap = $('.layer__expressshop-gauge'),
+		offsetGauge = $('#g_header').outerHeight();
+		if ( $(window).scrollTop() >= offsetGauge) {
+			gaugeWrap.addClass('_fixed');
+		} else {
+			gaugeWrap.removeClass('_fixed');
+		}
+	$(window).on('scroll', function(){
+		var scrollY = $(window).scrollTop();
+		if ( scrollY >= offsetGauge ) {
+			gaugeWrap.addClass('_fixed');
+		} else {
+			gaugeWrap.removeClass('_fixed');
+		}
+	});
+};
+// SHOW/HIDDEN
+var displayLayer = function(id, disp){
+	var obj = document.getElementById(id);
+	if (obj) {
+		obj.style.display = disp;
+	}
+}
+
+
+// gbest
+if ($('#gBestWrap').get(0) !== undefined) {
+	relationListSwipeFunc();
+	function relationListSwipeFunc(){
+		var $wrap = $('#gBestWrap .box__best-relation');
+		var $slider = $wrap.find('.list__best-relation');
+		$slider.carouFredSel({
+			circular: true,
+			infinite: true,
+			auto: false,
+			width: '100%',
+			height: 'auto',
+			align: 'left',
+			items: {
+				visible : 5
+			},
+			next: {
+				button: '.list__best-relation-slide .button__next',
+			},
+			prev: {
+				button: '.list__best-relation-slide .button__prev',
+			},
+			scroll: {
+				items: 5,
+				duration: 200,
+				onBefore: function(data) {
+					a11yList(data.items.old, false);
+					$('.swiper-notification').text('상품 리스트 업데이트 됨');
+				},
+				onAfter : function(data) {
+					a11yList(data.items.visible, true);
+				}
+			},
+			onCreate: function(data) {
+				$slider.find('a, button').attr({'tabindex':'-1', 'aria-hidden':'true'});
+				a11yList(data.items, true);
+			}
+		});
+		function a11yList(items, boolean) {
+			(boolean) ? items.addClass('list-item--active').find('a, button').attr({'tabindex':'0', 'aria-hidden':'false'}) : items.removeClass('list-item--active').find('a, button').attr({'tabindex':'-1', 'aria-hidden':'true'});
+			$wrap.find('.button__slider').each(function(){
+				if ($(this).hasClass('disabled')) {
+					$(this).prop('disabled', true);
+				} else {
+					$(this).prop('disabled', false);
+				}
+				if ($(this).hasClass('hidden')) {
+					$(this).attr({'aira-hidden':'true', 'tabindex':'-1'});
+				} else {
+					$(this).attr({'aira-hidden':'false', 'tabindex':'0'});
+				}
+			})
+		}
+	}
+}

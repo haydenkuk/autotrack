@@ -1,0 +1,728 @@
+/*
+ * @(#)pug.js $version 2012. 07. 12.
+ *
+ * Copyright 2012 NHN Corp. All rights Reserved.
+ * NHN PROPRIETARY/CONFIDENTIAL. Use is subject to license terms.
+ */
+
+/**#nocode+*/
+
+
+if(typeof console == "undefined"){
+	console = {
+		log:function(){},
+		debug:function(){}
+	};
+}
+
+jindo.$Fn.prototype.bind = function() {
+	//-@@$Fn.bind-@@//
+	var a = _slice.call( arguments, 0);
+	var f = this._func;
+	var t = this._this||this;
+
+	var b = function() {
+		var args = _slice.call( arguments, 0);
+		// fix opera concat bug
+		if (a.length) args = a.concat(args);
+
+		return f.apply(t, args);
+	};
+
+    if(f.__sName){
+        b.__sModuleName = f.__sModuleName;
+        b.name = b.__sName = f.__sName;
+    }
+
+	return b;
+};
+/**#nocode-*/
+
+/**
+ * pug core module
+ *
+ * @name pug
+ * @namespace pug
+ * @author EC전시서비스개발랩 윤흥기
+ * @version 0.1
+ */
+var pug = {
+    /**
+     * 모듈 이름
+     *
+     * @type String
+     */
+	MODULE_NAME : "pug",
+
+	/**
+	 * 클래스 인스턴스 저장 객체
+     *
+	 * @type HashTable
+	 */
+	_htInstance:{},
+
+    /**
+     * 이벤트 데이터 저장 객체
+     *
+     * @type HashTable
+     */
+	_htEventData:{},
+
+    /**
+     * pug.registerModule() 메서드를 통해 실행 등록된 모듈들을 저장하는 배열
+     *
+     * @type Array
+     * @see pug.registerModule()
+     */
+	_aInitializeModuleList:[],
+
+    /**
+     * pug.createModule() 메서드를 통해 모듈 생성 시, 모듈의 소스를 저장하는 객체
+     *
+     * @type HashTable
+     * @see pug.createModule()
+     */
+    _htModuleSource : {},
+
+    /**
+     * pug의 각 메서드에서 사용하는 콜백함수 호출 전에 먼저 호출할 전역 콜백 함수를 저장하는 객체
+     *
+     * @type HashTable
+     * @see pug.addCommonCallback(), pug.removeCommonCallback(), pug.executeCommonCallback()
+     */
+    _htCommonCallback : {},
+
+    /**
+     * pug의 각 모듈 간에 메시지를 전달 시, 콜백 함수를 저장하는 객체
+     *
+     * @type HashTable
+     * @see pug.subscribeMessage(), pug.unsubscribeMessage(), pug.notifyMessage()
+     */
+    _htMessageCallback : {},
+
+    /**
+     * 초기화 함수<br>
+     * - 웹페이지가 로드되는 시점에 자동으로 initialize() 메서드가 호출되기에 외부에서 별도로 호출할 필요는 없음
+     * - DOM Ready 이벤트 발생 시에 자동 호출
+     */
+	initialize : function(){
+        this.variables.applyConfig(window.ghtPugConfig);
+		var wfCallback = jindo.$Fn(function(){
+			this._setFunctionName();
+			this._initializeScriptErrorLogger();
+			this._attachEvent();
+			this._executeModule();
+		}, this).bind();
+
+        if(this.variables.get("bScriptLazyLoading")){
+            JSLL.initialize({
+                "sScriptUrl" : this.variables.get("sScriptUrl"),
+                "sScriptVersion" : this.variables.get("sScriptVersion"),
+                "fCallback" : wfCallback
+            });
+        }else{
+            wfCallback();
+        }
+	},
+
+    /**
+     * 하위 모듈들의 메서드들을 찾아서 메서드에 이름을 설정한다.
+     */
+	_setFunctionName : function(){
+		var aModuleList = [this, this.utility];
+
+		for(var i=0; i<aModuleList.length; i++){
+			for(var x in aModuleList[i]){
+				if(typeof(aModuleList[i][x]) == "function"){
+					aModuleList[i][x]["__name"] = aModuleList[i][x]["__sName"] = aModuleList[i]["MODULE_NAME"] + "." + x;
+				}
+			}
+		}
+	},
+
+    /**
+     * 공통으로 사용할 이벤트를 등록한다.
+     */
+    _attachEvent : function(){
+        if(this.variables.get("bUseAutoDestroy")){
+		    this._htEventData["unload"] = jindo.$Fn(this._destroy, this).attach(window, "beforeunload");
+        }
+	},
+
+	/**
+	 * 모듈 생성 메소드
+     *
+	 * @param {String} sModuleName 생성할 모듈의 이름
+	 * @param {HashTable} htBody 모듈의 구현 부분
+	 * @param {HashTable} htDefinitionOption 모듈 생성 옵션 객체
+	 */
+	createModule : function(sModuleName, htBody, htDefinitionOption){
+		var oBase = this.utility.cloningObject(this.base);
+		var aList = sModuleName.split(".");
+		var aModuleList = [];
+		var oModule = window, oInnerModule = {};
+        var bUseAccessModifier = window.ghtPugConfig ? window.ghtPugConfig.bUseAccessModifier : true;
+        //var bUseParameterTypeCheck = window.ghtPugConfig ? window.ghtPugConfig.bUseParameterTypeCheck : false;
+
+		for(var i=0; i<aList.length; i++){
+			if(oModule[aList[i]]){
+				oModule = oModule[aList[i]];
+			}else{
+				oModule = oModule[aList[i]] = {};
+			}
+			aModuleList.push(oModule);
+
+			if(aModuleList[i - 1]){
+				oModule["oParent"] = aModuleList[i - 1];
+			}
+		}
+
+        for(var x in htBody){
+            if(x == "initialize" || x == "destroy"){
+                oBase["__" + x] = htBody[x];
+            }else{
+                oBase[x] = htBody[x];
+            }
+        }
+
+        for(var x in oBase){
+            if(typeof(oBase[x]) == "function"){
+				oBase[x].name = oBase[x].__sName = (sModuleName ? sModuleName + "." : "") + x;
+                oBase[x].__sModuleName = sModuleName;
+                oBase[x].__oContext = oBase;
+//
+//                if(bUseParameterTypeCheck){
+//                    var sFunction = oBase[x].toString();
+//                    var aArguments = sFunction.replace(/function\s*\(([^\)]*)[\w\W]*/g, "$1").split(",");
+//                    var aTypeList = [];
+//                    for(var i=0, sPrefix=""; i<aArguments.length; i++){
+//                        sPrefix = aArguments[i].replace(/[A-Z].*/, "").replace(/\s*/, "");
+//                        aTypeList.push(sPrefix);
+//                    }
+//                    var sFunctionBody = sFunction.replace(/function[^{]*{/, "");
+//                    oBase[x] = eval("false||function("+aArguments.join(",")+"){pug.checkParameter('"+sModuleName+"', '"+x+"', ['"+aTypeList.join("', '")+"'], arguments);"+sFunctionBody);
+//                }
+			}
+
+            if(bUseAccessModifier){
+                oInnerModule[x] = oBase[x];
+
+                // 퍼블릭 메서드
+                if(typeof(oBase[x]) == "function" && /^[^_]\w+$/.test(x)){
+                    oModule[x] = this.utility.bindFunction(oInnerModule[x], oInnerModule);
+                // 프라이빗 메서드
+                }else if(typeof(oBase[x]) == "function" && /^[_][^_]+$/.test(x)){
+                    oModule[x] = this.utility.bindFunction(function(sModuleName, sMethodName){pug.throwError(sModuleName + "." + sMethodName + "()는 프라이빗 메서드입니다.")}, oModule, [sModuleName, x]);
+                // 상수
+                }else if(/^[^_][_0-9A-Z]+$/.test(x)){
+                    oModule[x] = oBase[x];
+                }
+            }else{
+                oModule[x] = oBase[x];
+            }
+        }
+
+        if(bUseAccessModifier){
+            oModule.MODULE_NAME = oInnerModule.MODULE_NAME = sModuleName || "";
+            oInnerModule.oParent = oModule.oParent;
+            oInnerModule.__oInstance = oModule;
+            oInnerModule.__htDefinitionOption = htDefinitionOption || {};
+            oModule.attachEvent = this.utility.bindFunction(function(){this.__htCustomEventData["attach"].push(arguments);}, oInnerModule);
+            oModule.detachEvent = this.utility.bindFunction(function(){this.__htCustomEventData["detach"].push(arguments);}, oInnerModule);
+            oModule.detachAllEvent = this.utility.bindFunction(function(){this.__htCustomEventData["detachAll"].push(arguments);}, oInnerModule);
+            this._htModuleSource[sModuleName] = oInnerModule;
+        }else{
+            oModule.MODULE_NAME = sModuleName || "";
+            oModule.__oInstance = oModule;
+            oModule.__htDefinitionOption = htDefinitionOption || {};
+            oModule.attachEvent = this.utility.bindFunction(function(){this.__htCustomEventData["attach"].push(arguments);}, oModule);
+            oModule.detachEvent = this.utility.bindFunction(function(){this.__htCustomEventData["detach"].push(arguments);}, oModule);
+            oModule.detachAllEvent = this.utility.bindFunction(function(){this.__htCustomEventData["detachAll"].push(arguments);}, oModule);
+        }
+        oBase = null;
+        oInnerModule = null;
+        htBody = null;
+
+        if(htDefinitionOption && htDefinitionOption.bAutoInitialize){
+            this.registerModule(sModuleName);
+        }
+
+		return oModule;
+	},
+
+    _i : 0,
+    checkParameter : function(sModuleName, sMethodName, aTypeList, aArguments){
+        for(var i=0, bResult=true; i<aArguments.length; i++){
+            if(!jindo.$Jindo.isUndefined(aArguments[i])){
+                bResult = false;
+                switch(aTypeList[i]){
+                case "a":
+                    bResult = jindo.$Jindo.isArray(aArguments[i]);
+                    break;
+                case "s":
+                    bResult = jindo.$Jindo.isString(aArguments[i]);
+                    break;
+                case "b":
+                    bResult = jindo.$Jindo.isBoolean(aArguments[i]);
+                    break;
+                case "n":
+                    bResult = jindo.$Jindo.isNumeric(aArguments[i]);
+                    break;
+                case "f":
+                    bResult = jindo.$Jindo.isFunction(aArguments[i]);
+                    break;
+                case "el":
+                    bResult = jindo.$Jindo.isElement(aArguments[i]);
+                    break;
+                case "rx":
+                    bResult = jindo.$Jindo.isRegExp(aArguments[i]);
+                    break;
+                case "d":
+                    bResult = jindo.$Jindo.isDate(aArguments[i]);
+                    break;
+                case "ht":
+                    bResult = jindo.$Jindo.isHash(aArguments[i]);
+                    break;
+                case "o":
+                    bResult = aArguments[i] instanceof Object;
+                    break;
+                case "e":
+                    bResult = aArguments[i] instanceof Event;
+                    break;
+                case "wel":
+                    bResult = aArguments[i] instanceof $Element;
+                    break;
+                case "wa":
+                    bResult = aArguments[i] instanceof $Array;
+                    break;
+                case "ws":
+                    bResult = aArguments[i] instanceof $S;
+                    break;
+                case "wf":
+                    bResult = aArguments[i] instanceof $Fn;
+                    break;
+                case "we":
+                    bResult = aArguments[i] instanceof $Event;
+                    break;
+                case "wht":
+                    bResult = aArguments[i] instanceof $H;
+                    break;
+                }
+                if(!bResult){
+//                    console.log(sModuleName+sMethodName, aTypeList[i], aArguments[i], " ======= ", bResult)
+                }
+            }
+        }
+        //console.log("aa", this._i++, sModuleName, sMethodName, aArguments, aTypeList, aArguments.length)
+    },
+
+    /**
+	 * 웹페이지 로드 시에 사용할 서비스 모듈을 등록한다.
+	 * - 서비스 모듈은 initialize 함수를 기본적으로 구현해야 한다.
+	 * - 등록된 순서에 따라 서비스 모듈의 initialize 함수를 document의 ready 상태일 때 실행한다.
+	 *
+	 * @param {Object} oModuleContext 서비스 모듈 객체
+	 * @param {HashTable} htInitializeOption 서비스 모듈의 initialize 함수에 전달할 파라미터
+	 * @example
+	 * // pug.top 모듈을 등록
+	 * pug.registerModule(pug.top);
+	 *
+	 * // pug.display 모듈을 초기화 옵션과 함께 등록
+	 * pug.registerModule(pug.display.sub_page_1, {
+	 *	 "nList" : 10,
+	 *	 "sType" : "service"
+	 * });
+	 *
+	 */
+	registerModule : function(vModuleContext, htInitializeOption){
+		if(vModuleContext){
+            this._aInitializeModuleList.push({
+                "sModuleName" : typeof(vModuleContext) == "string" ? vModuleContext : "",
+                "oContext" : typeof(vModuleContext) == "string" ? null : vModuleContext,
+                "htOption" : htInitializeOption || {}
+            });
+		}else{
+			alert(pug.variables.getMessage("PUG_MESSAGE_0004"));
+		}
+	},
+
+    throwError : function(sMessage){
+        var fCaller = arguments.callee.caller;
+        var sMethodName = fCaller.__sName || "";
+        var sException = (sMethodName ? sMethodName + "() " : "") + "실행 중에 에러가 발생하였습니다.\n- 에러 메시지 : " + sMessage;
+        var fPugException = function(){
+            this.name = "PugException";
+            this.message = sException;
+            this.methodName = sMethodName;
+            this.caller = fCaller;
+        };
+        fPugException.prototype = new Error;
+
+        throw new fPugException();
+    },
+
+    /**
+     * pug.registerModule를 통해 등록된 모듈들의 초기화 함수를 호출한다.
+     * - 등록된 모듈들이 initialize() 메서드를 구현한 경우 해당 메서드를 호출하여 초기화 작업을 수행한다.
+     */
+	_executeModule : function(){
+        var aInitializeModuleList = this._aInitializeModuleList;
+		for (var i = 0, nLen = aInitializeModuleList.length; i < nLen; i++){
+			var htModule = aInitializeModuleList[i];
+			htModule.oContext = htModule.oContext || this.utility.getObjectByName(htModule.sModuleName);
+
+			if(htModule.oContext.initialize && typeof(htModule.oContext.initialize) == "function"){
+				try{
+                	htModule.oContext.initialize(htModule.htOption);
+				}catch(e){
+					if(pug.variables.get("bUseJeagleEye")){
+						if(window.JEagleEyeClient){
+							JEagleEyeClient[pug.variables.get("sDeployEnvironment") != "real" ? "raiseError" : "ignoreError"](e, this, {
+								"params":"initialize failed on " + (htModule.oContext.name || "unknown module")
+							});
+						}else{
+							this._onError("initialize failed on " + (htModule.oContext.name || "unknown module"));
+							if(pug.variables.get("sDeployEnvironment") != "real"){
+								throw(e);
+							}
+						}
+					}else{
+                        throw(e);
+                    }
+				}
+			}
+		}
+	},
+
+    /**
+     * 지글아이 사용 여부에 따라 스크립트 에러 로깅에 대한 처리 방법을 설정한다.
+     *
+     * @see http://devcode.nhncorp.com/projects/jeagleeyeclient/
+     */
+	_initializeScriptErrorLogger : function(){
+		if(pug.variables.get("bUseJeagleEye")){
+			if(window.JEagleEyeClient){
+				JEagleEyeClient.setEnable(true);
+				JEagleEyeClient.attachOnError();
+			}else{
+				window.onerror = this._onError;
+			}
+		}
+	},
+
+    /**
+     * 에러 로깅을 사용하나 지글아이 클라이언트가 없는 경우 onerror 핸들러 함수
+     * - 브라우저에서 제공하는 에러 정보를 지글아이 서버로 전송한다.
+     *
+     * @param {Variant} vMessage 에러 객체 또는 에러 메시지
+     * @param {String} sUrl 에러가 발생한 url
+     * @param {Nubmer} nLineNumber 에러가 발생한 라인 수
+     */
+	_onError : function (vMessage, sUrl, nLineNumber){
+		if(typeof vMessage == "object" && typeof vMessage.description == "string"){
+			vMessage = vMessage + " : " + vMessage.description;
+		}
+		sUrl = sUrl || document.location;
+		nLineNumber = nLineNumber || 0;
+
+		var elImage = new Image();
+		elImage.src = "http://cecs.naver.com/?m=" + encodeURIComponent(vMessage) + "&u=" + encodeURIComponent(sUrl) + "&l=" + nLineNumber;
+	},
+
+
+
+
+	/***************************************************************************************************************************
+	 * 기타 기능 함수
+	 **************************************************************************************************************************/
+
+	/**
+	 * 팝업 페이지에서의 콜백 처리 함수
+	 * - 여러 곳에서 공통적으로 사용되는 팝업 페이지가 부모창에 data를 전달할 때 사용하는 함수
+	 * - 팝업 페이지에 전달한 callbackFunctionName 값에 해당하는 함수를 자동으로 호출하며 파라미터를 전달한다.
+	 * - pug.xxx.yyy.dd 식으로 풀 네임을 전달해야 한다.
+	 * - 도메인이 다른 외부 팝업 페이지와의 연동 작업도 이 함수를 이용하여 처리한다. (SMS인증, 미투데이인증)
+	 *
+	 * @param {String} sFunctionName 팝업창으로 부터 받은 콜백함수 Full Name
+	 * @param {HashTable} htData 팝업창으로 부터 받은 데이터 객체
+	 */
+	executeCallback : function (sFunctionName, htData){
+		if(sFunctionName){
+			var aFunction = sFunctionName.split(".");
+			var oNamespace = window;
+			for (var i=0, nLength = aFunction.length - 1; i < nLength; i++){
+				oNamespace = oNamespace[aFunction[i]];
+			}
+			return oNamespace[aFunction[nLength]].call(oNamespace, pug.utility.cloningObject(htData));
+		}
+	},
+
+    /**
+     * 파라미터로 전달한 클래스가 존재하는지 체크하여 없을 경우 얼럿 메시지를 보여준다.
+     *
+     * @param {String}
+     */
+	checkClass : function(){
+		var aList = [];
+		for (var i = 0; i < arguments.length; i++){
+			if(!eval(arguments[i])){
+				aList.push(arguments[i]);
+			}
+		}
+		if(aList.length){
+			pug.variables.alertMessage("PUG_MESSAGE_0005", [aList.join(", ")]);
+		}
+	},
+
+    /**
+     * 모듈의 로딩 여부를 리턴한다.
+     *
+     * @param {String} sModuleName 로딩 여부를 확인할 모듈의 이름
+     * @return {Boolean} 모듈의 로딩 여부
+     */
+    isLoadedModule : function(sModuleName){
+        try{
+            return !!eval(sModuleName);
+        }catch(e){
+            return false;
+        }
+    },
+
+    /**
+     * 모듈의 초기화 여부를 리턴한다.
+     *
+     * @param {String} sModuleName 초기화 여부를 확인할 모듈의 이름
+     * @return {Boolean} 모듈의 초기화 여부
+     */
+    isInitializedModule : function(sModuleName){
+        var oModule = eval(sModuleName);
+        return oModule && typeof(oModule.isInitialized) == "function" && oModule.isInitialized() == true ? true : false;
+    },
+
+    /**
+     * 콜백함수를 사용하는 경우, 서비스에서 원하는 공통적인 처리를 위한 콜백함수를 등록한다.
+     * - pug.net._onReceiveData()와 같이 Ajax요청에 대한 응답을 공통으로 처리하기 위해 서비스에서 콜백함수를 등록할 수 있다.
+     * - 전역 콜백함수에서 false를 리턴하는 경우, 이후 전역 콜백함수 및 해당 메서드 내의 콜백함수의 호출은 중지된다.
+     *
+     * @param {String} sMethodFullName 콜백함수를 사용하고 있는 메서드의 풀네임 (모듈네임 포함)
+     * @param {Function} fCallback 콜백함수 호출 전에 호출할 전역 콜백함수
+     * @param {HashTable} [htOption] 콜백함수 실행 옵션 객체
+     * @example
+     * // pug.net.requestAjax를 통하여 Ajax요청 후 응답을 받은 경우, 아래의 함수를 먼저 실행하고 나서,
+     * // 사용자가 pug.net.requestAjax() 메서드에 넘겨준 사용자 콜백함수가 호출된다.
+     * pug.addCommonCallback("pug.net._onReceiveData", function(){
+     *    alert(1);
+     * });
+     */
+    addCommonCallback : function(sMethodFullName, fCallback, htOption){
+        if(sMethodFullName && fCallback){
+            this._htCommonCallback[sMethodFullName] = this._htCommonCallback[sMethodFullName] || [];
+            this._htCommonCallback[sMethodFullName].push({
+                "fCallback" : fCallback,
+                "htOption" : htOption || {}
+            });
+        }
+    },
+
+    /**
+     * addCommonCallback()를 이용하여 등록한 전역 콜백함수를 제거한다.
+     * - fCallback를 넘기는 경우 해당 콜백만 제거하며, fCallback를 생략하면 sMethodFullName에 등록된 모든 콜백이 제거된다.
+     *
+     * @param sMethodFullName 콜백함수를 사용하고 있는 메서드의 풀네임 (모듈네임 포함)
+     * @param [fCallback] 제거할 전역 콜백함수 (생략 시 모든 전역 콜백함수 제거)
+     * @example
+     * // pug.net._onReceiveData()를 위한 모든 전역 콜백함수 제거
+     * pug.removeCommonCallback("pug.net._onReceiveData");
+     *
+     * // pug.net._onReceiveData()를 위한 전역 콜백함수 중, fCallback에 해당하는 함수만 제거
+     * // 등록할 때 전달했던 fCallback 함수의 레퍼런스를 넘겨야 하는 점에 주의한다.
+     * var fCallback = function(){alert(1)}
+     * pug.addCommonCallback("pug.net._onReceiveData", fCallback);
+     * pug.removeCommonCallback("pug.net._onReceiveData", fCallback);
+     */
+    removeCommonCallback : function(sMethodFullName, fCallback){
+        if(sMethodFullName && this._htCommonCallback[sMethodFullName]){
+            if(fCallback){
+                this._htCommonCallback[sMethodFullName] = $A(this._htCommonCallback[sMethodFullName]).refuse(fCallback).$value();
+            }else{
+                this._htCommonCallback[sMethodFullName] = [];
+            }
+        }
+    },
+
+    /**
+     * 등록된 전역 콜백함수들을 차례대로 실행하여 결과를 리턴한다.
+     * - 서비스 모듈에서는 이 메서드를 호출할 필요가 없으며 pug 내의 모듈들에서만 호출한다.
+     *
+     * @return {Boolean} 전역 콜백함수들의 실행 결과
+     */
+    executeCommonCallback : function(){
+        var sMethodFullName = arguments.callee.caller.__sName;
+        var aCallbackList = this._htCommonCallback[sMethodFullName];
+
+        if(sMethodFullName && aCallbackList){
+            var oModule = eval(arguments.callee.caller.__sModuleName);
+            var aArguments = arguments.length ? arguments : [];
+            for(var i=0, oContext, bResult=true; i<aCallbackList.length; i++){
+                oContext = aCallbackList[i].htOption.oContext || oModule;
+                bResult = aCallbackList[i].fCallback.apply(oContext, aArguments);
+
+                if(bResult === false){
+                    return false;
+                }
+            }
+            return true;
+        }else{
+            return false;
+        }
+    },
+
+    /**
+     * sMessage를 수신하기로 등록한 콜백함수들에게 메시지를 전파한다.
+     * - 메시지를 수신할 모듈 명을 지정하여, 특정 모듈에게만 메시지를 전파하도록 설정할 수 있다.
+     *
+     * @param {String} sMessage 전파할 메시지
+     * @param {HashTable} [htData] 메시지를 수신하는 콜백함수에 전달할 데이터 객체
+     * @example
+     * // loginError 메시지에 대해 수신을 신청한 콜백함수들을 모두 호출 함
+     * pug.notifyMessage("loginError");
+     *
+     * // 메시지와 함께 데이터도 전달하고 싶은 경우에는 메시지 다음에 HashTable 형태로 구성하여 전달
+     * pug.notifyMessage("loginError", {"sErrorCode" : "ERROR_101", "aDataList" : aList});
+     */
+    notifyMessage : function(sMessage, htData){
+        if(sMessage){
+            var sTargetModuleName = "";
+            var aList = sMessage.split(":");
+            if(aList.length > 1){
+                sTargetModuleName = aList[0];
+                sMessage = aList[1];
+            }
+
+            htData = htData || {};
+            htData["sMessage"] = sMessage;
+            htData["sModuleName"] = arguments.callee.caller.__sModuleName || "";
+
+            for(var i=0, aList=(this._htMessageCallback[sMessage]||[]); i<aList.length; i++){
+                if(!sTargetModuleName && (!this._htMessageCallback[sMessage][i].sCallerModuleName || this._htMessageCallback[sMessage][i].sCallerModuleName == htData.sModuleName)){
+                    this._htMessageCallback[sMessage][i].fCallback.call(this._htMessageCallback[sMessage][i].oContext, htData);
+                }else if(sTargetModuleName == this._htMessageCallback[sMessage][i].sModuleName){
+                    this._htMessageCallback[sMessage][i].fCallback.call(this._htMessageCallback[sMessage][i].oContext, htData);
+                }
+            }
+        }else{
+            pug.throwError("aa");
+        }
+    },
+
+    /**
+     * 메시지 수신 등록을 한다.
+     * - 수신 메시지 규칙에 전파할 모듈 명을 지정하여, 해당 모듈에서 발생한 메시지만 받도록 설정할 수 있다.
+     *
+     * @param {String} sMessage 수신 등록을 할 메시지
+     * @param {Function} fCallback 원하는 메시지를 받았을 경우 호출될 콜백함수
+     * @param {Number} [nPriority] 콜백함수의 호출 우선 순위 (기본값은 1000이며, 낮을 수록 먼저 호출됨)
+     * @example
+     * // loginError 메시지가 어디선가 전파되면 this._onLoginError()함수를 호출하도록 설정
+     * pug.subscribeMessage("loginError", $Fn(this._onLoginError, this).bind());
+     *
+     * // shopn.mobile 모듈에서 전파한 loginError 메시지를 받도록 설정
+     * pug.subscribeMessage("shopn.mobile:loginError", $Fn(this._onLoginError, this).bind());
+     *
+     * // 메시지를 수신 등록한 함수들의 호출 순서를 3번째 파라미터로 설정
+     * pug.subscribeMessage("loginError", $Fn(this._onLoginError, this).bind(), 500);
+     */
+    subscribeMessage : function(sMessage, fCallback, nPriority){
+        if(sMessage && fCallback){
+            var sCallerModuleName = "";
+            var aList = sMessage.split(":");
+            if(aList.length > 1){
+                sCallerModuleName = aList[0];
+                sMessage = aList[1];
+            }
+
+            if(!this._htMessageCallback[sMessage]){
+                this._htMessageCallback[sMessage] = [];
+            }
+
+            this._htMessageCallback[sMessage].push({
+                "fCallback" : fCallback,
+                "sCallerModuleName" : sCallerModuleName,
+                "sModuleName" : arguments.callee.caller.__sModuleName,
+                "oContext" : arguments.callee.caller.__oContext,
+                "nPriority" : nPriority || 1000
+            });
+            this._htMessageCallback[sMessage] = pug.utility.sortArray(this._htMessageCallback[sMessage], "asc", "nPriority");
+        }else{
+            pug.throwError("aa");
+        }
+    },
+
+    /**
+     * 메시지 수신을 취소한다.
+     * - 해당 모듈에서 등록한 메시지 수신 등록을 모두 취소한다.
+     * - sMessage에 메시지를 전파하는 모듈 명을 적는 경우 해당 메시지 수신만 취소한다.
+     *
+     * @param {String} sMessage 수신을 취소할 메시지 명
+     * @example
+     * // 해당 모듈에서 등록한 loginError 메시지 수신을 모두 취소한다.
+     * pug.unsubscribeMessage("loginError")
+     *
+     * // 메시지 수신 등록과 같이 메시지를 전파하는 모듈의 이름을 적는 경우, 해당 수신만 취소한다.
+     * pug.unsubscribeMessage("shopn.mobile:loginError")
+     */
+    unsubscribeMessage : function(sMessage){
+        if(sMessage){
+            var sCallerModuleName = "";
+            var aList = sMessage.split(":");
+            if(aList.length > 1){
+                sCallerModuleName = aList[0];
+                sMessage = aList[1];
+            }
+
+            for(var i=0, aList=(this._htMessageCallback[sMessage]||[]); i<aList.length; i++){
+                if(arguments.callee.caller.__oContext == this._htMessageCallback[sMessage][i].oContext){
+                    if(!sCallerModuleName || sCallerModuleName == this._htMessageCallback[sMessage][i].sCallerModuleName){
+                        aList.splice(i, 1);
+                        i--;
+                    }
+                }
+            }
+        }else{
+            pug.throwError("aa");
+        }
+    },
+
+    /**
+     *
+     */
+	_detachEvent:function(){
+		// 이벤트 딜리게이터 등록된 이벤트 해제
+        if(pug.isLoadedModule("pug.event.delegator")){
+    		pug.event.delegator.detachAll();
+        }
+	},
+
+    /**
+     * 웹페이지가 언로드될 때, 등록된 모듈들을 소멸시킨다.
+     * - 기본적으로는 pug.base 모듈이 등록된 모듈들 내부의 프로퍼티 초기화와 이벤트 등록해제 등의 작업을 자동으로 처리한다.
+     * - 등록된 모듈들이 destroy() 메서드를 구현한 경우 별도로 호출한다.
+     */
+	_destroy : function(){
+		this._detachEvent();
+		var aInitializeModuleList = this._aInitializeModuleList;
+		for (var i = 0, nLen = aInitializeModuleList.length; i < nLen; i++){
+			var htModule = aInitializeModuleList[i];
+			if(htModule.oContext.destroy && typeof(htModule.oContext.destroy) == "function"){
+				htModule.oContext.destroy();
+			}
+		}
+//        pug.window.closeAllPopup(true);
+	}
+};
+
+if(window.ghtPugConfig){
+    jindo.$Fn(pug.initialize, pug).attach(window.ghtPugConfig.sInitializeEvent == "domready" ? document : window, window.ghtPugConfig.sInitializeEvent);
+}else{
+    jindo.$Fn(pug.initialize, pug).attach(document, "domready");
+}

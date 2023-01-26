@@ -1,0 +1,871 @@
+﻿// 최대 검색기간
+var MaxPeriod = 31;
+var page = 1;
+var currentElement = null;
+var DangolIframeHeight;
+
+/* 초기화 함수 */
+$(function () {
+    $("#waitQyt").val("0");//bc_10939 주문내역삭제(결제대기건 초기화)
+    // 더보기
+    $("#btnRsvMore").click(function (e) {
+        $("#reservationList").html("");
+        DefaultEvents.ReservationData();
+    });
+
+    $("#btnNewFlightMore").click(function (e) {
+        $("#newFlightList").html("");
+        DefaultEvents.NewGFlightData();
+    });
+
+    $("#btnEbayMore").click(function (e) {
+        $("#ebayShoppingList").html("");
+        DefaultEvents.EbayShoppingData();
+    });
+
+    $("#btnUsedCarMore").click(function (e) {
+        $("#usedCarList").html("");
+        //DefaultEvents.UsedCarData();
+    });
+
+    $("#btnUsedPurchaseMore").click(function (e) {
+        $("#usedPurchaseList tr:nth-child(even)").css("display", "");
+        $("#usedPurchaseList tr:nth-child(odd)").css("display", "");
+        $("#usedPurchaseListMore").html("");
+        $("#usedPurchaseListMore").append("<tr><td class=\"last\" colspan=\"4\"></td></tr>");
+    });
+
+    $("#btnCallBackMore").click(function (e) {
+    	$("#callBackList tr:nth-child(even)").css("display", "");
+    	$("#callBackList tr:nth-child(odd)").css("display", "");
+    	$("#btnCallBackMore").hide();
+    	$("#btnCallBackMoreEnd").show();
+    });
+});
+
+function CloseDangolLayer(obj) {
+	$("#" + obj).hide();
+}
+
+function OpenDangolLayer(obj, encNo) {
+	if ($("#" + obj).css("display") == "none") {
+		$("#" + obj).attr("src", GmarketUrl("") + "challenge/neo_include/dangol/DangolLayerIframe.asp?cust_no=" + encNo + "&DangolLayerName=" + obj + "&DangolLayerFrmName=" + obj + "#" + document.domain);
+		$("#" + obj).attr("title", "단골구매 할인 상세보기");
+		$("#" + obj).show();
+	} else {
+		$("#" + obj).hide();
+	}
+}
+
+function ViewHelp(obj) {
+	$("#" + obj).attr("style", "height:344px;");
+	document.getElementById(obj).contentWindow.document.getElementById("divhelp").style.display = "";
+}
+function CloseHelp(obj) {
+	$("#" + obj).attr("style", "height:" + DangolIframeHeight + "px;");
+	document.getElementById(obj).contentWindow.document.getElementById("divhelp").style.display = "none";
+}
+function DangolFrameResize(obj) {
+	DangolIframeHeight = document.getElementById(obj).contentWindow.document.body.scrollHeight;
+	$("#" + obj).attr("style", "height:" + DangolIframeHeight + "px;");
+}
+
+function CloseInquiryLayer(obj) {
+	$("#" + obj).hide();
+}
+
+function OpenInquiryLayer(obj) {
+	if ($("#" + obj).css("display") == "none") {
+		$("#" + obj).show();
+	} else {
+		$("#" + obj).hide();
+	}
+}
+
+function setData(type, obj, cno, column) {
+	currentElement = obj;
+	$("#elementType").val(type);
+	$("#columnCnt").val(column);
+	$("#CurrentOrderNo").val(cno);
+}
+
+function ReloadContractData(contractNo) {
+
+	var thirdColumn = $("tr[cno=" + contractNo + "] td[cidx=3]");
+	var fourthColumn = $("tr[cno=" + contractNo + "] td[cidx=4]");
+	var smileBoxRow = $("#smilebox_" + contractNo);
+
+	if (contractNo != "" && contractNo != null) {
+
+		setTimeout("", 2000);
+
+		// popup or layer 넘겨준 주문번호 체크
+		var param = [{ name: 'ContractNo', value: contractNo },
+					{ name: 'ColumnCnt', value: $("#columnCnt").val()}];
+		var url = "/ContractList/BaseContractInfoAjax";
+
+		$.ajax({
+			type: 'POST',
+			dataType: "json",
+			url: url,
+			data: param,
+			async: false,
+			success: function (result) {
+				if (result.data != null && result.data.length != 0) {
+					thirdColumn.html(result.data[0].ThirdColumn);
+					fourthColumn.html(result.data[0].FourthColumn);
+					smileBoxRow.html(result.data[0].SmileBoxRow);
+					//alert("Status Change !!");
+				}
+			},
+			error: function (error) {
+				//alert("주문 Data Reload Error !!");
+			}
+		});
+	}
+}
+
+$(document).ready(function () {    
+    $("#depositWaitList tr").live("click", function () { setData($(this).attr("ctype"), $(this), $(this).attr("cno"), $(this).attr("column")); });
+    $("#orderList tr").live("click", function () { setData($(this).attr("ctype"), $(this), $(this).attr("cno"), $(this).attr("column")); });
+
+    $("#searchStatus").change(function () {
+        var target = $("#orderList");
+        target.html('');
+        $("#dGeneralPageNo").val(1);
+        DefaultEvents.GeneralData();
+    });
+
+    if ($("#isReservation").val() == "Y") {
+        $("#divReservation").css("display", "");
+    }
+
+    if ($("#isFlight").val() == "Y") {
+        $("#divNewGFlight").css("display", "");
+    }
+
+    if ($("#isEbayShopping").val() == "Y") {
+        $("#divEbayShopping").css("display", "");
+    }
+
+    if ($("#isUsedCar").val() == "Y") {
+        //$("#divUsedCar").css("display", "");
+    }
+
+    SearchInit();
+    Default.onInit();
+    DefaultBind.OnInit();
+    // Password 변경 알림
+    JsonGetChagePasswordNotice();
+});
+
+// --------------------------------------------------
+// Page 초기화
+// --------------------------------------------------
+function Default() { }
+
+Default.onInit = function () {
+
+	// 초기화가 필요한 코드는 여기에
+	DefaultEvents.DeliveryFeeAdditionalWaitingData();
+	DefaultEvents.DepositWaitData();
+	DefaultEvents.StatusSum();
+	DefaultEvents.ReservationData();
+	DefaultEvents.NewGFlightData();
+	DefaultEvents.CallBackData();
+	DefaultEvents.GeneralDataOnlyPaging();
+	DefaultEvents.GFoodDeliveryData();
+	DefaultEvents.UsedPurchaseData();
+
+	// 장바구니 건수가 5개 미만인 경우 더보기 숨김
+	if ($("#totalCount").val() < 5) {
+		$("#btnMore").css("display", "none");
+		$("#btnMoreEnd").css("display", "");
+	}
+}
+
+// --------------------------------------------------
+// Events 
+// --------------------------------------------------
+function DefaultEvents() { }
+
+DefaultEvents.DeliveryFeeAdditionalWaitingData = function () {
+
+    var param = [{ name: 'cacheYN', value: $("#hCacheYN").val() }
+				];
+
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/DeliveryFeeAdditionalWaitingListAjax",
+										param,
+										"DefaultBind.DeliveryFeeAdditionalWaitingData",
+										"DefaultException.DeliveryFeeAdditionalWaitingData");
+}
+
+DefaultEvents.DepositWaitData = function () {
+
+    var param = [{ name: 'cacheYN', value: $("#hCacheYN").val() }];
+
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/DepositWaitContractListAjax",
+										param,
+										"DefaultBind.DepositWaitData",
+										"DefaultException.DepositWaitData");
+}
+
+DefaultEvents.GeneralData = function () {
+
+
+    var param = [{ name: 'searchSDT', value: $("#searchSDT").val() },
+					{ name: 'searchEDT', value: $("#searchEDT").val() },
+					{ name: 'searchFilter', value: "" },
+					{ name: 'searchStatus', value: $("#searchStatus > option:selected").val() },
+					{ name: 'page', value: $("#dGeneralPageNo").val() },
+					{ name: 'pageSize', value: 5 },
+                    { name: 'cacheYN', value: $("#hCacheYN").val() }
+				];
+
+    AjaxHelper.AsyncGetDataToPostService("/ContractList/GeneralContractListAjax",
+										param,
+										"DefaultBind.GerneralContractData",
+										"DefaultException.GerneralContractData");
+}
+
+DefaultEvents.GeneralDataOnlyPaging = function () {
+
+	var param = [{ name: 'searchSDT', value: $("#searchSDT").val() },
+					{ name: 'searchEDT', value: $("#searchEDT").val() },
+					{ name: 'searchFilter', value: "" },
+					{ name: 'searchStatus', value: $("#searchStatus > option:selected").val() },
+					{ name: 'page', value:1 },
+					{ name: 'pageSize', value: 5 },
+                    { name: 'cacheYN', value: $("#hCacheYN").val() }
+				];
+
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/GeneralContractTotalCountAjax",
+										param,
+										"DefaultBind.GerneralContractDataTotalCount",
+										"DefaultException.GerneralContractData");
+}
+
+//배송상태별 SUM
+DefaultEvents.StatusSum = function () {
+
+	var param = [{ name: 'searchSDT', value: $("#searchSDT").val() },
+					{ name: 'searchEDT', value: $("#searchEDT").val() },
+                    { name: 'cacheYN', value: $("#hCacheYN").val() }
+                    ];
+
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/GetSumOfDeliveryStatusData",
+										param,
+										"DefaultBind.StatusSum",
+										"DefaultException.StatusSum");
+}
+
+DefaultEvents.ReservationData = function () {
+    var param = [{ name: 'cacheYN', value: $("#hCacheYN").val()}];
+
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/ReservationOrderListAjax",
+										param,
+										"DefaultBind.ReservationData",
+										"DefaultException.ReservationData");
+}
+
+DefaultEvents.NewGFlightData = function () {
+    var param = [{ name: 'cacheYN', value: $("#hCacheYN").val()}];
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/NewGFlightListAjax",
+										param,
+										"DefaultBind.NewGFlightData",
+										"DefaultException.NewGFlightData");
+}
+
+DefaultEvents.CallBackData = function () {
+	// isCached: Redis 사용 여부
+	var param = [{ name: 'isCached', value: true }];
+	AjaxHelper.AsyncGetDataToPostService("/CallBack/CallBackListAjax",
+										param,
+										"DefaultBind.CallBackData",
+										"DefaultException.CallBackData");
+}
+
+DefaultEvents.GFoodDeliveryData = function () {
+    var param = [{ name: 'cacheYN', value: $("#hCacheYN").val()}];
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/GDeliveryListAjax",
+										param,
+										"DefaultBind.GFoodDeliveryData",
+										"DefaultException.GFoodDeliveryData");
+}
+
+DefaultEvents.EbayShoppingData = function () {
+
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/EbayShoppingListAjax",
+										null,
+										"DefaultBind.EbayShoppingData",
+										"DefaultException.EbayShoppingData");
+}
+
+DefaultEvents.UsedCarData = function () {
+
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/UsedCarListAjax",
+										null,
+										"DefaultBind.UsedCarData",
+										"DefaultException.UsedCarData");
+}
+
+DefaultEvents.UsedPurchaseData = function () {
+    var param = [{ name: 'cacheYN', value: $("#hCacheYN").val()}];
+	AjaxHelper.AsyncGetDataToPostService("/ContractList/UsedPurchaseListAjax",
+										param,
+										"DefaultBind.UsedPurchaseData",
+										"DefaultException.UsedPurchaseData");
+}
+
+//조회
+DefaultEvents.Search = function () {
+	page = 1;
+}
+
+DefaultEvents.CalcDateRange = function (start, end) {
+	var FORMAT = "-";
+
+	// FORMAT을 포함한 길이 체크
+	if (start.length != 10 || end.length != 10)
+		return null;
+
+	// FORMAT이 있는지 체크
+	if (start.indexOf(FORMAT) < 0 || end.indexOf(FORMAT) < 0)
+		return null;
+
+	// 년도, 월, 일로 분리
+	var start_dt = start.split(FORMAT);
+	var end_dt = end.split(FORMAT);
+
+	// 월 - 1(자바스크립트는 월이 0부터 시작하기 때문에...)
+	// Number()를 이용하여 08, 09월을 10진수로 인식하게 함.
+	start_dt[1] = (Number(start_dt[1]) - 1) + '';
+	end_dt[1] = (Number(end_dt[1]) - 1) + '';
+
+	var from_dt = new Date(start_dt[0], start_dt[1], start_dt[2]);
+	var to_dt = new Date(end_dt[0], end_dt[1], end_dt[2]);
+
+	return (to_dt.getTime() - from_dt.getTime()) / 1000 / 60 / 60 / 24;
+};
+
+DefaultEvents.FormatLen = function (str) {
+	return str = ('' + str).length < 2 ? '0' + str : str;
+};
+
+DefaultEvents.FormatDate = function (o) {
+	return o.getFullYear() + '-' + DefaultEvents.FormatLen(o.getMonth() + 1) + '-' + DefaultEvents.FormatLen(o.getDate());
+};
+
+DefaultEvents.Today = function () {
+	return DefaultEvents.FormatDate(new Date());
+};
+
+// --------------------------------------------------
+// Exception
+// --------------------------------------------------
+function DefaultException() { }
+DefaultException.GerneralContractData = function (err) {
+	//alert(err.message);
+}
+DefaultException.DeliveryFeeAdditionalWaitingDataa = function (err) {
+	$("#urgent_list_add").css("display", "none");
+}
+DefaultException.DepositWaitData = function (err) {
+	$("#urgent_list").css("display", "none");
+}
+DefaultException.SearchSum = function (err) {
+	//alert("주문상태 Loading Error \n\n" + err.message);
+}
+DefaultException.ReservationData = function (err) {
+	//alert(err.message);
+	$("#divReservation").css("display", "none");
+}
+DefaultException.NewGFlightData = function (err) {
+	//alert(err.message);
+	//$("#divNewGFlight").css("display", "none");
+}
+DefaultException.CallBackData = function (err) {
+	$("#btnCallBackMore").css("display", "none");
+	$("#btnCallBackMoreEnd").css("display", "");
+}
+DefaultException.GFoodDeliveryData = function (err) {
+	//alert(err.message);
+}
+DefaultException.EbayShoppingData = function (err) {
+	//alert(err.message);
+	$("#divEbayShopping").css("display", "none");
+}
+DefaultException.UsedCarData = function (err) {
+	//alert(err.message);
+	$("#divUsedCar").css("display", "none");
+}
+DefaultException.UsedPurchaseData = function (err) {
+	//alert(err.message);
+}
+// --------------------------------------------------
+// Bind
+// --------------------------------------------------
+function DefaultBind() { }
+
+DefaultBind.OnInit = function () {
+	$("#dGeneralPageNo").val(1);
+}
+
+DefaultBind.StatusSum = function (result) {
+	if (result.data != null && result.data.length != 0) {
+		var target = $("#searchStatus");
+		target.html('');
+		for (var i = 0; i < result.data.length; i++) {
+			target.append("<option value=\"" + result.data[i].type + "\">" + result.data[i].typeName + "</option>");
+		}
+	}
+}
+
+DefaultBind.DeliveryFeeAdditionalWaitingData = function (result) {
+	if (result.data != null && result.data.length > 0) {
+		$("#urgent_list_add").css("display", "");
+		var target = $("#additionalFeeList");
+		var cartNo = "";
+		var temoCartNo = "";
+		var cartQty = 0;
+		for (var i = 0; i < result.data.length; i++) {
+			temoCartNo = result.data[i].CartNo;
+			if (cartNo != temoCartNo) {
+				cartNo = temoCartNo;
+				cartQty++;
+				target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"G\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+			}
+		}
+		var total = parseInt($("#additionalFeeQyt").val()) + cartQty;
+		$("#additionalFeeQyt").val(total);
+		$("#additionalFeeCnt").html(total);
+	}
+	else {
+	}
+}
+
+DefaultBind.DepositWaitData = function (result) {
+    var target = $("#depositWaitList");
+    if (result.data != null && result.data.length > 0) {
+        $("#urgent_list").css("display", "");
+        target.html(''); //bc_10939 주문내역삭제
+        var cartNo = "";
+        var temoCartNo = "";
+        var cartQty = 0;
+        for (var i = 0; i < result.data.length; i++) {
+            temoCartNo = result.data[i].CartNo;
+            if (cartNo != temoCartNo) {
+                cartNo = temoCartNo;
+                cartQty++;
+                target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"G\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+            }
+        }
+        var total = parseInt($("#waitQyt").val()) + cartQty;
+        $("#waitQyt").val(total);
+        $("#depositWaitCnt").html(total);
+    }
+    //bc_10939 주문내역삭제 start
+    else if (result.data != null && result.data.length == 0) {
+        $("#urgent_list").css("display", "none");
+        target.html('');
+    }
+    //bc_10939 주문내역삭제 end
+    else {
+        //DefaultException.DepositWaitData("입금대기 Data가 없습니다.");
+    }
+}
+
+DefaultBind.GerneralContractData = function (result) {
+	if (result.data != null && result.data.length !== 0) {
+		var target = $("#orderList");
+		var cartNo = "";
+		var temoCartNo = "";
+		target.empty();
+
+		for (var i = 0; i < result.data.length; i++) {
+			temoCartNo = result.data[i].CartNo;
+
+			if (cartNo !== temoCartNo) {
+				cartNo = temoCartNo;
+
+				var smilefreshFirstColumn = "";
+
+				if(result.data[i].IsSmilefreshDawn) {
+					var contractListByCartNo = result.data.filter(function (contract) {
+						return contract.CartNo === cartNo;
+					});
+
+					var smilefreshContract = contractListByCartNo.find(function (contract) {
+						return contract.IsExposedRbbagLocationNotice;
+					});
+					
+					if(smilefreshContract) {
+						smilefreshFirstColumn = smilefreshContract.FirstColumn || '';
+					}
+				}
+				
+				if(smilefreshFirstColumn) {
+					target.append(
+						"<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"G\" column=\"4\">" +
+						"	<td class=\"first_cell\" rowspan=\"" + result.data[i].rowSpan + "\">" + smilefreshFirstColumn + "</td>" +
+						"	<td>" + result.data[i].SecondColumn + "</td>" +
+						"	<td cidx=\"3\">" + result.data[i].ThirdColumn + "</td>" +
+						"	<td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td>" +
+						"</tr>");
+				} else {
+					target.append(
+						"<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"G\" column=\"4\">" +
+						"	<td class=\"first_cell\" rowspan=\"" + result.data[i].rowSpan + "\">" + result.data[i].FirstColumn + "</td>" +
+						"	<td>" + result.data[i].SecondColumn + "</td>" +
+						"	<td cidx=\"3\">" + result.data[i].ThirdColumn + "</td>" +
+						"	<td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td>" +
+						"</tr>");
+				}
+			} else {
+				target.append(
+					"<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"G\" column=\"3\">" +
+					"	<td>" + result.data[i].SecondColumn + "</td>" +
+					"	<td cidx=\"3\">" + result.data[i].ThirdColumn + "</td>" +
+					"	<td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td>" +
+					"</tr>");
+			}
+
+			/* SmileBox Row */
+			if (result.data[i].SmileBoxRow !== "") {
+				target.append("<tr>" + result.data[i].SmileBoxRow + "</tr>");
+			}
+		}
+		
+		DefaultBind.MakePaging(result.data[0].TotalCnt, $("#dGeneralPageNo").val());
+	}
+	else {
+		if (result.total === 0) {
+			DefaultBind.MakePaging(1, $("#dGeneralPageNo").val());
+		}
+	}
+}
+
+DefaultBind.GerneralContractDataTotalCount = function (result) {
+	if (result.total != null && result.total != 0) {
+		DefaultBind.MakePaging(result.total, $("#dGeneralPageNo").val());
+	}
+	else {
+	}
+}
+
+DefaultBind.MakePaging = function (totalCnt, pageNo) {
+	var target;
+
+	target = $("#dGeneralPaging"); //구매내역
+	target.empty();
+	var PageSize = 5;
+	var NaviSize = 10;
+	var TotalPageCnt = Math.floor((totalCnt - 1) / PageSize) + 1;
+	var gubun = "";
+
+	var beforePage = Math.floor((pageNo - 1) / NaviSize) * NaviSize;
+	var nextPage = eval(beforePage) + eval(NaviSize) + 1;
+	var PrevPageNo = eval(pageNo) - 1;
+	var NextPageNo = eval(pageNo) + 1;
+
+	if (TotalPageCnt < nextPage)
+		nextPage = eval(TotalPageCnt) + 1;
+
+	var html = "";
+	if (TotalPageCnt != 0) {
+	    if (eval(pageNo) >= 2) {
+	        if (eval(pageNo) > 2)
+	            html += "<a href=\"javascript:DefaultBind.PagingAction(1);\" class='btn_p_first'><span class=\"blindtext\">처음페이지</span></a>&nbsp;";
+	        html += "<a href=\"javascript:DefaultBind.PagingAction(" + PrevPageNo + ");\" class='btn_p_prev'><span class=\"blindtext\">이전페이지</span></a>";
+	    }
+		html += "<span>";
+		for (var page = beforePage + 1; page < nextPage; page++) {
+			if (page == pageNo) {
+				if (page == beforePage + 1) {
+					html += "<strong class='first'>" + page + "</strong>";
+				}else {
+					html += "<strong>" + page + "</strong>";
+				}
+			}else {
+				if (page == beforePage + 1) {
+					html += "<a class='first' href=\"javascript:DefaultBind.PagingAction(" + page + ");\">" + page + "</a>";
+				}else {
+					html += "<a href=\"javascript:DefaultBind.PagingAction(" + page + ");\">" + page + "</a>";
+				}
+			}
+		}
+        html += "</span>";
+        if (TotalPageCnt > eval(pageNo)) {
+            html += "<a href=\"javascript:DefaultBind.PagingAction(" + NextPageNo + ");\" class='btn_p_next'><span class=\"blindtext\">다음페이지</span></a>&nbsp;";
+            if (TotalPageCnt > eval(pageNo) + 1)
+                html += "<a href=\"javascript:DefaultBind.PagingAction(" + TotalPageCnt + ");\" class='btn_p_last'><span class=\"blindtext\">마지막페이지</span></a>";
+        }
+	}
+
+	target.append(html);
+}
+
+DefaultBind.PagingAction = function (pageNo) {
+	window.status = "처리중입니다.";
+
+	if (pageNo == "" || pageNo == undefined)
+		pageNo = 1;
+
+	$("#dGeneralPageNo").val(pageNo);
+	window.status = "검색완료";
+
+	DefaultEvents.GeneralData();
+}
+
+DefaultBind.ReservationData = function (result) {
+	if (result.data != null && result.data.length > 0) {
+		$("#divReservation").css("display", "");
+		var target = $("#reservationList");
+		target.html(''); //bc_10939 주문내역삭제
+		var subTarget = $("#depositWaitList");
+		var cartQty = 0;
+		for (var i = 0; i < result.data.length; i++) {
+			target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"R\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+
+			if (result.data[i].Status == "ReservationDecide" || result.data[i].Status == "ReservationCmpl") {
+				var thirdCloumn = result.data[i].ThirdColumn.replace("btn_bg2 btn_status29", "btn_bg2 btn_status58");
+				var fourCloumn = result.data[i].FourthColumn.replace("btn_bg btn_w90_2", "btn_bg btn_b90_5");
+				fourCloumn = fourCloumn.replace("More", "<em class=\"blind\">결제하기</em>");
+				subTarget.append("<tr cno=\"" + result.data[i].RefNo + "\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + thirdCloumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + fourCloumn + "</td></tr>");
+				cartQty++;
+				$("#urgent_list").css("display", "");
+			}
+		}
+		if (result.data.length > 5) {
+			//$("#orderRsvListMore").css("display", "");
+		} else {
+			//$("#orderRsvListMore").html("");
+			//$("#orderRsvListMore").append("<tr><td class=\"last\" colspan=\"4\"></td></tr>");
+		}
+		var total = parseInt($("#waitQyt").val()) + cartQty;
+		$("#waitQyt").val(total);
+		$("#depositWaitCnt").html(total);
+	}
+	else {
+		//$("#divReservation").css("display", "none");
+		//DefaultException.ReservationData("여행 예약 Data가 없습니다.");
+		//// BC11077 여행 구매내역 없어도 보여줄것
+		$("#divReservation").css("display", "");
+		$("#reservationList").empty();
+		$("#reservationList").append("<tr class=\"first\"><td class=\"data_view\" colspan=\"4\"><strong>여행 구매 내역이 없습니다.</strong></td></tr>")
+	}
+}
+
+DefaultBind.NewGFlightData = function (result) {
+	$("#flightSearch").css("display", "");
+	$("#flightSearchEnd").css("display", "");
+
+	if (result.data != null && result.data.length > 0) {
+		$("#divNewGFlight").css("display", "");
+		var target = $("#newFlightList");
+		var subTarget = $("#depositWaitList");
+		var cartQty = 0;
+		for (var i = 0; i < result.data.length; i++) {
+			target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"F\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+		}
+
+		var total = parseInt($("#waitQyt").val()) + cartQty;
+		$("#waitQyt").val(total);
+		$("#depositWaitCnt").html(total);
+	}
+	else {
+		$("#newFlightList").empty();
+		$("#newFlightList").append("<tr class=\"first\"><td class=\"data_view\" colspan=\"4\"><strong>항공권 조회 내역이 없습니다.</strong></td></tr>")
+		//DefaultException.ReservationData("여행 예약 Data가 없습니다.");
+		$("#flightSearchEnd").css("display", "");
+	}
+}
+
+DefaultBind.CallBackData = function (result) {
+	$("#callBackList").empty();
+	$("#callBackSearchEnd").css("display", "");
+
+	if (result.data != null && result.data.length > 0) {
+		$("#divCallBack").css("display", "");
+		var target = $("#callBackList");
+		target.html('');
+		for (var i = 0; i < result.data.length; i++) {
+			if (i >= 5) {
+				target.append("<tr aplnno=\"" + result.data[i].CallBackApplicationNumber + "\" column=\"4\" style=\"display:none\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+			} else {
+				target.append("<tr aplnno=\"" + result.data[i].CallBackApplicationNumber + "\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+			}
+		}
+		if (result.data.length <= 5) {
+			$("#btnCallBackMore").css("display", "none");
+			$("#btnCallBackMoreEnd").css("display", "");
+		} else {
+			$("#btnCallBackMore").css("display", "");
+			$("#btnCallBackMoreEnd").css("display", "none");
+		}
+	}
+	else {
+		$("#callBackList").empty();
+		$("#callBackList").append("<tr class=\"first\"><td class=\"data_view\" colspan=\"4\"><strong>상담신청 조회 내역이 없습니다.</strong></td></tr>")
+		$("#btnCallBackMore").css("display", "none");
+		$("#btnCallBackMoreEnd").css("display", "");
+	}
+}
+
+DefaultBind.GFoodDeliveryData = function (result) {
+	if (result.total > 0) {
+		$("#divGDelivery").css("display", "");
+	}
+	else {
+		$("#divGDelivery").css("display", "none");
+		//ContractListException.AuctionData("G Delivery Data가 없습니다.");
+	}
+}
+
+DefaultBind.EbayShoppingData = function (result) {
+	if (result.data != null && result.data.length > 0) {
+		$("#divEbayShopping").css("display", "");
+		var target = $("#ebayShoppingList");
+		var subTarget = $("#depositWaitList");
+		var cartQty = 0;
+		for (var i = 0; i < result.data.length; i++) {
+			target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"G\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+
+			var depositExpireDate = DefaultUtil.DateDeserialize(result.data[i].RefDate);
+			var today = new Date();
+			if ((result.data[i].Status == "DepositWait" && depositExpireDate > today) || result.data[i].Status == "PayWait") {
+				subTarget.append("<tr cno=\"" + result.data[i].RefNo + "\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+				cartQty++;
+				$("#urgent_list").css("display", "");
+			}
+		}
+		//		if (result.data.length > 5) {
+		//			$("#orderEbayListMore").css("display", "");
+		//		} else {
+		//			$("#orderEbayListMore").html("");
+		//			$("#orderEbayListMore").append("<tr><td class=\"last\" colspan=\"4\"></td></tr>");
+		//		}
+		var total = parseInt($("#waitQyt").val()) + cartQty;
+		$("#waitQyt").val(total);
+		$("#depositWaitCnt").html(total);
+	}
+	else {
+		//DefaultException.EbayShoppingData("Ebay Shopping Data가 없습니다.");
+	}
+}
+
+DefaultBind.UsedCarData = function (result) {
+	if (result.data != null && result.data.length > 0) {
+		$("#divUsedCar").css("display", "");
+		var target = $("#usedCarList");
+		var subTarget = $("#depositWaitList");
+		var cartQty = 0;
+		for (var i = 0; i < result.data.length; i++) {
+			target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"C\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+
+			if (result.data[i].Status == "DepositWait" || result.data[i].Status == "PayWait") {
+				subTarget.append("<tr cno=\"" + result.data[i].RefNo + "\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+				cartQty++;
+				$("#urgent_list").css("display", "");
+			}
+		}
+		//		if (result.data.length > 5) {
+		//			$("#usedCarListMore").css("display", "");
+		//		} else {
+		//			$("#usedCarListMore").html("");
+		//			$("#usedCarListMore").append("<tr><td class=\"last\" colspan=\"4\"></td></tr>");
+		//		}
+		var total = parseInt($("#waitQyt").val()) + cartQty;
+		$("#waitQyt").val(total);
+		$("#depositWaitCnt").html(total);
+	}
+	else {
+		$("#divUsedCar").css("display", "none");
+		//DefaultException.UsedCarData("중고차 마켓 예약/결제 내역이 없습니다.");
+	}
+}
+
+DefaultBind.UsedPurchaseData = function (result) {
+	if (result.data != null && result.data.length > 0) {
+		$("#divUsedPurchase").css("display", "");
+		var target = $("#usedPurchaseList");
+		for (var i = 0; i < result.data.length; i++) {
+			if (i >= 5) {
+				target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"C\" column=\"4\" style=\"display:none\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+			} else {
+				target.append("<tr cno=\"" + result.data[i].RefNo + "\" ctype=\"C\" column=\"4\"><td class=\"first_cell\">" + result.data[i].FirstColumn + "</td><td>" + result.data[i].SecondColumn + "</td><td cidx=\"3\">" + result.data[i].ThirdColumn + "</td><td cidx=\"4\" class=\"b_table_right\">" + result.data[i].FourthColumn + "</td></tr>");
+			}
+		}
+		if (result.data.length > 5) {
+			$("#usedPurchaseListMore").css("display", "");
+		} else {
+			$("#usedPurchaseListMore").html("");
+			$("#usedPurchaseListMore").append("<tr><td class=\"last\" colspan=\"4\"></td></tr>");
+		}
+	}
+	else {
+		//DefaultException.UsedCarData("중고차 마켓 예약/결제 내역이 없습니다.");
+	}
+}
+
+
+//bc_10939 주문내역삭제
+function fnContractDelete(cartNo, contractNo, deliveryStat) {
+    
+    var url = MyGAdaptedUrl("Popup/OrderListDelPopup?cartNo=" + cartNo + "&contractNo=" + contractNo + "&deliveryStat" + deliveryStat);
+   
+    GmktPopLayerAdd(url, 400, 354, "Y"); // 파라메터 값   ("@Model.Url", "@Model.Width" ,"@Model.Height", "@Model.ClickYn" );
+}
+
+// 주문 내역 삭제 레이어
+function fnContractDeleteOk(cartNo) {
+                     
+    $("#waitQyt").val("0");
+
+	_deleteCart(cartNo, fnContractDeleteSuccess, fnContractDeleteFail);
+	
+	parent.window.GmktPopLayerDelete();
+}
+
+function fnContractDeleteSuccess() {
+    Default.deleteInit();
+}
+
+function fnContractDeleteFail() {
+	alert("처리중에 에러가 발생하였습니다.\n\nG마켓 고객센터(국번없이 1566-5701)로 문의해 주세요.");
+}
+ 
+
+Default.deleteInit = function () {
+    $("#hCacheYN").val("N");    //  Cahce 먹지 않도록 N
+    
+    DefaultEvents.GeneralData();
+    DefaultEvents.DepositWaitData();
+    DefaultEvents.StatusSum();
+    DefaultEvents.ReservationData();
+    DefaultEvents.GeneralDataOnlyPaging();
+}
+
+// --------------------------------------------------
+// Util
+// --------------------------------------------------
+function DefaultUtil() { }
+
+// 팝업 가운데로 띄우기
+DefaultUtil.CenterPopup = function (url, width, height) {
+
+	var windowW = width;   // 팝업 가로길이
+	var windowH = height;   // 팝업 세로길이
+	var left = Math.ceil((window.screen.width - windowW) / 2);
+	var top = Math.ceil((window.screen.height - windowH) / 2);
+	var win = window.open(url, '', 'left=' + left + ',top=' + top + ',width=' + windowW + ',height=' + windowH + ',scrollbars=yes');
+
+	win.focus();
+};
+
+DefaultUtil.DateDeserialize = function (dateStr) {
+
+	return eval('new' + dateStr.replace(/\//g, ' '));
+
+}
+

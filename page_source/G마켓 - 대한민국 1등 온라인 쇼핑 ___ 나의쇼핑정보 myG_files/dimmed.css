@@ -1,0 +1,6 @@
+div.poplayer {position:absolute; left:0; top:0; width:100%;height:100%;z-index: 30000 !important}
+div.dimmed {position:absolute; left:0; top:0; width:100%; height:100%; background:#000; filter:alpha(opacity=55); opacity:0.55;z-index:9998;-webkit-backface-visibility: hidden;}
+div.dimmed iframe.blocker {width:100%; height:100%; filter:alpha(opacity=0); opacity:0;}
+div.frame_setting {position:absolute; top:0; left:0; width:100%; text-align:center;z-index:9999;}
+div.frame_setting iframe {margin:0 auto;}
+div.dimmed_sub {background-position: 0% 0%; background:#000; filter:alpha(opacity=55); opacity:0.55; margin-top: 0px; margin-right: 0px; margin-bottom: 0px; position: fixed; top: 0px; left: 0px;background-attachment: scroll; background-repeat: repeat; background-image: none; background-size: auto; background-origin: padding-box; background-clip: border-box;}

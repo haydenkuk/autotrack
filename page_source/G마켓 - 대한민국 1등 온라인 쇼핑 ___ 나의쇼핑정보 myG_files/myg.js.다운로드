@@ -1,0 +1,6 @@
+$(function(){
+	// 주문내역 - 알비백 비치 안내 레이어 닫기
+	$(document).delegate('.box__floating-tooltip .button__close', 'click', function(){
+		$(this).parent('.box__floating-tooltip').hide();
+	});
+});

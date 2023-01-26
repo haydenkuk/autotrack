@@ -1,0 +1,100 @@
+if (typeof __SMILECLUB_BANNER_DOMAIN_URL == "undefined"){
+	var __SMILECLUB_BANNER_DOMAIN_URL = "myg.gmarket.co.kr/";
+}
+
+if(__SMILECLUB_BANNER_DOMAIN_URL.length <= 0){
+	__SMILECLUB_BANNER_DOMAIN_URL = "myg.gmarket.co.kr/";
+}
+
+//smileclub banner 
+var MyGAjaxLayer = function (url, data, wrapperSelector, renderCallback, errorCallback) {
+
+	//IE8이하에선 trim error
+	if(typeof String.prototype.trim !== 'function') {
+		String.prototype.trim = function() {
+			return this.replace(/^\s+|\s+$/g, '');
+		};
+	}
+
+	var that = this;
+
+	this.template = null;
+	this.$wrapper = $();
+
+	if (wrapperSelector) {
+		this.$wrapper = $(wrapperSelector);
+	}
+
+	if (url) {
+		$.ajax({
+			url: url,
+			data: data,
+			async: true,
+			dataType: "jsonp",
+			success: function (template) {
+				that.template = template.trim();
+
+				that.render(renderCallback);
+			},
+			error: errorCallback
+		});
+	}
+};
+
+MyGAjaxLayer.prototype.render = function (callback) {
+	this.$wrapper.html(this.template);
+
+	if (callback) {
+		callback.apply(this);
+	}
+};
+
+var SmileClubBanner = function () {
+	var url = __SMILECLUB_BANNER_DOMAIN_URL + "Ajax/SmileClubBanner";
+	var wrapperSelector = "#smileclub_wrapper";
+	var data = null;
+	var renderCallback = function () {
+	};
+
+	var errorCallback = function () {
+	};
+
+	MyGAjaxLayer.apply(this, [
+		url,
+		data,
+		wrapperSelector,
+		renderCallback,
+		errorCallback
+	]);
+};
+
+SmileClubBanner.prototype = new MyGAjaxLayer();
+SmileClubBanner.prototype.constructor = SmileClubBanner;
+SmileClubBanner.prototype.parent = MyGAjaxLayer.prototype;
+
+function OpenSmileClubInfoLayer(url) {
+	GmktPopLayerAdd(url, 410, 640, "N");
+	$("body").attr("style","overflow:hidden;");
+}
+
+function DeleteSmileClubInfoLayer() {
+	GmktPopLayerDelete();
+	if (typeof smileClubBanner !== "undefined"){
+		smileClubBanner = new SmileClubBanner();
+	}
+	else{
+		var smileClubBanner = new SmileClubBanner();
+	}
+	$("body").removeAttr("style");
+}
+
+function sendPDSLog(data) {
+	if (!data)
+		return;
+
+	try {
+		if (typeof pvprofiler !== "undefined" && typeof pvprofiler.sendEvt !== "undefined")
+			pvprofiler.sendEvt("click", data.AreaCode, data.AreaType, data.Parameter);
+	}
+	catch (ex) { }
+}
