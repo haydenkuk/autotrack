@@ -14,7 +14,6 @@ from fuzzywuzzy import fuzz
 from fetch_account.fetch_accounts import AccountFetch
 from weblib.godomall import Godomall
 from weblib.naver import Naver
-from reports.sheet_record import send_google_sheet
 from itertools import chain
 from control_panel import vars
 
