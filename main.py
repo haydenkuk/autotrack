@@ -6,8 +6,6 @@ from common import main_func
 from control_panel import vars
 from fetch_account.fetch_accounts import AccountFetch
 import time
-# Logging Configurations
-logging.basicConfig(filename='logs/main_logs.log', level=logging.INFO, format='%(asctime)s:%(levelname)s:%(message)s')
 
 if __name__ == '__main__':
   while True:
