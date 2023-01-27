@@ -1,7 +1,7 @@
 import datetime
 import requests
-from weblib.browser import Browser, NotFoundElement
-from control_panel import vars
+from autotrack.weblib.browser import Browser, NotFoundElement
+from autotrack.control_panel import vars
 
 class Coupang(Browser):
 

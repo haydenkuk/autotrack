@@ -11,7 +11,7 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.keys import Keys
 from webdriver_manager.chrome import ChromeDriverManager
 from selenium.webdriver.common.by import By
-from control_panel import vars
+from autotrack.control_panel import vars
 
 class LoginError(Exception):
   pass

@@ -7,8 +7,8 @@ from itertools import chain
 import requests
 from fuzzywuzzy import fuzz
 
-from control_panel import vars
-from weblib.godomall import Godomall
+from autotrack.control_panel import vars
+from autotrack.weblib.godomall import Godomall
 
 def send_google_chat(message):
     headers = {'Content-Type': 'application/json; charset=UTF-8'}

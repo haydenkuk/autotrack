@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import datetime
 import requests
-from weblib.browser import Browser, NotFoundElement
+from autotrack.weblib.browser import Browser, NotFoundElement
 from bs4 import BeautifulSoup
 import re
 import lxml

@@ -1,4 +1,4 @@
-from weblib.browser import Browser
+from autotrack.weblib.browser import Browser
 
 class LotteOn(Browser):
 
